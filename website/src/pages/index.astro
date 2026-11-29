@@ -4,7 +4,7 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
 const organizationSchema = {"@context":"https://schema.org","@graph":[{"@type":"Organization","name":"High-Tech Entertainment","alternateName":["HTE Universe","Hi-Tech Studio"],"logo":"https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/high-tech-logo.svg","founder":{"@type":"Person","name":"L Junior ZM","alternateName":"L Junior Zambia"},"address":{"@type":"PostalAddress","addressLocality":"Kitwe","addressCountry":"ZM"},"url":"https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/","description":"Music production, recording, beat production, artist development, Spotify promotion and software development from High-Tech Entertainment in Kitwe, Zambia.","sameAs":["https://open.spotify.com/artist/15MbaDwHuXAtvQCyscJA0H"]},{"@type":"WebSite","name":"HTE Universe","url":"https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"}]};
 const faqSchema = {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"How do I book a session?","acceptedAnswer":{"@type":"Answer","text":"Fill in the booking form or message us on WhatsApp. Your date is confirmed only after we reply."}},{"@type":"Question","name":"Which genres do you work in?","acceptedAnswer":{"@type":"Answer","text":"Afrobeat, Dancehall, Drill and Choir, and we are open to other styles."}},{"@type":"Question","name":"Where are you based?","acceptedAnswer":{"@type":"Answer","text":"Kitwe, Zambia, working with artists locally and worldwide."}}]};
 ---
-<SiteLayout title="High-Tech Entertainment | Music Production, Beats & HTE Universe" description="High-Tech Entertainment in Kitwe, Zambia offers music production, custom beats, recording, mixing and mastering, artist promotion, music videos and software development. Discover HTE Universe." needsSupabase={true} loadFonts={true}>
+<SiteLayout title="HTE Universe | Music, Artists, Videos & Creative Studio" description="Explore HTE Universe: music, artists, videos, production, creative services and entertainment from High-Tech Entertainment in Zambia." needsSupabase={true} loadFonts={true}>
   <script type="application/ld+json" set:html={JSON.stringify(organizationSchema)} />
   <script type="application/ld+json" set:html={JSON.stringify(faqSchema)} />
   <style is:global>
@@ -185,7 +185,7 @@ h1,h2,h3,.brand-wordmark{font-family:"Montserrat",system-ui,sans-serif}
   .topbar .wrap{width:100%;max-width:100%;padding-inline:clamp(10px,3.5vw,14px)}
   .nav{width:100%;min-width:0;height:68px;gap:clamp(8px,2.5vw,12px)}
   .brand{flex:1 1 auto;min-width:0;gap:9px;overflow:hidden}
-  .brand-logo{width:44px;height:44px;max-width:44px;flex:0 0 44px;object-fit:contain}
+  .brand-logo{flex:0 1 auto;min-width:0;width:auto;height:44px;max-width:min(54vw,260px);object-fit:contain}
   .brand-wordmark{display:block;flex:1 1 auto;min-width:0;white-space:nowrap;line-height:1.1}
   .brand-wordmark b{display:block;max-width:100%;font-size:clamp(1rem,4.8vw,1.25rem);letter-spacing:.01em;overflow:hidden;text-overflow:ellipsis}
   .brand-wordmark small{display:block;max-width:100%;font-size:clamp(.48rem,2.4vw,.62rem);letter-spacing:clamp(.06em,1.8vw,.12em);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
