@@ -46,7 +46,7 @@ const start=()=>{
    status.textContent=shown+' matching catalogue item'+(shown===1?'':'s')+' across music, artists, releases and videos.';
   }else if(activeYear!=='all'){
    status.dataset.state='results';
-   status.textContent='Showing '+shownVideos+' video'+(shownVideos===1?'':'s')+' from '+(activeYear==='older'?'earlier years':activeYear)+'. Music, artist and release cards are unchanged.
+   status.textContent='Showing '+shownVideos+' video'+(shownVideos===1?'':'s')+' from '+(activeYear==='older'?'earlier years':activeYear)+'. Music, artist and release cards are unchanged.';
   }else{
    status.dataset.state='ready';
    status.textContent='Search across the HTE catalogue or choose a video year below.';
