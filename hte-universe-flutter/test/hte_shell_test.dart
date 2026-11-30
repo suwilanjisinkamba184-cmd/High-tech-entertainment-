@@ -20,7 +20,7 @@ void main() {
 
       final videoSearch = tester.widget<TextField>(find.byType(TextField));
       expect(videoSearch.decoration?.hintText, 'Search official videos');
-      expect(find.text('Music. Beats.\\nProduction. Beyond.'), findsNothing);
+      expect(find.text('Music. Beats.\nProduction. Beyond.'), findsNothing);
     });
 
     testWidgets('wide layout uses navigation rail', (tester) async {
