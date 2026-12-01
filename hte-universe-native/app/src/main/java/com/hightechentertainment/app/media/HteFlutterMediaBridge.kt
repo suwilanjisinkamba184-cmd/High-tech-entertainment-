@@ -320,8 +320,15 @@ private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
     val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
     val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
     if (externalMediaHosts.any { host == it || host.endsWith(".$it") }) return false
-    val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase() ?: return false
-    return extension in extensions
+    // Read the URI path separately from its query string. Android's decoded
+    // lastPathSegment can include surprising characters for signed CDN URLs.
+    val pathExtension = runCatching { java.net.URI(url).path }
+        .getOrNull()
+        ?.substringAfterLast('/', "")
+        ?.substringAfterLast('.', "")
+        ?.lowercase()
+        ?: return false
+    return pathExtension in extensions
 }
 
 private fun isDirectAudioPlaybackUrl(url: String): Boolean =
