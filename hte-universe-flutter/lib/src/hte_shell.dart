@@ -94,7 +94,7 @@ class _HteShellState extends State<HteShell> {
 
   Future<void> _downloadTrack(HteTrack track) async {
     final url = HteMediaUrlPolicy.directAudioUri(track.audioUrl ?? track.sourceUrl);
-    if (url == null) {
+    if (url == null || url.path.toLowerCase().endsWith('.m3u8')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Only direct HTE-hosted audio files can be downloaded here.')),
       );
