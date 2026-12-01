@@ -38,6 +38,7 @@ class _HteShellState extends State<HteShell> {
   int _selectedIndex = 0;
   late Future<HteCatalogue> _catalogueFuture;
   final HteAndroidAudioPlaybackPort _audioPort = HteAndroidAudioPlaybackPort();
+  final HteAndroidOfflineMediaPort _offlinePort = HteAndroidOfflineMediaPort();
   late final Stream<HtePlaybackSnapshot> _playbackSnapshots;
 
   @override
@@ -91,6 +92,59 @@ class _HteShellState extends State<HteShell> {
     }
   }
 
+  Future<void> _downloadTrack(HteTrack track) async {
+    final url = HteMediaUrlPolicy.directAudioUri(track.audioUrl ?? track.sourceUrl);
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only direct HTE-hosted audio files can be downloaded here.')),
+      );
+      return;
+    }
+    try {
+      await _offlinePort.download(HteMediaItem(
+        id: track.id,
+        title: track.title,
+        artist: track.artist,
+        sourceUrl: url.toString(),
+        artworkUrl: track.coverUrl,
+      ));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Download added to your Android downloads.')),
+      );
+    } on PlatformException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The download could not be started. Check your connection and storage.')),
+      );
+    }
+  }
+
+  Future<void> _downloadVideo(HteVideo video) async {
+    final url = HteMediaUrlPolicy.directVideoUri(video.videoUrl);
+    if (url == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Only direct HTE-hosted video files can be downloaded. YouTube videos use the official player.')),
+      );
+      return;
+    }
+    try {
+      await _offlinePort.download(HteMediaItem(
+        id: video.id,
+        title: video.title,
+        artist: video.artist ?? 'High-Tech Entertainment',
+        sourceUrl: url.toString(),
+        artworkUrl: video.thumbnailUrl,
+        sourcePlatform: 'video',
+      ));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Video download added to your Android downloads.')),
+      );
+    } on PlatformException {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('The video download could not be started.')),
+      );
+    }
+  }
+
   Future<void> _playVideo(HteVideo video) async {
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     final url = youtubeId == null ? video.videoUrl : 'https://www.youtube.com/watch?v=$youtubeId';
@@ -130,6 +184,8 @@ class _HteShellState extends State<HteShell> {
         onRetry: _refreshCatalogue,
         onPlayTrack: (track) => _playTrack(track, const []),
         onPlayVideo: _playVideo,
+        onDownloadTrack: _downloadTrack,
+        onDownloadVideo: _downloadVideo,
       ),
       _CataloguePage(
         title: 'Official videos',
@@ -139,6 +195,8 @@ class _HteShellState extends State<HteShell> {
         onRetry: _refreshCatalogue,
         onPlayTrack: (track) => _playTrack(track, const []),
         onPlayVideo: _playVideo,
+        onDownloadTrack: _downloadTrack,
+        onDownloadVideo: _downloadVideo,
       ),
       _LibraryPage(
         backendConfigured: widget.backendConfigured,
@@ -494,6 +552,8 @@ class _CataloguePage extends StatefulWidget {
     required this.onRetry,
     required this.onPlayTrack,
     required this.onPlayVideo,
+    required this.onDownloadTrack,
+    required this.onDownloadVideo,
   });
 
   final String title;
@@ -503,6 +563,8 @@ class _CataloguePage extends StatefulWidget {
   final VoidCallback onRetry;
   final ValueChanged<HteTrack> onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
+  final ValueChanged<HteTrack> onDownloadTrack;
+  final ValueChanged<HteVideo> onDownloadVideo;
 
   @override
   State<_CataloguePage> createState() => _CataloguePageState();
@@ -592,7 +654,17 @@ class _CataloguePageState extends State<_CataloguePage> {
                             title: Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                             subtitle: Text(video.artist ?? 'High-Tech Entertainment'),
                             onTap: () => widget.onPlayVideo(video),
-                            trailing: const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Download ${video.title}',
+                                  onPressed: () => widget.onDownloadVideo(video),
+                                  icon: const Icon(Icons.download_outlined, color: HteColors.gold),
+                                ),
+                                const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
+                              ],
+                            ),
                           );
                         },
                       );
@@ -622,7 +694,17 @@ class _CataloguePageState extends State<_CataloguePage> {
                               ? track.artist
                               : '${track.artist} · ${track.genre}'),
                           onTap: () => widget.onPlayTrack(track),
-                          trailing: const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                tooltip: 'Download ${track.title}',
+                                onPressed: () => widget.onDownloadTrack(track),
+                                icon: const Icon(Icons.download_outlined, color: HteColors.gold),
+                              ),
+                              const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
+                            ],
+                          ),
                         );
                       },
                     );
