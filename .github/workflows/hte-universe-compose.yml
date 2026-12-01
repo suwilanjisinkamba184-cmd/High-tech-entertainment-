@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "hte-universe-native/**"
+      - "hte-universe-flutter/**"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
   workflow_dispatch:
