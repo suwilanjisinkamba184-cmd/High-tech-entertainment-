@@ -36,3 +36,16 @@ A successful compile proves that the Flutter shell builds for the target; it doe
 ## Release gate
 
 Do not replace the installed Android app or distribute a new APK until the Flutter Android host has been verified to retain the existing application ID and signing identity, and the required feature acceptance tests pass. Windows must likewise pass functional media/auth acceptance, not only compilation. No production Supabase migration or destructive data operation is part of this integration.
+
+## Repository audit findings — 1 December 2026
+
+The current PRs establish foundations and validation, but do not yet form one integrated application:
+
+- PR #174's Flutter media ports are interface contracts only. No concrete Android or Windows audio/video/download adapter is included in that PR. The Flutter catalogue list tiles currently display track/video metadata but do not invoke playback.
+- The native Android host in PR #173 still uses a Kotlin `ComponentActivity` with Jetpack Compose. Its Gradle module does not embed Flutter, and no Flutter-to-Kotlin platform-channel bridge is present. PR #173 and PR #174 remain separate branches.
+- The Flutter package currently has no committed `windows/` runner directory. The validation workflow generates a temporary runner on CI; this proves only that the Flutter source can be compiled by a generated runner, not that a distributable Windows app is packaged.
+- Flutter Google OAuth currently selects the Android `com.hightechentertainment.app://auth-callback` URI for every non-web platform. Windows needs its own registered protocol/callback and an approved Supabase redirect URL before OAuth can be accepted there.
+- Flutter tests cover model parsing, URL policy, and basic phone/wide shell navigation. They do not exercise live Supabase login/session restoration, audio/video playback, fullscreen, downloads/offline behavior, AI voice, or Founder Studio.
+- Native Android emulator tests demonstrate local WAV playback continuing after the Activity enters the background and local MP4 first-frame rendering. They do not demonstrate remote catalogue streaming, remote YouTube playback, fullscreen/rotation, completed download integrity/offline playback, live ElevenLabs conversation, or physical-device behavior.
+
+These are implementation and acceptance gaps, not reasons to alter production data or signing. Keep the PR draft until each required platform feature has a concrete adapter and a passing automated or real integration test.
