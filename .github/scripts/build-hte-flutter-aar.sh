@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 MODULE_DIR="$ROOT_DIR/hte-universe-flutter-module"
 SOURCE_DIR="$ROOT_DIR/hte-universe-flutter"
 
