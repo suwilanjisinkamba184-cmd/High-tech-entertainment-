@@ -5,12 +5,14 @@ import 'media_ports.dart';
 
 /// Android Media3 video surface and DownloadManager adapters.
 class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
-  const HteAndroidVideoPlaybackPort();
+  HteAndroidVideoPlaybackPort();
 
+  HteMediaItem? _lastItem;
   static const _methods = MethodChannel('hte.universe/media');
 
   @override
   Future<void> open(HteMediaItem item) async {
+    _lastItem = item;
     await _methods.invokeMethod<void>('openVideo', {
       'mediaId': item.id,
       'sourceUrl': item.sourceUrl,
@@ -24,8 +26,8 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
 
   @override
   Future<void> retry() async {
-    // The native Media3 PlayerView exposes its retry controls. Reopening the
-    // current item is intentionally left to the owning feature/controller.
+    final item = _lastItem;
+    if (item != null) await open(item);
   }
 }
 
@@ -84,8 +86,9 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
 
   Future<void> _removeByMediaId(String mediaId) async {
     final records = await _list();
-    final record = records.where((item) => item['id'].toString() == mediaId).firstOrNull;
-    final id = record?['id'];
+    final matches = records.where((item) => item['id'].toString() == mediaId);
+    if (matches.isEmpty) return;
+    final id = matches.first['id'];
     if (id is num) {
       await _methods.invokeMethod<void>('removeDownload', {'id': id});
     }
