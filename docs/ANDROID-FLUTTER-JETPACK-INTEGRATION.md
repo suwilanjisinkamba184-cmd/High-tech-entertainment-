@@ -37,8 +37,8 @@ The existing `com.hightechentertainment.app://auth-callback` intent filter is ho
 
 The Android workflow installs Flutter, resolves/analyzes/tests the Flutter source project, generates the Android module AARs, and then runs the existing Android API 34/35 unit, instrumentation, lint and build checks against the same native host.
 
-A successful Flutter widget test or generated Flutter runner build alone is not evidence of a fused application. The required evidence is a successful build and instrumentation run of `hte-universe-native/app` with the Flutter Gradle plugin and native media bridge present.
+A successful Flutter widget test or generated Flutter runner build alone is not evidence of a fused application. The required evidence is a successful build and instrumentation run of `hte-universe-native/app` with the Flutter AAR dependency and native media bridge present.
 
 ## Deliberately not claimed yet
 
-This PR is a staged integration, not a production release. The existing Compose shell remains the default while the Flutter interface is previewable. The Flutter catalogue screens still need their playback/video/download actions wired into the new ports and exercised on physical Android devices. The production APK signing and publishing workflow remains disabled. No merge, release, signing-key change or Supabase production mutation is included.
+This PR is a staged integration, not a production release. The existing Compose shell remains the default while the Flutter interface is previewable. The Flutter catalogue now routes supported direct HTE media to the native playback and download ports. Saved-download management, broader feature parity and physical Android device testing remain before Flutter can replace the Compose launcher. The production APK signing and publishing workflow remains disabled. No merge, release, signing-key change or Supabase production mutation is included.
