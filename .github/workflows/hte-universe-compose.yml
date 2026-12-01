@@ -136,7 +136,7 @@ jobs:
           print("Supabase config.toml parsed; voice-token JWT verification is enabled.")
           PY
       - name: Run unit tests
-        run: gradle --no-daemon :app:testDebugUnitTest --console=plain
+        run: gradle --no-daemon :app:testDebugUnitTest --stacktrace --console=plain
       - name: Compile Android instrumentation smoke tests
         run: gradle --no-daemon :app:assembleDebugAndroidTest --console=plain
       - name: Grant the runner access to hardware acceleration
