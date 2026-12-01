@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
+import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -159,7 +160,7 @@ class HteFlutterMediaBridge(
         val mediaItems = items.mapNotNull { item ->
             val id = item["id"] as? String
             val url = item["sourceUrl"] as? String
-            if (id.isNullOrBlank() || url.isNullOrBlank() || !isSecureMediaDownloadUrl(url)) return@mapNotNull null
+            if (id.isNullOrBlank() || url.isNullOrBlank() || !isDirectAudioPlaybackUrl(url)) return@mapNotNull null
             val metadata = MediaMetadata.Builder()
                 .setTitle(item["title"] as? String ?: "Unknown title")
                 .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
@@ -201,7 +202,7 @@ class HteFlutterMediaBridge(
 
     private fun openVideo(call: MethodCall, result: MethodChannel.Result) {
         val sourceUrl = call.argument<String>("sourceUrl")
-        if (!isSecureMediaDownloadUrl(sourceUrl.orEmpty())) {
+        if (!isDirectVideoPlaybackUrl(sourceUrl.orEmpty())) {
             result.error("invalid_media_url", "Only valid secure HTTPS video URLs can be played.", null)
             return
         }
@@ -221,8 +222,12 @@ class HteFlutterMediaBridge(
         val url = call.argument<String>("sourceUrl")
         val title = call.argument<String>("title") ?: "HTE media"
         val mediaType = call.argument<String>("mediaType") ?: "audio"
-        if (url.isNullOrBlank() || !url.startsWith("https://")) {
-            result.error("invalid_media_url", "Only secure HTTPS downloads are supported.", null)
+        val validDownloadUrl = when (mediaType.lowercase()) {
+            "video" -> isDirectVideoPlaybackUrl(url.orEmpty())
+            else -> isDirectDownloadAudioUrl(url.orEmpty())
+        }
+        if (!validDownloadUrl) {
+            result.error("invalid_media_url", "Only direct HTE-hosted media files can be downloaded.", null)
             return
         }
         runCatching { downloads.enqueue(url, title, mediaType, mediaId = call.argument<String>("mediaId")) }
@@ -302,3 +307,28 @@ class HteFlutterMediaBridge(
         const val DOWNLOAD_EVENT_CHANNEL = "hte.universe/downloads"
     }
 }
+
+
+private val externalMediaHosts = setOf(
+    "youtube.com", "youtu.be", "youtube-nocookie.com",
+    "spotify.com", "spotify.link", "soundcloud.com",
+    "audiomack.com", "boomplay.com",
+)
+
+private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
+    if (!isSecureMediaDownloadUrl(url)) return false
+    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
+    val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
+    if (externalMediaHosts.any { host == it || host.endsWith(".$it") }) return false
+    val extension = uri.lastPathSegment?.substringAfterLast('.', "")?.lowercase() ?: return false
+    return extension in extensions
+}
+
+private fun isDirectAudioPlaybackUrl(url: String): Boolean =
+    isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
+
+private fun isDirectDownloadAudioUrl(url: String): Boolean =
+    isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"))
+
+private fun isDirectVideoPlaybackUrl(url: String): Boolean =
+    isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm"))
