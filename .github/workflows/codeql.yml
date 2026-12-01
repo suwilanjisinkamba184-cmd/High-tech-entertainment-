@@ -58,14 +58,9 @@ jobs:
         working-directory: hte-universe-flutter
         run: flutter pub get
 
-      - name: Configure Flutter SDK for Android Gradle analysis
+      - name: Build Flutter module AARs for Android analysis
         if: matrix.language == 'java-kotlin'
-        working-directory: hte-universe-native
-        run: |
-          set -euo pipefail
-          FLUTTER_BIN="$(readlink -f "$(command -v flutter)")"
-          FLUTTER_SDK="$(dirname "$(dirname "$FLUTTER_BIN")")"
-          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > local.properties
+        run: bash .github/scripts/build-hte-flutter-aar.sh
 
       - name: Set up Gradle 9.6 for Android analysis
         if: matrix.language == 'java-kotlin'
