@@ -19,4 +19,8 @@ cp -R "$SOURCE_DIR/assets" "$MODULE_DIR/assets"
   flutter build aar
 )
 
-test -d "$MODULE_DIR/build/host/outputs/repo"
+REPO_DIR="$MODULE_DIR/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter"
+test -f "$REPO_DIR/flutter_debug/1.0/flutter_debug-1.0.pom"
+test -f "$REPO_DIR/flutter_release/1.0/flutter_release-1.0.pom"
+test -f "$REPO_DIR/flutter_debug/1.0/flutter_debug-1.0.aar"
+test -f "$REPO_DIR/flutter_release/1.0/flutter_release-1.0.aar"
