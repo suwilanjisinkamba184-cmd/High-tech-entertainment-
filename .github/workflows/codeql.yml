@@ -65,7 +65,7 @@ jobs:
           set -euo pipefail
           FLUTTER_BIN="$(readlink -f "$(command -v flutter)")"
           FLUTTER_SDK="$(dirname "$(dirname "$FLUTTER_BIN")")"
-          printf 'flutter.sdk=%s\\n' "$FLUTTER_SDK" > local.properties
+          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > local.properties
 
       - name: Set up Gradle 9.6 for Android analysis
         if: matrix.language == 'java-kotlin'
