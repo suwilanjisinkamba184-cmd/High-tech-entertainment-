@@ -619,6 +619,13 @@ fun UniverseShell() {
                 onQueryChange = { query ->
                     searchQuery = query
                     selectedTab = UniverseTab.DISCOVER
+                },
+                onOpenFlutter = {
+                    runCatching {
+                        context.startActivity(Intent(context, HteFlutterActivity::class.java))
+                    }.onFailure {
+                        Toast.makeText(context, "The new HTE interface is not available in this build.", Toast.LENGTH_SHORT).show()
+                    }
                 }
             )
             when (selectedTab) {
@@ -870,7 +877,7 @@ fun UniverseShell() {
 }
 
 @Composable
-private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit) {
+private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit, onOpenFlutter: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().background(ShellBackground)
             .padding(horizontal = 12.dp, vertical = 2.dp),
@@ -879,7 +886,7 @@ private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit)
         OutlinedTextField(
             value = searchQuery,
             onValueChange = onQueryChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+            modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             singleLine = true,
             placeholder = { Text("Search music, artists or videos", color = ShellMuted, fontSize = 13.sp) },
             leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = "Search", tint = ShellGold) },
@@ -899,6 +906,13 @@ private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit)
                 cursorColor = ShellGold
             )
         )
+        IconButton(onClick = onOpenFlutter, modifier = Modifier.size(46.dp)) {
+            Icon(
+                Icons.Outlined.AutoAwesome,
+                contentDescription = "Open Flutter interface preview",
+                tint = ShellGold
+            )
+        }
     }
 }
 
