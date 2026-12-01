@@ -1,0 +1,218 @@
+package com.hightechentertainment.app.media
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import com.hightechentertainment.app.media.OfflineDownloadManager
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
+import io.flutter.plugin.common.MethodCall
+import io.flutter.plugin.common.MethodChannel
+import java.util.concurrent.Executor
+
+/**
+ * Narrow, typed boundary between Flutter presentation and the existing Android Media3 engine.
+ * Flutter never owns ExoPlayer; the MediaSessionService remains the single playback authority.
+ */
+class HteFlutterMediaBridge(
+    context: Context,
+    engine: FlutterEngine,
+) {
+    private val appContext = context.applicationContext
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val mainExecutor = Executor { command -> mainHandler.post(command) }
+    private val downloads = OfflineDownloadManager(appContext)
+    private var mediaController: MediaController? = null
+    private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    private var eventSink: EventChannel.EventSink? = null
+    private val playerListener = object : Player.Listener {
+        override fun onEvents(player: Player, events: Player.Events) = publishSnapshot()
+    }
+
+    init {
+        MethodChannel(engine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
+            .setMethodCallHandler(::handleMethodCall)
+        EventChannel(engine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    eventSink = events
+                    publishSnapshot()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    eventSink = null
+                }
+            })
+        connection = HtePlaybackController.connect(
+            appContext,
+            onConnected = { controller ->
+                mediaController = controller
+                controller.addListener(playerListener)
+                publishSnapshot()
+            },
+            onError = { publishSnapshot(errorCode = "player_unavailable") },
+        )
+    }
+
+    private fun handleMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        when (call.method) {
+            "getSnapshot" -> result.success(snapshot())
+            "setQueue" -> setQueue(call, result)
+            "play" -> withPlayer(result) { it.play(); true }
+            "pause" -> withPlayer(result) { it.pause(); true }
+            "seek" -> withPlayer(result) { player ->
+                val position = call.argument<Number>("positionMs")?.toLong()
+                    ?: return@withPlayer false
+                player.seekTo(position)
+                true
+            }
+            "skipNext" -> withPlayer(result) { player ->
+                if (!player.hasNextMediaItem()) false else {
+                    player.seekToNextMediaItem()
+                    true
+                }
+            }
+            "skipPrevious" -> withPlayer(result) { player ->
+                if (player.currentMediaItem == null) false else {
+                    player.seekToPreviousMediaItem()
+                    true
+                }
+            }
+            "setShuffle" -> withPlayer(result) { player ->
+                player.shuffleModeEnabled = call.argument<Boolean>("enabled") ?: false
+                true
+            }
+            "setRepeatMode" -> withPlayer(result) { player ->
+                player.repeatMode = when (call.argument<String>("mode")) {
+                    "all" -> Player.REPEAT_MODE_ALL
+                    "one" -> Player.REPEAT_MODE_ONE
+                    else -> Player.REPEAT_MODE_OFF
+                }
+                true
+            }
+            "enqueueDownload" -> enqueueDownload(call, result)
+            "listDownloads" -> result.success(downloads.getDownloads().map { record ->
+                mapOf(
+                    "id" to record.id,
+                    "title" to record.title,
+                    "mediaType" to record.mediaType,
+                    "status" to record.status,
+                    "localUri" to record.localUri,
+                    "downloadedBytes" to record.downloadedBytes,
+                    "totalBytes" to record.totalBytes,
+                    "sourceUrl" to record.sourceUrl,
+                )
+            })
+            "removeDownload" -> {
+                val id = call.argument<Number>("id")?.toLong()
+                if (id == null) result.error("invalid_argument", "A download ID is required.", null)
+                else runCatching { downloads.remove(id) }
+                    .onSuccess { result.success(true) }
+                    .onFailure { result.error("download_remove_failed", "The download could not be removed.", null) }
+            }
+            else -> result.notImplemented()
+        }
+    }
+
+    private fun setQueue(call: MethodCall, result: MethodChannel.Result) {
+        val items = call.argument<List<Map<String, Any?>>>("items")
+        if (items.isNullOrEmpty()) {
+            result.error("invalid_argument", "The playback queue is empty.", null)
+            return
+        }
+        val mediaItems = items.mapNotNull { item ->
+            val id = item["id"] as? String
+            val url = item["sourceUrl"] as? String
+            if (id.isNullOrBlank() || url.isNullOrBlank() || !url.startsWith("https://")) return@mapNotNull null
+            val metadata = MediaMetadata.Builder()
+                .setTitle(item["title"] as? String ?: "Unknown title")
+                .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
+                .apply {
+                    (item["artworkUrl"] as? String)?.takeIf { it.startsWith("https://") }?.let {
+                        setArtworkUri(android.net.Uri.parse(it))
+                    }
+                }
+                .build()
+            MediaItem.Builder().setMediaId(id).setUri(url).setMediaMetadata(metadata).build()
+        }
+        if (mediaItems.isEmpty()) {
+            result.error("invalid_media", "No valid secure media URLs were supplied.", null)
+            return
+        }
+        val startIndex = (call.argument<Number>("startIndex")?.toInt() ?: 0)
+            .coerceIn(0, mediaItems.lastIndex)
+        withPlayer(result) { player ->
+            player.setMediaItems(mediaItems, startIndex, 0L)
+            player.prepare()
+            player.play()
+            true
+        }
+    }
+
+    private fun enqueueDownload(call: MethodCall, result: MethodChannel.Result) {
+        val url = call.argument<String>("sourceUrl")
+        val title = call.argument<String>("title") ?: "HTE media"
+        val mediaType = call.argument<String>("mediaType") ?: "audio"
+        if (url.isNullOrBlank() || !url.startsWith("https://")) {
+            result.error("invalid_media_url", "Only secure HTTPS downloads are supported.", null)
+            return
+        }
+        runCatching { downloads.enqueue(url, title, mediaType) }
+            .onSuccess { result.success(it) }
+            .onFailure { result.error("download_failed", "The media download could not be started.", null) }
+    }
+
+    private inline fun withPlayer(result: MethodChannel.Result, action: (MediaController) -> Boolean) {
+        val player = mediaController
+        if (player == null) {
+            result.error("player_not_ready", "The HTE audio player is starting. Try again shortly.", null)
+            return
+        }
+        runCatching { action(player) }
+            .onSuccess(result::success)
+            .onFailure { result.error("playback_failed", "The requested playback action failed.", null) }
+    }
+
+    private fun snapshot(errorCode: String? = null): Map<String, Any?> {
+        val player = mediaController
+        val item = player?.currentMediaItem
+        return mapOf(
+            "currentItem" to item?.let {
+                mapOf(
+                    "id" to it.mediaId,
+                    "title" to (it.mediaMetadata.title?.toString() ?: ""),
+                    "artist" to (it.mediaMetadata.artist?.toString() ?: ""),
+                    "sourceUrl" to (it.localConfiguration?.uri?.toString() ?: ""),
+                    "artworkUrl" to it.mediaMetadata.artworkUri?.toString(),
+                )
+            },
+            "isPlaying" to (player?.isPlaying ?: false),
+            "isBuffering" to (player?.playbackState == Player.STATE_BUFFERING),
+            "positionMs" to (player?.currentPosition ?: 0L),
+            "durationMs" to (player?.duration?.takeIf { it >= 0L } ?: 0L),
+            "errorCode" to errorCode,
+        )
+    }
+
+    private fun publishSnapshot(errorCode: String? = null) {
+        val state = snapshot(errorCode)
+        mainExecutor.execute { eventSink?.success(state) }
+    }
+
+    fun dispose() {
+        mediaController?.removeListener(playerListener)
+        mediaController = null
+        connection?.let(HtePlaybackController::release)
+        connection = null
+        eventSink = null
+    }
+
+    companion object {
+        const val METHOD_CHANNEL = "hte.universe/media"
+        const val EVENT_CHANNEL = "hte.universe/playback"
+    }
+}
