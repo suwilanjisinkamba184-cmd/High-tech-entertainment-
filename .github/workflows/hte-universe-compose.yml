@@ -6,6 +6,8 @@ on:
     paths:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
+      - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
   pull_request:
