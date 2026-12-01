@@ -68,7 +68,7 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
       _ => HteDownloadStatus.failed,
     };
     return HteDownloadProgress(
-      mediaId: (record['id'] ?? '').toString(),
+      mediaId: (record['mediaId'] as String?) ?? (record['id'] ?? '').toString(),
       bytesReceived: (record['downloadedBytes'] as num?)?.toInt() ?? 0,
       totalBytes: ((record['totalBytes'] as num?)?.toInt() ?? -1).clamp(0, 1 << 62).toInt(),
       status: status,
@@ -81,6 +81,7 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
       'sourceUrl': item.sourceUrl,
       'title': item.title,
       'mediaType': item.sourcePlatform == 'video' ? 'video' : 'audio',
+      'mediaId': item.id,
     });
   }
 
@@ -94,7 +95,7 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
 
   Future<void> _removeByMediaId(String mediaId) async {
     final records = await _list();
-    final matches = records.where((item) => item['id'].toString() == mediaId);
+    final matches = records.where((item) => (item['mediaId'] as String?) == mediaId);
     if (matches.isEmpty) return;
     final id = matches.first['id'];
     if (id is num) {
