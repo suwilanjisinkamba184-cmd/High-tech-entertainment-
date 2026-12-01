@@ -78,7 +78,7 @@ jobs:
           FLUTTER_BIN="$(readlink -f "$(command -v flutter)")"
           FLUTTER_SDK="$(dirname "$(dirname "$FLUTTER_BIN")")"
           test -x "$FLUTTER_SDK/bin/flutter"
-          printf 'flutter.sdk=%s\\n' "$FLUTTER_SDK" > local.properties
+          printf 'flutter.sdk=%s\n' "$FLUTTER_SDK" > local.properties
       - uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
         with:
           packages: |
