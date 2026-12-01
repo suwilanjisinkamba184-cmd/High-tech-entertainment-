@@ -7,7 +7,7 @@ MODULE_DIR="$ROOT_DIR/hte-universe-flutter-module"
 SOURCE_DIR="$ROOT_DIR/hte-universe-flutter"
 
 rm -rf "$MODULE_DIR"
-flutter create --template module --project-name hte_universe_flutter_module --platforms=android "$MODULE_DIR"
+flutter create --template module --project-name hte_universe_flutter_module "$MODULE_DIR"
 cp "$ROOT_DIR/.github/templates/hte-flutter-module-pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
 rm -rf "$MODULE_DIR/lib" "$MODULE_DIR/assets"
 cp -R "$SOURCE_DIR/lib" "$MODULE_DIR/lib"
