@@ -279,6 +279,7 @@ class HteFlutterMediaBridge(
                 "downloadedBytes" to record.downloadedBytes,
                 "totalBytes" to record.totalBytes,
                 "sourceUrl" to record.sourceUrl,
+                "mediaId" to record.mediaId,
             )
         }
         mainExecutor.execute { downloadSink?.success(payload) }
