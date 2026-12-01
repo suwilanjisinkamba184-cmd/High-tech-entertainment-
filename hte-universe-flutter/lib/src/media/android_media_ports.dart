@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 
 import 'media_models.dart';
+import 'media_url_policy.dart';
 import 'media_ports.dart';
 
 /// Android Media3 video surface and DownloadManager adapters.
@@ -13,6 +14,13 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
   @override
   Future<void> open(HteMediaItem item) async {
     _lastItem = item;
+    final youtubeId = HteMediaUrlPolicy.youtubeVideoId(item.sourceUrl);
+    if (youtubeId != null) {
+      await _methods.invokeMethod<void>('openExternalUrl', {
+        'url': 'https://www.youtube.com/watch?v=$youtubeId',
+      });
+      return;
+    }
     await _methods.invokeMethod<void>('openVideo', {
       'mediaId': item.id,
       'sourceUrl': item.sourceUrl,
