@@ -43,7 +43,7 @@ jobs:
           cache: true
 
       - name: Generate Android runner with the existing application ID
-        run: flutter create --platforms=android --org com.hightechentertainment --project-name app .
+        run: flutter create --empty --platforms=android --org com.hightechentertainment --project-name app .
 
       - name: Resolve dependencies
         run: flutter pub get
@@ -77,7 +77,7 @@ jobs:
         run: flutter config --enable-windows-desktop
 
       - name: Generate Windows runner
-        run: flutter create --platforms=windows --org com.hightechentertainment --project-name app .
+        run: flutter create --empty --platforms=windows --org com.hightechentertainment --project-name app .
 
       - name: Resolve dependencies
         run: flutter pub get
