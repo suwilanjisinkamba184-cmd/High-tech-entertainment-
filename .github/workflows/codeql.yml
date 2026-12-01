@@ -46,6 +46,27 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Flutter for Android host analysis
+        if: matrix.language == 'java-kotlin'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Resolve Flutter dependencies for Android analysis
+        if: matrix.language == 'java-kotlin'
+        working-directory: hte-universe-flutter
+        run: flutter pub get
+
+      - name: Configure Flutter SDK for Android Gradle analysis
+        if: matrix.language == 'java-kotlin'
+        working-directory: hte-universe-native
+        run: |
+          set -euo pipefail
+          FLUTTER_BIN="$(readlink -f "$(command -v flutter)")"
+          FLUTTER_SDK="$(dirname "$(dirname "$FLUTTER_BIN")")"
+          printf 'flutter.sdk=%s\\n' "$FLUTTER_SDK" > local.properties
+
       - name: Set up Gradle 9.6 for Android analysis
         if: matrix.language == 'java-kotlin'
         uses: gradle/actions/setup-gradle@v6
