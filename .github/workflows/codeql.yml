@@ -58,10 +58,6 @@ jobs:
         working-directory: hte-universe-flutter
         run: flutter pub get
 
-      - name: Build Flutter module AARs for Android analysis
-        if: matrix.language == 'java-kotlin'
-        run: bash .github/scripts/build-hte-flutter-aar.sh
-
       - name: Set up Gradle 9.6 for Android analysis
         if: matrix.language == 'java-kotlin'
         uses: gradle/actions/setup-gradle@v6
@@ -86,6 +82,10 @@ jobs:
             ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
           fi
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+
+      - name: Build Flutter module AARs for Android analysis
+        if: matrix.language == 'java-kotlin'
+        run: bash .github/scripts/build-hte-flutter-aar.sh
 
       - name: Build Android sources for CodeQL
         if: matrix.language == 'java-kotlin'
