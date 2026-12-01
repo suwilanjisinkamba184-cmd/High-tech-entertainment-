@@ -35,6 +35,21 @@ void main() {
       );
     });
 
+    test('accepts direct hosted video files but rejects provider pages', () {
+      expect(
+        HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/videos/clip.mp4'),
+        isNotNull,
+      );
+      expect(
+        HteMediaUrlPolicy.directVideoUri('https://www.youtube.com/watch?v=abcdefghijk'),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/videos/page.html'),
+        isNull,
+      );
+    });
+
     test('extracts YouTube IDs and returns resilient poster candidates', () {
       const videoUrl = 'https://youtu.be/abcdefghijk';
       expect(HteMediaUrlPolicy.youtubeVideoId(videoUrl), 'abcdefghijk');
