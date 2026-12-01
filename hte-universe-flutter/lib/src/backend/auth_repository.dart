@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'auth_redirect_policy.dart';
+
 abstract final class HteAuthRepository {
   static SupabaseClient get _client => Supabase.instance.client;
 
@@ -35,9 +37,14 @@ abstract final class HteAuthRepository {
   }
 
   static Future<void> signInWithGoogle() async {
-    final redirectTo = kIsWeb
-        ? Uri.base.toString()
-        : 'com.hightechentertainment.app://auth-callback';
+    final redirectTo = hteAuthRedirectUri(
+      isWeb: kIsWeb,
+      platform: defaultTargetPlatform,
+      webUri: Uri.base,
+      windowsRedirectUri: const String.fromEnvironment(
+        'HTE_WINDOWS_AUTH_REDIRECT_URI',
+      ),
+    );
     await _client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: redirectTo,
