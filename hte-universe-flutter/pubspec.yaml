@@ -1,7 +1,7 @@
 name: hte_universe
 description: Shared cross-platform application for High-Tech Entertainment.
 publish_to: none
-version: 4.3.2+56
+version: 4.3.1+55
 
 environment:
   sdk: ^3.12.0

@@ -13,6 +13,27 @@ rm -rf "$MODULE_DIR/lib" "$MODULE_DIR/assets"
 cp -R "$SOURCE_DIR/lib" "$MODULE_DIR/lib"
 cp -R "$SOURCE_DIR/assets" "$MODULE_DIR/assets"
 
+# The generated Flutter Gradle build also resolves Kotlin DSL plugin artifacts.
+# Ensure plugin marker and transitive dependencies can be fetched from the
+# canonical Google and Maven Central repositories, not only the Plugin Portal.
+GRADLE_USER_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
+INIT_DIR="$GRADLE_USER_HOME_DIR/init.d"
+mkdir -p "$INIT_DIR"
+INIT_FILE="$(mktemp "$INIT_DIR/hte-universe-maven-repos.XXXXXX.gradle")"
+cat > "$INIT_FILE" <<'GRADLE'
+gradle.beforeSettings { settings ->
+    settings.pluginManagement.repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+GRADLE
+cleanup() {
+  rm -f "$INIT_FILE"
+}
+trap cleanup EXIT
+
 (
   cd "$MODULE_DIR"
   flutter pub get

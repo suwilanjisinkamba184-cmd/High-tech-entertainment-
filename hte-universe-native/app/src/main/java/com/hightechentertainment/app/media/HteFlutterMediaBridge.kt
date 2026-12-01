@@ -4,7 +4,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Handler
 import android.os.Looper
-import android.net.Uri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -316,14 +315,17 @@ private val externalMediaHosts = setOf(
 )
 
 private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
-    if (!isSecureMediaDownloadUrl(url)) return false
-    val uri = runCatching { Uri.parse(url) }.getOrNull() ?: return false
-    val host = uri.host?.lowercase()?.removePrefix("www.") ?: return false
+    // Keep this policy JVM-testable: android.net.Uri is a framework stub in
+    // local unit tests and returns null unless an Android runtime is present.
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true) ||
+        uri.host.isNullOrBlank() ||
+        uri.rawUserInfo != null
+    ) return false
+    val host = uri.host.lowercase().removePrefix("www.")
     if (externalMediaHosts.any { host == it || host.endsWith(".$it") }) return false
-    // Read the URI path separately from its query string. Android's decoded
-    // lastPathSegment can include surprising characters for signed CDN URLs.
-    val pathExtension = runCatching { java.net.URI(url).path }
-        .getOrNull()
+    // Use the URI path, not the query string, for extension validation.
+    val pathExtension = uri.path
         ?.substringAfterLast('/', "")
         ?.substringAfterLast('.', "")
         ?.lowercase()
