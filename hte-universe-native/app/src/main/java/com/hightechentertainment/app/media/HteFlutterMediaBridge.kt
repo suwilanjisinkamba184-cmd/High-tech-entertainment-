@@ -14,6 +14,9 @@ import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
 import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
+import java.util.concurrent.TimeUnit
 
 /**
  * Narrow, typed boundary between Flutter presentation and the existing Android Media3 engine.
@@ -31,6 +34,8 @@ class HteFlutterMediaBridge(
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var eventSink: EventChannel.EventSink? = null
     private var downloadSink: EventChannel.EventSink? = null
+    private val downloadScheduler = Executors.newSingleThreadScheduledExecutor()
+    private var downloadRefresh: ScheduledFuture<*>? = null
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publishSnapshot()
     }
@@ -42,11 +47,19 @@ class HteFlutterMediaBridge(
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     downloadSink = events
-                    publishDownloads()
+                    downloadRefresh?.cancel(false)
+                    downloadRefresh = downloadScheduler.scheduleAtFixedRate(
+                        ::publishDownloads,
+                        0L,
+                        1L,
+                        TimeUnit.SECONDS,
+                    )
                 }
 
                 override fun onCancel(arguments: Any?) {
                     downloadSink = null
+                    downloadRefresh?.cancel(false)
+                    downloadRefresh = null
                 }
             })
         EventChannel(engine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
@@ -262,6 +275,9 @@ class HteFlutterMediaBridge(
         connection = null
         eventSink = null
         downloadSink = null
+        downloadRefresh?.cancel(true)
+        downloadRefresh = null
+        downloadScheduler.shutdownNow()
     }
 
     companion object {
