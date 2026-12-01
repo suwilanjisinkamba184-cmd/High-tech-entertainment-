@@ -1,11 +1,9 @@
-import java.util.Properties
-
 pluginManagement {
     val flutterSdkPath = run {
-        val properties = Properties()
+        val properties = java.util.Properties()
         val localProperties = file("local.properties")
         if (localProperties.exists()) {
-            localProperties.inputStream().use(properties::load)
+            localProperties.inputStream().use { input -> properties.load(input) }
         }
         properties.getProperty("flutter.sdk")
             ?: System.getenv("FLUTTER_ROOT")
