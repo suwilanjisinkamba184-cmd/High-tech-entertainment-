@@ -19,24 +19,26 @@ class HteVideoPlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sourceUrl = intent.getStringExtra(EXTRA_SOURCE_URL)
-        if (!isSecureMediaDownloadUrl(sourceUrl.orEmpty())) {
-            finish()
-            return
-        }
+            ?.takeIf(::isSecureMediaDownloadUrl)
+            ?: run {
+                finish()
+                return
+            }
         val exoPlayer = ExoPlayer.Builder(this).build()
         player = exoPlayer
-        playerView = PlayerView(this).apply {
+        val videoView = PlayerView(this).apply {
             useController = true
             controllerAutoShow = true
-            this.player = exoPlayer
+            player = exoPlayer
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
             )
         }
+        playerView = videoView
         setContentView(FrameLayout(this).apply {
             setBackgroundColor(android.graphics.Color.BLACK)
-            addView(playerView)
+            addView(videoView)
         })
         activeActivity = WeakReference(this)
         exoPlayer.setMediaItem(
