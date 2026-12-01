@@ -12,7 +12,7 @@ The active application target is Android only. Windows desktop support and Windo
 
 ## Host architecture
 
-The Flutter Gradle plugin is applied to the existing `:app` module under `hte-universe-native`. This keeps one Android package and one installable application rather than creating a second Flutter-only APK.
+The Flutter source project is packaged as a Flutter Android module AAR in CI, then consumed by the existing `:app` module under `hte-universe-native` through a local Maven repository. This follows Flutter's documented add-to-app AAR flow and keeps Flutter's plugin Gradle toolchain isolated from the production native host. It keeps one Android package and one installable application rather than creating a second Flutter-only APK.
 
 The existing Compose launcher remains the stable fallback while Flutter feature parity is tested. The new `HteFlutterActivity` is embedded in that same package and is reachable from the home search bar's sparkle action (accessible label: **Open Flutter interface preview**). It uses the existing native app-integrity check and Supabase callback handling.
 
@@ -35,7 +35,7 @@ The existing `com.hightechentertainment.app://auth-callback` intent filter is ho
 
 ## Validation gates
 
-The Android workflow now installs Flutter, resolves and tests the Flutter project, configures the Flutter SDK for Gradle, and then runs the existing Android API 34/35 unit, instrumentation, lint and build checks against the same Android host.
+The Android workflow installs Flutter, resolves/analyzes/tests the Flutter source project, generates the Android module AARs, and then runs the existing Android API 34/35 unit, instrumentation, lint and build checks against the same native host.
 
 A successful Flutter widget test or generated Flutter runner build alone is not evidence of a fused application. The required evidence is a successful build and instrumentation run of `hte-universe-native/app` with the Flutter Gradle plugin and native media bridge present.
 
