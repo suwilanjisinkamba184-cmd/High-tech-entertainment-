@@ -19,7 +19,7 @@ cp -R "$SOURCE_DIR/assets" "$MODULE_DIR/assets"
 GRADLE_USER_HOME_DIR="${GRADLE_USER_HOME:-$HOME/.gradle}"
 INIT_DIR="$GRADLE_USER_HOME_DIR/init.d"
 mkdir -p "$INIT_DIR"
-INIT_FILE="$(mktemp "$INIT_DIR/hte-universe-maven-repos.XXXXXX.gradle")"
+INIT_FILE="$(mktemp --suffix=.gradle "$INIT_DIR/hte-universe-maven-repos.XXXXXX")"
 cat > "$INIT_FILE" <<'GRADLE'
 gradle.beforeSettings { settings ->
     settings.pluginManagement.repositories {
