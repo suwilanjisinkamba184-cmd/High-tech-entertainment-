@@ -107,7 +107,7 @@ class OfflineDownloadManager(context: Context) {
     fun getDownloads(): List<OfflineDownloadRecord> = preferences.all.mapNotNull { (key, value) ->
         val id = key.toLongOrNull() ?: return@mapNotNull null
         val metadata = value as? String ?: return@mapNotNull null
-        val parts = metadata.split('|', limit = 3)
+        val parts = metadata.split('|', limit = 4)
         val mediaType = parts.getOrNull(0) ?: "audio"
         // Uri.decode is backward-compatible with metadata written by earlier app builds.
         val title = Uri.decode(parts.getOrNull(1) ?: "HTE download")
