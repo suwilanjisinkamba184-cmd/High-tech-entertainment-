@@ -137,6 +137,7 @@ class HteFlutterMediaBridge(
                     "downloadedBytes" to record.downloadedBytes,
                     "totalBytes" to record.totalBytes,
                     "sourceUrl" to record.sourceUrl,
+                    "mediaId" to record.mediaId,
                 )
             })
             "removeDownload" -> {
@@ -225,7 +226,7 @@ class HteFlutterMediaBridge(
             result.error("invalid_media_url", "Only secure HTTPS downloads are supported.", null)
             return
         }
-        runCatching { downloads.enqueue(url, title, mediaType) }
+        runCatching { downloads.enqueue(url, title, mediaType, mediaId = call.argument<String>("mediaId")) }
             .onSuccess { result.success(it) }
             .onFailure { result.error("download_failed", "The media download could not be started.", null) }
     }
