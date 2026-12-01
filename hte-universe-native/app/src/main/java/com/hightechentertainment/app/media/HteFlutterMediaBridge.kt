@@ -226,7 +226,7 @@ class HteFlutterMediaBridge(
             "video" -> isDirectVideoPlaybackUrl(url.orEmpty())
             else -> isDirectDownloadAudioUrl(url.orEmpty())
         }
-        if (!validDownloadUrl) {
+        if (url == null || !validDownloadUrl) {
             result.error("invalid_media_url", "Only direct HTE-hosted media files can be downloaded.", null)
             return
         }
