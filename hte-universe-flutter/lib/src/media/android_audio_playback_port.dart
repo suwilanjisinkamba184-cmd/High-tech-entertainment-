@@ -73,7 +73,7 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
   @override
   Future<void> seek(Duration position) => _methods.invokeMethod<void>(
         'seek',
-        {'positionMs': position.inMilliseconds.clamp(0, 1 << 62)},
+        {'positionMs': position.inMilliseconds.clamp(0, 1 << 62).toInt()},
       );
 
   @override
