@@ -1,6 +1,7 @@
 package com.hightechentertainment.app.media
 
 import android.content.Context
+import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import androidx.media3.common.MediaItem
@@ -29,6 +30,7 @@ class HteFlutterMediaBridge(
     private var mediaController: MediaController? = null
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var eventSink: EventChannel.EventSink? = null
+    private var downloadSink: EventChannel.EventSink? = null
     private val playerListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) = publishSnapshot()
     }
@@ -36,6 +38,17 @@ class HteFlutterMediaBridge(
     init {
         MethodChannel(engine.dartExecutor.binaryMessenger, METHOD_CHANNEL)
             .setMethodCallHandler(::handleMethodCall)
+        EventChannel(engine.dartExecutor.binaryMessenger, DOWNLOAD_EVENT_CHANNEL)
+            .setStreamHandler(object : EventChannel.StreamHandler {
+                override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
+                    downloadSink = events
+                    publishDownloads()
+                }
+
+                override fun onCancel(arguments: Any?) {
+                    downloadSink = null
+                }
+            })
         EventChannel(engine.dartExecutor.binaryMessenger, EVENT_CHANNEL)
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
@@ -93,6 +106,11 @@ class HteFlutterMediaBridge(
                     else -> Player.REPEAT_MODE_OFF
                 }
                 true
+            }
+            "openVideo" -> openVideo(call, result)
+            "closeVideo" -> {
+                HteVideoPlayerActivity.closeActive()
+                result.success(true)
             }
             "enqueueDownload" -> enqueueDownload(call, result)
             "listDownloads" -> result.success(downloads.getDownloads().map { record ->
@@ -153,6 +171,24 @@ class HteFlutterMediaBridge(
         }
     }
 
+    private fun openVideo(call: MethodCall, result: MethodChannel.Result) {
+        val sourceUrl = call.argument<String>("sourceUrl")
+        if (!isSecureMediaDownloadUrl(sourceUrl.orEmpty())) {
+            result.error("invalid_media_url", "Only valid secure HTTPS video URLs can be played.", null)
+            return
+        }
+        runCatching {
+            appContext.startActivity(
+                Intent(appContext, HteVideoPlayerActivity::class.java).apply {
+                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    putExtra(HteVideoPlayerActivity.EXTRA_SOURCE_URL, sourceUrl)
+                    putExtra(HteVideoPlayerActivity.EXTRA_MEDIA_ID, call.argument<String>("mediaId"))
+                },
+            )
+        }.onSuccess { result.success(true) }
+            .onFailure { result.error("video_open_failed", "The video could not be opened.", null) }
+    }
+
     private fun enqueueDownload(call: MethodCall, result: MethodChannel.Result) {
         val url = call.argument<String>("sourceUrl")
         val title = call.argument<String>("title") ?: "HTE media"
@@ -203,16 +239,34 @@ class HteFlutterMediaBridge(
         mainExecutor.execute { eventSink?.success(state) }
     }
 
+    private fun publishDownloads() {
+        val records = runCatching { downloads.getDownloads() }.getOrDefault(emptyList())
+        val payload = records.map { record ->
+            mapOf(
+                "id" to record.id,
+                "title" to record.title,
+                "mediaType" to record.mediaType,
+                "status" to record.status,
+                "downloadedBytes" to record.downloadedBytes,
+                "totalBytes" to record.totalBytes,
+                "sourceUrl" to record.sourceUrl,
+            )
+        }
+        mainExecutor.execute { downloadSink?.success(payload) }
+    }
+
     fun dispose() {
         mediaController?.removeListener(playerListener)
         mediaController = null
         connection?.let(HtePlaybackController::release)
         connection = null
         eventSink = null
+        downloadSink = null
     }
 
     companion object {
         const val METHOD_CHANNEL = "hte.universe/media"
         const val EVENT_CHANNEL = "hte.universe/playback"
+        const val DOWNLOAD_EVENT_CHANNEL = "hte.universe/downloads"
     }
 }
