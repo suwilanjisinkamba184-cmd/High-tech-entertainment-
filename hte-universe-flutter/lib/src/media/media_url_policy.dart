@@ -17,7 +17,6 @@ abstract final class HteMediaUrlPolicy {
     '.m4v',
     '.mov',
     '.webm',
-    '.m3u8',
   };
 
   static const _externalHosts = {
