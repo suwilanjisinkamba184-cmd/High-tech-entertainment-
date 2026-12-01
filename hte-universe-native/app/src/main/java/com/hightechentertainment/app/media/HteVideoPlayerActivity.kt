@@ -19,7 +19,7 @@ class HteVideoPlayerActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sourceUrl = intent.getStringExtra(EXTRA_SOURCE_URL)
-            ?.takeIf(::isSecureMediaDownloadUrl)
+            ?.takeIf(::isDirectVideoPlaybackUrl)
             ?: run {
                 finish()
                 return
