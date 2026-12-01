@@ -7,6 +7,7 @@ import android.widget.Toast
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.hightechentertainment.app.data.SupabaseClientProvider
 import com.hightechentertainment.app.media.HteFlutterMediaBridge
+import com.hightechentertainment.app.media.HtePlaybackController
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -41,6 +42,11 @@ class HteFlutterActivity : FlutterActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleSupabaseIntent(intent)
+    }
+
+    override fun onStop() {
+        if (!AppSettingsStore(this).backgroundPlayback) HtePlaybackController.pause()
+        super.onStop()
     }
 
     override fun onDestroy() {
