@@ -63,7 +63,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: hte-universe-flutter/pubspec.lock
       - name: Resolve Flutter dependencies
         working-directory: hte-universe-flutter
         run: flutter pub get
