@@ -533,7 +533,7 @@ class _HomePage extends StatelessWidget {
         ),
         const SizedBox(height: 20),
         Text(
-          'Flutter migration milestone: live catalogue and member authentication are connected. Playback, offline downloads and Founder Studio remain in their dedicated migration/test stages.',
+          'Android media playback, video handoff and eligible offline downloads are connected to native services. Saved-download management and Founder Studio still require migration work.',
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: HteColors.secondaryText,
               ),
@@ -739,8 +739,8 @@ class _LibraryPage extends StatelessWidget {
               const SizedBox(height: 12),
               Text(
                 user == null
-                    ? 'Sign in to connect your HTE account. Favourites, saved playlists and offline downloads will be added in the media migration stage.'
-                    : 'Signed in as ${user.email ?? 'HTE member'}. Your personal library and offline download integration are part of the next media migration stage.',
+                    ? 'Sign in to connect your HTE account. Eligible downloads can be started from the catalogue; saved-download management is still being integrated into this library.'
+                    : 'Signed in as ${user.email ?? 'HTE member'}. Your catalogue and account are connected; saved-download management and synced favourites are still being integrated.',
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.bodyMedium,
               ),
