@@ -6,10 +6,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'hte_theme.dart';
-import 'media/media_url_policy.dart';
-import 'media/media_models.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
+import 'media/media_models.dart';
+import 'media/media_url_policy.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -108,13 +108,17 @@ class _HteShellState extends State<HteShell> {
         sourceUrl: url.toString(),
         artworkUrl: track.coverUrl,
       ));
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Download added to your Android downloads.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Download added to your Android downloads.')),
+        );
+      }
     } on PlatformException {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The download could not be started. Check your connection and storage.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The download could not be started. Check your connection and storage.')),
+        );
+      }
     }
   }
 
@@ -135,13 +139,17 @@ class _HteShellState extends State<HteShell> {
         artworkUrl: video.thumbnailUrl,
         sourcePlatform: 'video',
       ));
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Video download added to your Android downloads.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Video download added to your Android downloads.')),
+        );
+      }
     } on PlatformException {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The video download could not be started.')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The video download could not be started.')),
+        );
+      }
     }
   }
 
@@ -308,7 +316,7 @@ class _MiniPlayer extends StatelessWidget {
         final item = snapshot?.currentItem;
         if (item == null) return const SizedBox.shrink();
         return Material(
-          color: HteColors.panel,
+          color: HteColors.surface,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
             child: Row(
