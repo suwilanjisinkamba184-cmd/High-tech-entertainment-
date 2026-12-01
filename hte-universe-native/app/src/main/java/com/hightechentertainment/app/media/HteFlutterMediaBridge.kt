@@ -330,5 +330,5 @@ private fun isDirectAudioPlaybackUrl(url: String): Boolean =
 private fun isDirectDownloadAudioUrl(url: String): Boolean =
     isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"))
 
-private fun isDirectVideoPlaybackUrl(url: String): Boolean =
+internal fun isDirectVideoPlaybackUrl(url: String): Boolean =
     isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm"))
