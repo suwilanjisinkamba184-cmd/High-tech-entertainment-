@@ -4,7 +4,6 @@ plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
     id("org.jetbrains.kotlin.plugin.serialization")
-    id("dev.flutter.flutter-gradle-plugin")
 }
 
 val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse(providers.environmentVariable("SUPABASE_URL")).orElse("")
@@ -65,6 +64,8 @@ kotlin {
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    debugImplementation("com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0")
+    releaseImplementation("com.hightechentertainment.hte_universe_flutter:flutter_release:1.0")
     implementation("io.elevenlabs:elevenlabs-android:0.13.1")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
@@ -106,7 +107,3 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
-// The existing native Android application hosts the shared Flutter UI.
-flutter {
-    source = "../../hte-universe-flutter"
-}
