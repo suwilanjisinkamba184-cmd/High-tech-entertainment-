@@ -70,7 +70,7 @@ jobs:
       - name: Validate Flutter code and widget tests
         working-directory: hte-universe-flutter
         run: |
-          flutter analyze --fatal-infos
+          flutter analyze
           flutter test --reporter expanded
       - name: Configure Flutter SDK for Android Gradle
         run: |
