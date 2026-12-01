@@ -86,6 +86,8 @@ jobs:
           fi
           test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+      - name: Build Flutter module AARs for the existing Android host
+        run: bash ../.github/scripts/build-hte-flutter-aar.sh
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
