@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "hte-universe-native/**"
+      - "hte-universe-flutter/**"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
   pull_request:
@@ -57,6 +58,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+          cache-dependency-path: hte-universe-flutter/pubspec.lock
+      - name: Resolve Flutter dependencies
+        working-directory: hte-universe-flutter
+        run: flutter pub get
+      - name: Validate Flutter code and widget tests
+        working-directory: hte-universe-flutter
+        run: |
+          flutter analyze --fatal-infos
+          flutter test --reporter expanded
+      - name: Configure Flutter SDK for Android Gradle
+        run: |
+          set -euo pipefail
+          FLUTTER_BIN="$(readlink -f "$(command -v flutter)")"
+          FLUTTER_SDK="$(dirname "$(dirname "$FLUTTER_BIN")")"
+          test -x "$FLUTTER_SDK/bin/flutter"
+          printf 'flutter.sdk=%s\\n' "$FLUTTER_SDK" > local.properties
       - uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
         with:
           packages: |
