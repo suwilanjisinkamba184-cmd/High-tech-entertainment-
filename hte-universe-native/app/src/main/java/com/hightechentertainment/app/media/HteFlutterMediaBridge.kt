@@ -120,6 +120,7 @@ class HteFlutterMediaBridge(
                 }
                 true
             }
+            "openExternalUrl" -> openExternalUrl(call, result)
             "openVideo" -> openVideo(call, result)
             "closeVideo" -> {
                 HteVideoPlayerActivity.closeActive()
@@ -182,6 +183,20 @@ class HteFlutterMediaBridge(
             player.play()
             true
         }
+    }
+
+    private fun openExternalUrl(call: MethodCall, result: MethodChannel.Result) {
+        val url = call.argument<String>("url")
+        if (!isSecureMediaDownloadUrl(url.orEmpty())) {
+            result.error("invalid_url", "Only secure HTTPS links can be opened.", null)
+            return
+        }
+        runCatching {
+            appContext.startActivity(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onSuccess { result.success(true) }
+            .onFailure { result.error("external_open_failed", "The official media link could not be opened.", null) }
     }
 
     private fun openVideo(call: MethodCall, result: MethodChannel.Result) {
