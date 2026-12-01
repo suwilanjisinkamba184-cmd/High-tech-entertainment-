@@ -1,8 +1,8 @@
 import 'package:flutter/services.dart';
 
 import 'media_models.dart';
-import 'media_url_policy.dart';
 import 'media_ports.dart';
+import 'media_url_policy.dart';
 
 /// Android Media3 video surface and DownloadManager adapters.
 class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
