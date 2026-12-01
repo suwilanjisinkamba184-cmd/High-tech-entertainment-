@@ -6,6 +6,9 @@ import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'hte_theme.dart';
 import 'media/media_url_policy.dart';
+import 'media/media_models.dart';
+import 'media/android_audio_playback_port.dart';
+import 'media/android_media_ports.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -33,11 +36,14 @@ class HteShell extends StatefulWidget {
 class _HteShellState extends State<HteShell> {
   int _selectedIndex = 0;
   late Future<HteCatalogue> _catalogueFuture;
+  final HteAndroidAudioPlaybackPort _audioPort = HteAndroidAudioPlaybackPort();
+  late final Stream<HtePlaybackSnapshot> _playbackSnapshots;
 
   @override
   void initState() {
     super.initState();
     _catalogueFuture = _loadCatalogue();
+    _playbackSnapshots = _audioPort.snapshots.handleError((Object _) {});
   }
 
   Future<HteCatalogue> _loadCatalogue() {
@@ -52,6 +58,57 @@ class _HteShellState extends State<HteShell> {
   void _selectDestination(int index) {
     if (index < 0 || index >= HteDestination.values.length) return;
     setState(() => _selectedIndex = index);
+  }
+
+  Future<void> _playTrack(HteTrack track, List<HteTrack> queue) async {
+    final candidates = queue.isEmpty ? [track] : queue;
+    final playable = candidates.where((item) =>
+        HteMediaUrlPolicy.directAudioUri(item.audioUrl ?? item.sourceUrl) != null).toList();
+    final selectedUrl = HteMediaUrlPolicy.directAudioUri(track.audioUrl ?? track.sourceUrl);
+    if (selectedUrl == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('This track needs an official provider player or a direct HTE audio file.')),
+      );
+      return;
+    }
+    final items = playable.map((item) => HteMediaItem(
+      id: item.id,
+      title: item.title,
+      artist: item.artist,
+      sourceUrl: HteMediaUrlPolicy.directAudioUri(item.audioUrl ?? item.sourceUrl)!.toString(),
+      artworkUrl: item.coverUrl,
+    )).toList(growable: false);
+    final selectedIndex = items.indexWhere((item) => item.id == track.id);
+    try {
+      await _audioPort.setQueue(items, startIndex: selectedIndex < 0 ? 0 : selectedIndex);
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The Android player is unavailable. Please try again.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _playVideo(HteVideo video) async {
+    final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
+    final url = youtubeId == null ? video.videoUrl : 'https://www.youtube.com/watch?v=$youtubeId';
+    try {
+      await HteAndroidVideoPlaybackPort().open(HteMediaItem(
+        id: video.id,
+        title: video.title,
+        artist: video.artist ?? 'High-Tech Entertainment',
+        sourceUrl: url,
+        artworkUrl: video.thumbnailUrl,
+        sourcePlatform: youtubeId == null ? 'video' : 'youtube',
+      ));
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This video could not be opened on this device.')),
+        );
+      }
+    }
   }
 
   @override
@@ -70,6 +127,8 @@ class _HteShellState extends State<HteShell> {
         catalogueFuture: _catalogueFuture,
         backendConfigured: widget.backendConfigured,
         onRetry: _refreshCatalogue,
+        onPlayTrack: (track) => _playTrack(track, const []),
+        onPlayVideo: _playVideo,
       ),
       _CataloguePage(
         title: 'Official videos',
@@ -77,6 +136,8 @@ class _HteShellState extends State<HteShell> {
         catalogueFuture: _catalogueFuture,
         backendConfigured: widget.backendConfigured,
         onRetry: _refreshCatalogue,
+        onPlayTrack: (track) => _playTrack(track, const []),
+        onPlayVideo: _playVideo,
       ),
       _LibraryPage(
         backendConfigured: widget.backendConfigured,
@@ -93,7 +154,11 @@ class _HteShellState extends State<HteShell> {
         if (compact) {
           return Scaffold(
             body: SafeArea(child: page),
-            bottomNavigationBar: NavigationBar(
+            bottomNavigationBar: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots),
+                NavigationBar(
               selectedIndex: _selectedIndex,
               onDestinationSelected: _selectDestination,
               destinations: [
@@ -103,6 +168,8 @@ class _HteShellState extends State<HteShell> {
                     selectedIcon: Icon(destination.selectedIcon),
                     label: destination.label,
                   ),
+              ],
+                ),
               ],
             ),
           );
@@ -157,6 +224,63 @@ class _HteShellState extends State<HteShell> {
                       child: page,
                     ),
                   ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _MiniPlayer extends StatelessWidget {
+  const _MiniPlayer({required this.port, required this.snapshots});
+
+  final HteAndroidAudioPlaybackPort port;
+  final Stream<HtePlaybackSnapshot> snapshots;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<HtePlaybackSnapshot>(
+      stream: snapshots,
+      builder: (context, state) {
+        final snapshot = state.data;
+        final item = snapshot?.currentItem;
+        if (item == null) return const SizedBox.shrink();
+        return Material(
+          color: HteColors.panel,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            child: Row(
+              children: [
+                const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.bodySmall),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Previous track',
+                  onPressed: () => port.skipPrevious(),
+                  icon: const Icon(Icons.skip_previous_rounded),
+                ),
+                IconButton(
+                  tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
+                  onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
+                  icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                ),
+                IconButton(
+                  tooltip: 'Next track',
+                  onPressed: () => port.skipNext(),
+                  icon: const Icon(Icons.skip_next_rounded),
                 ),
               ],
             ),
@@ -367,6 +491,8 @@ class _CataloguePage extends StatefulWidget {
     required this.catalogueFuture,
     required this.backendConfigured,
     required this.onRetry,
+    required this.onPlayTrack,
+    required this.onPlayVideo,
   });
 
   final String title;
@@ -374,6 +500,8 @@ class _CataloguePage extends StatefulWidget {
   final Future<HteCatalogue> catalogueFuture;
   final bool backendConfigured;
   final VoidCallback onRetry;
+  final ValueChanged<HteTrack> onPlayTrack;
+  final ValueChanged<HteVideo> onPlayVideo;
 
   @override
   State<_CataloguePage> createState() => _CataloguePageState();
@@ -462,6 +590,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                             ),
                             title: Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                             subtitle: Text(video.artist ?? 'High-Tech Entertainment'),
+                            onTap: () => widget.onPlayVideo(video),
                             trailing: const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
                           );
                         },
@@ -491,6 +620,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                           subtitle: Text(track.genre == null || track.genre!.isEmpty
                               ? track.artist
                               : '${track.artist} · ${track.genre}'),
+                          onTap: () => widget.onPlayTrack(track),
                           trailing: const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
                         );
                       },
