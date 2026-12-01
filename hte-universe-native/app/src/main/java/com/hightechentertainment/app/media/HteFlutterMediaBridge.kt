@@ -8,7 +8,6 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
-import com.hightechentertainment.app.media.OfflineDownloadManager
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
@@ -160,7 +159,7 @@ class HteFlutterMediaBridge(
         val mediaItems = items.mapNotNull { item ->
             val id = item["id"] as? String
             val url = item["sourceUrl"] as? String
-            if (id.isNullOrBlank() || url.isNullOrBlank() || !url.startsWith("https://")) return@mapNotNull null
+            if (id.isNullOrBlank() || url.isNullOrBlank() || !isSecureMediaDownloadUrl(url)) return@mapNotNull null
             val metadata = MediaMetadata.Builder()
                 .setTitle(item["title"] as? String ?: "Unknown title")
                 .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
@@ -238,7 +237,7 @@ class HteFlutterMediaBridge(
             return
         }
         runCatching { action(player) }
-            .onSuccess(result::success)
+            .onSuccess { value -> result.success(value) }
             .onFailure { result.error("playback_failed", "The requested playback action failed.", null) }
     }
 
