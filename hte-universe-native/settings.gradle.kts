@@ -10,6 +10,12 @@ pluginManagement {
             ?: error("Flutter SDK not found. Set flutter.sdk in hte-universe-native/local.properties or FLUTTER_ROOT.")
     }
     includeBuild("$flutterSdkPath/packages/flutter_tools/gradle")
+    plugins {
+        id("com.android.library") version "9.3.1"
+        id("org.jetbrains.kotlin.android") version "2.4.21"
+        id("org.jetbrains.kotlin.multiplatform") version "2.4.21"
+        id("org.jetbrains.kotlin.plugin.parcelize") version "2.4.21"
+    }
     repositories { google(); mavenCentral(); gradlePluginPortal() }
 }
 plugins {
