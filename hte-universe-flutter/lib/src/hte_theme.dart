@@ -4,9 +4,9 @@ abstract final class HteColors {
   static const obsidian = Color(0xFF090A0B);
   static const surface = Color(0xFF111214);
   static const surfaceRaised = Color(0xFF1B1D20);
-  static const gold = Color(0xFFD4B36D);
+  static const gold = Color(0xFFC5A45A);
   static const goldHighlight = Color(0xFFF5E7BF);
-  static const silver = Color(0xFFB9B7B1);
+  static const silver = Color(0xFFBFC3C7);
   static const primaryText = Color(0xFFF3EFE6);
   static const secondaryText = Color(0xFFAAA69D);
   static const divider = Color(0xFF39352D);

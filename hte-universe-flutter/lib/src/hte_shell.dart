@@ -190,7 +190,7 @@ class _HteShellState extends State<HteShell> {
         catalogueFuture: _catalogueFuture,
         backendConfigured: widget.backendConfigured,
         onRetry: _refreshCatalogue,
-        onPlayTrack: (track) => _playTrack(track, const []),
+        onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
         onDownloadVideo: _downloadVideo,
@@ -201,7 +201,7 @@ class _HteShellState extends State<HteShell> {
         catalogueFuture: _catalogueFuture,
         backendConfigured: widget.backendConfigured,
         onRetry: _refreshCatalogue,
-        onPlayTrack: (track) => _playTrack(track, const []),
+        onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
         onDownloadVideo: _downloadVideo,
@@ -284,12 +284,19 @@ class _HteShellState extends State<HteShell> {
                 ),
                 const VerticalDivider(width: 1, thickness: 1),
                 Expanded(
-                  child: Align(
-                    alignment: Alignment.topCenter,
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 1240),
-                      child: page,
-                    ),
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.topCenter,
+                          child: ConstrainedBox(
+                            constraints: const BoxConstraints(maxWidth: 1240),
+                            child: page,
+                          ),
+                        ),
+                      ),
+                      _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots),
+                    ],
                   ),
                 ),
               ],
@@ -569,7 +576,7 @@ class _CataloguePage extends StatefulWidget {
   final Future<HteCatalogue> catalogueFuture;
   final bool backendConfigured;
   final VoidCallback onRetry;
-  final ValueChanged<HteTrack> onPlayTrack;
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
   final ValueChanged<HteTrack> onDownloadTrack;
   final ValueChanged<HteVideo> onDownloadVideo;
@@ -701,7 +708,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                           subtitle: Text(track.genre == null || track.genre!.isEmpty
                               ? track.artist
                               : '${track.artist} · ${track.genre}'),
-                          onTap: () => widget.onPlayTrack(track),
+                          onTap: () => widget.onPlayTrack(track, tracks),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
@@ -807,7 +814,21 @@ class _AccountPageState extends State<_AccountPage> {
   }
 
   String _safeAuthError(Object error) {
-    if (error is AuthException) return error.message;
+    if (error is AuthException) {
+      final message = error.message.toLowerCase();
+      if (message.contains('invalid login') || message.contains('invalid credentials')) {
+        return 'The email or password is incorrect.';
+      }
+      if (message.contains('email not confirmed')) {
+        return 'Please confirm your email address before signing in.';
+      }
+      if (message.contains('already registered') || message.contains('already exists')) {
+        return 'An account already exists for this email. Try signing in.';
+      }
+      if (message.contains('rate limit') || message.contains('too many')) {
+        return 'Too many attempts. Please wait a moment and try again.';
+      }
+    }
     return 'The account request failed. Check your connection and try again.';
   }
 
