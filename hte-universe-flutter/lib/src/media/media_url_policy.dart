@@ -12,6 +12,14 @@ abstract final class HteMediaUrlPolicy {
     '.m3u8',
   };
 
+  static const _videoExtensions = {
+    '.mp4',
+    '.m4v',
+    '.mov',
+    '.webm',
+    '.m3u8',
+  };
+
   static const _externalHosts = {
     'spotify.com',
     'spotify.link',
@@ -52,6 +60,13 @@ abstract final class HteMediaUrlPolicy {
     final path = uri.path.toLowerCase();
     if (!_audioExtensions.any(path.endsWith)) return null;
     return uri;
+  }
+
+  static Uri? directVideoUri(String? value) {
+    final uri = parseSecureUri(value);
+    if (uri == null || isExternalProvider(uri)) return null;
+    final path = uri.path.toLowerCase();
+    return _videoExtensions.any(path.endsWith) ? uri : null;
   }
 
   static String? youtubeVideoId(String? value) {
