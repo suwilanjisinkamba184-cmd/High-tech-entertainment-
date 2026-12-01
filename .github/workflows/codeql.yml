@@ -95,7 +95,7 @@ jobs:
       - name: Build Android sources for CodeQL
         if: matrix.language == 'java-kotlin'
         working-directory: hte-universe-native
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4
