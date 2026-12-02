@@ -124,7 +124,7 @@ class _HteShellState extends State<HteShell> {
   }
 
   Future<void> _downloadVideo(HteVideo video) async {
-    final url = HteMediaUrlPolicy.directVideoUri(video.downloadUrl);
+    final url = resolveHteVideoDownloadUri(video);
     if (url == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Only direct HTE-hosted video files can be downloaded. YouTube videos use the official player.')),
