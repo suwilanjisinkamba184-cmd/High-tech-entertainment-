@@ -182,10 +182,10 @@ Deno.serve(async (req) => {
     return reply({ error: "Download is available only for HTE-owned or licensed audio with confirmed permissions." }, 403);
   }
 
-  const branded = track.download_branding_status === "ready" ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl) : null;
-  const original = parseHteAudio(String(track.audio_url || ""), projectUrl);
-  const source = branded || original;
-  if (!source) return reply({ error: "The original audio is not stored in an approved HTE audio bucket." }, 422);
+  const source = track.download_branding_status === "ready"
+    ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl)
+    : null;
+  if (!source) return reply({ error: "The branded download is not ready or is not stored in an approved HTE audio bucket." }, 422);
   const extension = extForPath(source.path);
   if (!extension) return reply({ error: "This audio format is not supported for temporary delivery." }, 415);
 
