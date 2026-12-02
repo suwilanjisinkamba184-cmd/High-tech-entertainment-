@@ -79,6 +79,7 @@ jobs:
             platform-tools
             platforms/android-37.0
             build-tools/37.0.0
+            ndk;28.2.13676358
       - name: Validate Android SDK 37 installation
         run: |
           set -euo pipefail
