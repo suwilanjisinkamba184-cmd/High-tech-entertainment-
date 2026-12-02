@@ -4,6 +4,7 @@
 **Target launch:** 3 December 2026  
 **Repository:** `suwilanjisinkamba184-cmd/High-tech-entertainment-`  
 **Candidate branch:** `release/2026-12-03-master-candidate-v3`  
+**Fusion repair branch:** `fix/2026-12-02-ht-universe-fusion-master`  
 **Production baseline:** `main` at `de8240c426d7037b065ddf6a83579f4b1d89e14b`  
 **Status:** Candidate in validation; not approved for production release.
 
@@ -46,17 +47,20 @@ Do not mark a feature complete merely because its screen or button exists. Valid
 
 ## 4. Confirmed CI evidence and unresolved failures
 
-The current v3 candidate is being validated independently from the earlier integration branch. The first v3 Android run failed before tests because Gradle could not resolve `com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0`: the CI workflow consumed the Flutter AAR repository without first generating it.
+The earlier Flutter/Jetpack integration PR #204 is the ancestor of the consolidated v3 candidate in PR #209 (46 commits ahead, no commits behind at the comparison point). Treat #209 as the single integration candidate; do not merge both PRs independently. PR #204 remains open/draft as historical source work until the successor has passed all gates.
 
-A CI correction has now been committed to this candidate:
-- Install Flutter stable 3.47.0 and Java 17.
-- Run `flutter pub get`, `flutter analyze` and `flutter test` against the shared Flutter UI source.
-- Run `.github/scripts/build-hte-flutter-aar.sh` to generate both debug and release AARs before native Gradle validation.
-- Verify both generated AAR artifacts exist before continuing.
+On candidate SHA `da3572c183964ee3c070e7454dc3ae9994ceefb5`, the website build, website redesign validation, temporary-download validation and CodeQL all completed successfully. The Android API 34, 35 and 36 jobs all stopped at Flutter UI validation: 22 tests passed and 2 failed in each matrix job. The failing assertions expected catalogue download URLs on `cdn.hightechentertainment.com`, while the current URL policy accepts direct media only from the HTE Supabase Storage project host. This is a concrete fixture/policy mismatch; it is not an Android Gradle, emulator or native compilation failure. No later Android steps ran in that workflow.
 
-The corrected workflow has been dispatched against the latest candidate commit. Its Flutter AAR build and the subsequent API 34/35/36 Android checks are pending; do not count them as passing until the run completes. The earlier integration branch also had an API 34 splash/voice instrumentation failure and seven API 35/36 lint errors; these must be confirmed resolved on the current candidate, not assumed fixed.
+The fusion repair branch applies these changes:
+- Keep Flutter as the primary UI layer and the existing Kotlin/Jetpack host as the Android capability layer, using the official add-to-app/AAR model and one Media3 playback authority.
+- Restrict direct playback URLs to the expected HTE audio/video buckets.
+- Separate track download eligibility from the source object URL. Flutter requests a download through the `hte-download-delivery` Edge Function with a client-generated UUID v4 nonce; the server rechecks track publication, ownership/licensing, branding and quota, stages the file in the private temporary bucket, and returns a short-lived signed URL.
+- Require the native DownloadManager bridge to accept only signed `hte-download-temp/requests/` audio URLs with a token. Public audio objects are not offline download URLs.
+- Disable video downloading in Flutter and reject video downloads in the native bridge until a separate rights-aware video delivery flow exists. Video playback remains available.
+- Bound the Edge Function request body, require a valid client request nonce for replay protection, and restrict source objects to the approved `hte-audio` bucket.
+- Align test fixtures with the actual HTE Supabase storage host and add URL-policy regression tests.
 
-CodeQL Java/Kotlin and JavaScript/TypeScript checks are also being rerun. Previous NDK installation failures and prior CodeQL findings remain historical evidence until current results confirm their status.
+These changes are candidate code only. They have not yet passed CI or been deployed. The Edge Function has not been deployed, no Supabase migration or production setting has been changed, and no signing/release workflow has been enabled. The next gate is Flutter analysis/tests and AAR generation, followed by Android unit/instrumentation/lint checks on API 34/35/36 and CodeQL on the fusion branch.
 
 No production APK was signed or published. Production release and signed-candidate generation remain disabled.
 
