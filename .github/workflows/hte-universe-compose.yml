@@ -56,6 +56,10 @@ jobs:
       BUILD_SIGNED_CANDIDATE: 'false' # SIGNED APK CANDIDATES TEMPORARILY DISABLED DURING RECOVERY.
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -75,10 +79,6 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
-      - uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: '17'
       - uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
         with:
           packages: |
