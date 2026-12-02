@@ -30,11 +30,11 @@ extensions.configure<ApplicationExtension>("android") {
         }
     }
     namespace = "com.hightechentertainment.app"
-    compileSdk = 37
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.hightechentertainment.app"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 55
         versionName = "4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
