@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../media/media_url_policy.dart';
+
 class HteTrack {
   const HteTrack({
     required this.id,
@@ -122,6 +124,12 @@ class HteArtist {
         imageUrl: json['image_url']?.toString(),
       );
 }
+
+/// Returns only the separately approved direct download target. The playback
+/// URL is intentionally not a fallback: provider pages and stream URLs must
+/// never become downloadable files.
+Uri? resolveHteVideoDownloadUri(HteVideo video) =>
+    HteMediaUrlPolicy.directVideoUri(video.downloadUrl);
 
 class HteCatalogue {
   const HteCatalogue({
