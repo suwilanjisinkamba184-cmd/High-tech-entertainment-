@@ -3,7 +3,7 @@
 **Prepared:** 2 December 2026  
 **Target launch:** 3 December 2026  
 **Repository:** `suwilanjisinkamba184-cmd/High-tech-entertainment-`  
-**Candidate branch:** `release/2026-12-03-master-candidate-v2`  
+**Candidate branch:** `release/2026-12-03-master-candidate-v3`  
 **Production baseline:** `main` at `de8240c426d7037b065ddf6a83579f4b1d89e14b`  
 **Status:** Candidate in validation; not approved for production release.
 
@@ -46,17 +46,19 @@ Do not mark a feature complete merely because its screen or button exists. Valid
 
 ## 4. Confirmed CI evidence and unresolved failures
 
-The latest available Android integration workflow was run against an earlier commit, not this current master candidate:
+The current v3 candidate is being validated independently from the earlier integration branch. The first v3 Android run failed before tests because Gradle could not resolve `com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0`: the CI workflow consumed the Flutter AAR repository without first generating it.
 
-- Flutter analysis and widget tests passed.
-- Flutter AAR generation passed.
-- Android unit tests passed.
-- API 35 and API 36 instrumentation suites passed in that run.
-- API 34 instrumentation failed in `HteSplashSmokeTest.homeVoiceEntryOpensCompactAssistant`; the teardown reported a Compose SlotTable `ArrayIndexOutOfBoundsException`. Reproduce and identify the lifecycle/composition trigger before changing or suppressing the test.
-- API 35/36 debug lint failed with seven errors; the first reported an unannotated Media3 `UnstableApi` use in `HteFlutterMediaBridge.kt`. Re-run lint on the latest candidate because subsequent commits may already have addressed this particular finding; inspect all seven errors, not only the first.
-- Java/Kotlin CodeQL did not reach analysis because the runner failed to install NDK 28.2.13676358 after receiving an invalid archive. Treat this as a toolchain/install failure, then retry or use a verified SDK installation path.
+A CI correction has now been committed to this candidate:
+- Install Flutter stable 3.47.0 and Java 17.
+- Run `flutter pub get`, `flutter analyze` and `flutter test` against the shared Flutter UI source.
+- Run `.github/scripts/build-hte-flutter-aar.sh` to generate both debug and release AARs before native Gradle validation.
+- Verify both generated AAR artifacts exist before continuing.
 
-No production APK was signed or published in that run. Production release and signed-candidate generation remain disabled.
+The corrected workflow has been dispatched against the latest candidate commit. Its Flutter AAR build and the subsequent API 34/35/36 Android checks are pending; do not count them as passing until the run completes. The earlier integration branch also had an API 34 splash/voice instrumentation failure and seven API 35/36 lint errors; these must be confirmed resolved on the current candidate, not assumed fixed.
+
+CodeQL Java/Kotlin and JavaScript/TypeScript checks are also being rerun. Previous NDK installation failures and prior CodeQL findings remain historical evidence until current results confirm their status.
+
+No production APK was signed or published. Production release and signed-candidate generation remain disabled.
 
 ## 5. Security and abuse-resistance programme
 
