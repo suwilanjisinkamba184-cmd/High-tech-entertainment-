@@ -167,7 +167,7 @@ class _HteShellState extends State<HteShell> {
     // Video rights-aware delivery is not implemented yet. Do not pass a
     // playback URL or a catalogue URL directly to Android DownloadManager.
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Video downloads are temporarily unavailable. You can still watch the official video.')),
+      SnackBar(content: Text('Video downloads are temporarily unavailable for ${video.title}. You can still watch the official video.')),
     );
   }
 
