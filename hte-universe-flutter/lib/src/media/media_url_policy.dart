@@ -61,7 +61,9 @@ abstract final class HteMediaUrlPolicy {
 
     final path = uri.path.toLowerCase();
     if (!_isStorageObject(uri, const {'hte-audio'}) ||
-        !_audioExtensions.any(path.endsWith)) return null;
+        !_audioExtensions.any(path.endsWith)) {
+      return null;
+    }
     return uri;
   }
 
@@ -97,7 +99,9 @@ abstract final class HteMediaUrlPolicy {
     if (segments.length < 6 ||
         segments[0] != 'storage' ||
         segments[1] != 'v1' ||
-        segments[2] != 'object') return false;
+        segments[2] != 'object') {
+      return false;
+    }
     final access = segments[3];
     final bucket = segments[4];
     if (signedOnly ? access != 'sign' : !{'public', 'sign', 'authenticated'}.contains(access)) {
