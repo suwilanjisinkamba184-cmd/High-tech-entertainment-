@@ -790,7 +790,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (resolveHteTrackDownloadUri(track) != null)
+                              if (canRequestHteTrackDownload(track))
                                 IconButton(
                                   tooltip: 'Download ${track.title}',
                                   onPressed: () => widget.onDownloadTrack(track),
