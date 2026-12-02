@@ -220,7 +220,7 @@ class HteFlutterMediaBridge(
 
     private fun openExternalUrl(call: MethodCall, result: MethodChannel.Result) {
         val url = call.argument<String>("url")
-        if (!isSecureMediaDownloadUrl(url.orEmpty())) {
+        if (!isApprovedExternalMediaUrl(url.orEmpty())) {
             result.error("invalid_url", "Only secure HTTPS links can be opened.", null)
             return
         }
@@ -300,8 +300,9 @@ class HteFlutterMediaBridge(
     }
 
     private fun publishSnapshot(errorCode: String? = null) {
-        val state = snapshot(errorCode)
-        mainExecutor.execute { eventSink?.success(state) }
+        // MediaController getters are thread-confined to its application looper.
+        // Build the snapshot on main as well as delivering the EventChannel event there.
+        mainExecutor.execute { eventSink?.success(snapshot(errorCode)) }
     }
 
     private fun publishDownloads() {
@@ -341,11 +342,20 @@ class HteFlutterMediaBridge(
 }
 
 
+private const val HTE_STORAGE_HOST = "wqrxacjbsldbnoekbkbf.supabase.co"
+
 private val externalMediaHosts = setOf(
     "youtube.com", "youtu.be", "youtube-nocookie.com",
     "spotify.com", "spotify.link", "soundcloud.com",
     "audiomack.com", "boomplay.com",
 )
+
+private fun isApprovedExternalMediaUrl(url: String): Boolean {
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank() || uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) return false
+    val host = uri.host.lowercase().removePrefix("www.")
+    return externalMediaHosts.any { host == it || host.endsWith(".$it") }
+}
 
 private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
     // Keep this policy JVM-testable: android.net.Uri is a framework stub in
@@ -355,8 +365,8 @@ private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
         uri.host.isNullOrBlank() ||
         uri.rawUserInfo != null
     ) return false
-    val host = uri.host.lowercase().removePrefix("www.")
-    if (externalMediaHosts.any { host == it || host.endsWith(".$it") }) return false
+    val host = uri.host.lowercase()
+    if (host != HTE_STORAGE_HOST || (uri.port != -1 && uri.port != 443)) return false
     // Use the URI path, not the query string, for extension validation.
     val pathExtension = uri.path
         ?.substringAfterLast('/', "")
