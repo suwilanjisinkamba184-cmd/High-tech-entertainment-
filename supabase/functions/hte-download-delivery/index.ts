@@ -107,7 +107,10 @@ async function isTrustedCleanupRequest(req: Request) {
 
 async function cleanupExpired(admin: SupabaseClient<any, "public", any>) {
   const cutoff = Date.now() - OBJECT_TTL_MS;
+  const stalePaths: string[] = [];
   let offset = 0;
+  // Finish pagination before deleting. Removing objects between offset pages
+  // would shift later pages and could leave expired objects behind.
   while (true) {
     const { data: objects, error } = await admin.storage.from(BUCKET).list("requests", {
       limit: 1000,
@@ -116,18 +119,18 @@ async function cleanupExpired(admin: SupabaseClient<any, "public", any>) {
     });
     if (error) throw error;
     const page = objects || [];
-    const stale = page
+    stalePaths.push(...page
       .filter((item: any) => {
         const created = Date.parse(item.created_at || item.updated_at || "");
         return !Number.isFinite(created) || created < cutoff;
       })
-      .map((item: any) => "requests/" + item.name);
-    for (let index = 0; index < stale.length; index += 100) {
-      const { error: removeError } = await admin.storage.from(BUCKET).remove(stale.slice(index, index + 100));
-      if (removeError) throw removeError;
-    }
+      .map((item: any) => "requests/" + item.name));
     if (page.length < 1000) break;
     offset += page.length;
+  }
+  for (let index = 0; index < stalePaths.length; index += 100) {
+    const { error: removeError } = await admin.storage.from(BUCKET).remove(stalePaths.slice(index, index + 100));
+    if (removeError) throw removeError;
   }
   const { error: jobsError } = await admin.from("hte_download_jobs").delete().lt("expires_at", nowIso());
   if (jobsError) throw jobsError;
