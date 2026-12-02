@@ -61,6 +61,9 @@ object HtePlaybackController {
 
     fun isConnected(): Boolean = activeController != null
 
+    /** Read-only access for the Flutter platform bridge; playback remains owned by Media3. */
+    fun controllerOrNull(): MediaController? = activeController
+
     /** Executes only actions that the active Media3 player can actually perform. */
     fun performAction(action: String): Boolean {
         val controller = activeController ?: return false
