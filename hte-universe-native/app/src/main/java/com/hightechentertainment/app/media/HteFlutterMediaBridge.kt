@@ -254,12 +254,20 @@ class HteFlutterMediaBridge(
         val url = call.argument<String>("sourceUrl")
         val title = call.argument<String>("title") ?: "HTE media"
         val mediaType = call.argument<String>("mediaType") ?: "audio"
-        val validDownloadUrl = when (mediaType.lowercase()) {
-            "video" -> isDirectVideoPlaybackUrl(url.orEmpty())
-            else -> isDirectDownloadAudioUrl(url.orEmpty())
+        if (mediaType.equals("video", ignoreCase = true)) {
+            result.error(
+                "video_download_unavailable",
+                "Video downloads are not enabled until rights-aware delivery is available.",
+                null,
+            )
+            return
         }
-        if (url == null || !validDownloadUrl) {
-            result.error("invalid_media_url", "Only direct HTE-hosted media files can be downloaded.", null)
+        if (url == null || !isDirectDownloadAudioUrl(url)) {
+            result.error(
+                "invalid_media_url",
+                "Only short-lived, server-authorised HTE audio downloads can be saved.",
+                null,
+            )
             return
         }
         runCatching { downloads.enqueue(url, title, mediaType, mediaId = call.argument<String>("mediaId")) }
@@ -376,11 +384,37 @@ private fun isDirectMediaUrl(url: String, extensions: Set<String>): Boolean {
     return pathExtension in extensions
 }
 
-private fun isDirectAudioPlaybackUrl(url: String): Boolean =
-    isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
+private fun isHteStorageObjectUrl(url: String, allowedBuckets: Set<String>): Boolean {
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true) ||
+        uri.host?.lowercase() != HTE_STORAGE_HOST ||
+        uri.rawUserInfo != null ||
+        (uri.port != -1 && uri.port != 443)
+    ) return false
+    val segments = uri.path.split('/').filter(String::isNotEmpty)
+    if (segments.size < 6 || segments.take(3) != listOf("storage", "v1", "object")) return false
+    val access = segments[3]
+    if (access !in setOf("public", "sign", "authenticated")) return false
+    return segments[4] in allowedBuckets
+}
 
-private fun isDirectDownloadAudioUrl(url: String): Boolean =
-    isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"))
+private fun isDirectAudioPlaybackUrl(url: String): Boolean =
+    isHteStorageObjectUrl(url, setOf("hte-audio")) &&
+        isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
+
+internal fun isDirectDownloadAudioUrl(url: String): Boolean {
+    if (!isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"))) return false
+    val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
+    val segments = uri.path.split('/').filter(String::isNotEmpty)
+    if (segments.size < 7 ||
+        segments.take(5) != listOf("storage", "v1", "object", "sign", "hte-download-temp") ||
+        segments[5] != "requests"
+    ) return false
+    return uri.rawQuery.orEmpty().split('&').any { parameter ->
+        parameter.startsWith("token=") && parameter.substringAfter('=').isNotBlank()
+    }
+}
 
 internal fun isDirectVideoPlaybackUrl(url: String): Boolean =
-    isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm"))
+    isHteStorageObjectUrl(url, setOf("hte-video", "hte-videos")) &&
+        isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm"))
