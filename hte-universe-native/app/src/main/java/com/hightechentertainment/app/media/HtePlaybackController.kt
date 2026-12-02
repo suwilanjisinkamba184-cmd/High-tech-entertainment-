@@ -3,11 +3,11 @@ package com.hightechentertainment.app.media
 import android.content.ComponentName
 import android.content.Context
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.MoreExecutors
 import java.util.IdentityHashMap
 
 @OptIn(markerClass = [UnstableApi::class])
@@ -55,7 +55,7 @@ object HtePlaybackController {
                     // Ignore failures from a connection whose last consumer has already left.
                     if (stillLeased) onError(error)
                 }
-        }, MoreExecutors.directExecutor())
+        }, ContextCompat.getMainExecutor(context))
         return future
     }
 
