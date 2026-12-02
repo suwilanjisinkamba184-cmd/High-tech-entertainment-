@@ -645,7 +645,7 @@ class _CataloguePageState extends State<_CataloguePage> {
       );
       if (selected == null || !mounted) return;
       await _libraryRepository.addTrackToPlaylist(selected.id, track.id);
-      _showLibraryMessage('Added to ' + selected.name + '.');
+      _showLibraryMessage('Added to ${selected.name}.');
     } catch (_) {
       _showLibraryMessage('Could not add this track to the playlist. Please try again.');
     }
@@ -781,7 +781,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                                 icon: const Icon(Icons.download_outlined, color: HteColors.gold),
                               ),
                               PopupMenuButton<String>(
-                                tooltip: 'Save or organise ' + track.title,
+                                tooltip: 'Save or organise ${track.title}',
                                 onSelected: (value) {
                                   if (value == 'favourite') _saveFavourite(track);
                                   if (value == 'playlist') _addTrackToPlaylist(track);
@@ -1000,7 +1000,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete playlist?'),
-        content: Text('“' + playlist.name + '” and its saved track list will be deleted.'),
+        content: Text('“${playlist.name}” and its saved track list will be deleted.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -1076,7 +1076,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                   subtitle: Text(track.artist),
                   onTap: () => widget.onPlayTrack(track, tracks),
                   trailing: IconButton(
-                    tooltip: 'Remove ' + track.title + ' from favourites',
+                    tooltip: 'Remove ${track.title} from favourites',
                     onPressed: () => _removeFavourite(track),
                     icon: const Icon(Icons.favorite, color: HteColors.gold),
                   ),
@@ -1119,7 +1119,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                   ),
                   title: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    count + (description == null || description.isEmpty ? '' : ' · ' + description),
+                    '${count}${description == null || description.isEmpty ? '' : ' · ${description}'}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -1272,7 +1272,7 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
           children: [
             ListTile(
               title: Text(widget.playlist.name),
-              subtitle: Text(widget.playlist.trackCount.toString() + ' saved tracks'),
+              subtitle: Text('${widget.playlist.trackCount} saved tracks'),
             ),
             Expanded(
               child: FutureBuilder<List<HteTrack>>(
@@ -1313,7 +1313,7 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
                         subtitle: Text(track.artist),
                         onTap: () => widget.onPlayTrack(track, tracks),
                         trailing: IconButton(
-                          tooltip: 'Remove ' + track.title + ' from playlist',
+                          tooltip: 'Remove ${track.title} from playlist',
                           onPressed: () => _removeTrack(track),
                           icon: const Icon(Icons.remove_circle_outline, color: HteColors.secondaryText),
                         ),
