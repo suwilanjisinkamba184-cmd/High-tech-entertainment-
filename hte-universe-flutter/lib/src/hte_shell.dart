@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -93,17 +95,41 @@ class _HteShellState extends State<HteShell> {
     }
   }
 
+  String _newRequestNonce() {
+    final random = math.Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+  }
+
   Future<void> _downloadTrack(HteTrack track) async {
-    // Match the native Compose rights/branding gate. Never expose the raw
-    // source/master URL as an offline download target.
-    final url = resolveHteTrackDownloadUri(track);
-    if (url == null || url.path.toLowerCase().endsWith('.m3u8')) {
+    // The client may request delivery only for catalogue-cleared, branded
+    // tracks. The Edge Function rechecks ownership, rights and quota, stages
+    // the file in private temporary storage, and returns a short-lived URL.
+    if (!canRequestHteTrackDownload(track)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('This track is not cleared for download yet.')),
       );
       return;
     }
     try {
+      final response = await Supabase.instance.client.functions.invoke(
+        'hte-download-delivery',
+        body: {
+          'action': 'prepare',
+          'trackId': track.id,
+          'requestNonce': _newRequestNonce(),
+        },
+      );
+      final payload = response.data;
+      if (payload is! Map) throw const FormatException('Invalid download response');
+      final url = HteMediaUrlPolicy.temporaryDownloadUri(
+        payload['downloadUrl']?.toString(),
+      );
+      if (url == null) throw const FormatException('Invalid temporary download URL');
+
       await _offlinePort.download(HteMediaItem(
         id: track.id,
         title: track.title,
@@ -113,7 +139,7 @@ class _HteShellState extends State<HteShell> {
       ));
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Download added to your Android downloads.')),
+          const SnackBar(content: Text('Secure download added to your Android downloads.')),
         );
       }
     } on PlatformException {
@@ -122,38 +148,27 @@ class _HteShellState extends State<HteShell> {
           const SnackBar(content: Text('The download could not be started. Check your connection and storage.')),
         );
       }
+    } on SupabaseException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Secure download is temporarily unavailable. Please try again later.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('The download could not be prepared. Please try again later.')),
+        );
+      }
     }
   }
 
   Future<void> _downloadVideo(HteVideo video) async {
-    final url = resolveHteVideoDownloadUri(video);
-    if (url == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Only direct HTE-hosted video files can be downloaded. YouTube videos use the official player.')),
-      );
-      return;
-    }
-    try {
-      await _offlinePort.download(HteMediaItem(
-        id: video.id,
-        title: video.title,
-        artist: video.artist ?? 'HTE Universe',
-        sourceUrl: url.toString(),
-        artworkUrl: video.thumbnailUrl,
-        sourcePlatform: 'video',
-      ));
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Video download added to your Android downloads.')),
-        );
-      }
-    } on PlatformException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('The video download could not be started.')),
-        );
-      }
-    }
+    // Video rights-aware delivery is not implemented yet. Do not pass a
+    // playback URL or a catalogue URL directly to Android DownloadManager.
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Video downloads are temporarily unavailable. You can still watch the official video.')),
+    );
   }
 
   Future<void> _playVideo(HteVideo video) async {
