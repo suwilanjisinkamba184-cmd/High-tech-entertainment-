@@ -1119,7 +1119,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                   ),
                   title: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                   subtitle: Text(
-                    '${count}${description == null || description.isEmpty ? '' : ' · ${description}'}',
+                    '$count${description == null || description.isEmpty ? '' : ' · $description'}',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
