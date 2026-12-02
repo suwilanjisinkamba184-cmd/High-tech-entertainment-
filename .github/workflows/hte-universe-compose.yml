@@ -68,6 +68,13 @@ jobs:
           bash ../.github/scripts/build-hte-flutter-aar.sh
           test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_debug/1.0/flutter_debug-1.0.aar
           test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_release/1.0/flutter_release-1.0.aar
+      - name: Validate Flutter UI module
+        working-directory: hte-universe-flutter
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
