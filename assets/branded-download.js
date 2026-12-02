@@ -4,6 +4,12 @@ const config=window.HTE_SUPABASE_CONFIG||{},client=window.HTE_SUPABASE_CLIENT||(
 const button=$('#create-download'),status=$('#download-status'),title=$('#track-title'),artist=$('#track-artist'),progress=$('#download-progress');
 let track=null,busy=false;
 function message(text,type=''){status.textContent=text;status.className='status '+type}
+function createRequestNonce(){
+ const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+ bytes[6]=(bytes[6]&0x0f)|0x40;bytes[8]=(bytes[8]&0x3f)|0x80;
+ const hex=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+ return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);
+}
 async function load(){
  if(!client){message('The secure catalogue connection is unavailable. Reload this page and try again.','error');return}
  if(!trackId){message('No track was selected. Return to the HTE catalogue and choose a song.','error');return}
@@ -28,7 +34,7 @@ async function startDownload(){
   const endpoint=config.url?config.url.replace(/\/+$/,'')+'/functions/v1/hte-download-delivery':'';
   if(!endpoint)throw new Error('The secure download service is not configured.');
   const response=await fetch(endpoint,{
-   method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id})
+   method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id,requestNonce:createRequestNonce()})
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data?.success||!data?.downloadUrl)throw new Error(data?.error||'The secure download could not be prepared.');
