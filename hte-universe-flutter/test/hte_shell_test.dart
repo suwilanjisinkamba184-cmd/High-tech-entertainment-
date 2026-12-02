@@ -23,6 +23,20 @@ void main() {
       expect(find.text('Music. Beats.\\nProduction. Beyond.'), findsNothing);
     });
 
+    testWidgets('library reports a safe unavailable state without backend config', (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const HteApp(backendConfigured: false));
+      await tester.tap(find.text('Library').last);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Library unavailable'), findsOneWidget);
+      expect(find.textContaining('will be added in the media migration stage'), findsNothing);
+    });
+
     testWidgets('wide layout uses navigation rail', (tester) async {
       tester.view.physicalSize = const Size(1280, 800);
       tester.view.devicePixelRatio = 1;

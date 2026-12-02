@@ -26,7 +26,7 @@ class HteTrack {
   factory HteTrack.fromJson(Map<String, dynamic> json) => HteTrack(
         id: json['id']?.toString() ?? '',
         title: json['title']?.toString() ?? 'Untitled track',
-        artist: json['artist']?.toString() ?? 'High-Tech Entertainment',
+        artist: json['artist']?.toString() ?? 'HTE Universe',
         genre: json['genre']?.toString(),
         audioUrl: json['audio_url']?.toString(),
         sourceUrl: json['source_url']?.toString(),

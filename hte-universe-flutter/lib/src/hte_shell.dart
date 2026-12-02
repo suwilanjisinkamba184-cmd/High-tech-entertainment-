@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
+import 'backend/library_repository.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
@@ -209,6 +210,7 @@ class _HteShellState extends State<HteShell> {
       _LibraryPage(
         backendConfigured: widget.backendConfigured,
         onAccount: () => _selectDestination(4),
+        onPlayTrack: (track, queue) => _playTrack(track, queue),
       ),
       _AccountPage(backendConfigured: widget.backendConfigured),
     ];
@@ -587,6 +589,67 @@ class _CataloguePage extends StatefulWidget {
 
 class _CataloguePageState extends State<_CataloguePage> {
   String _query = '';
+  HteLibraryRepository? _library;
+  HteLibraryRepository get _libraryRepository => _library ??= HteLibraryRepository();
+
+  void _showLibraryMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _saveFavourite(HteTrack track) async {
+    if (!widget.backendConfigured) {
+      _showLibraryMessage('Your library is unavailable right now. Please try again later.');
+      return;
+    }
+    if (HteAuthRepository.currentUser == null) {
+      _showLibraryMessage('Sign in from Account to save tracks to your favourites.');
+      return;
+    }
+    try {
+      await _libraryRepository.addFavorite(track.id);
+      _showLibraryMessage('Added to your favourites.');
+    } catch (_) {
+      _showLibraryMessage('Could not save this track. Please try again.');
+    }
+  }
+
+  Future<void> _addTrackToPlaylist(HteTrack track) async {
+    if (!widget.backendConfigured) {
+      _showLibraryMessage('Your library is unavailable right now. Please try again later.');
+      return;
+    }
+    if (HteAuthRepository.currentUser == null) {
+      _showLibraryMessage('Sign in from Account to use playlists.');
+      return;
+    }
+    try {
+      final playlists = await _libraryRepository.loadPlaylists();
+      if (!mounted) return;
+      if (playlists.isEmpty) {
+        _showLibraryMessage('Create a playlist in Library before adding tracks.');
+        return;
+      }
+      final selected = await showDialog<HtePlaylist>(
+        context: context,
+        builder: (dialogContext) => SimpleDialog(
+          title: const Text('Add to playlist'),
+          children: [
+            for (final playlist in playlists)
+              SimpleDialogOption(
+                onPressed: () => Navigator.of(dialogContext).pop(playlist),
+                child: Text(playlist.name),
+              ),
+          ],
+        ),
+      );
+      if (selected == null || !mounted) return;
+      await _libraryRepository.addTrackToPlaylist(selected.id, track.id);
+      _showLibraryMessage('Added to ' + selected.name + '.');
+    } catch (_) {
+      _showLibraryMessage('Could not add this track to the playlist. Please try again.');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -717,7 +780,23 @@ class _CataloguePageState extends State<_CataloguePage> {
                                 onPressed: () => widget.onDownloadTrack(track),
                                 icon: const Icon(Icons.download_outlined, color: HteColors.gold),
                               ),
-                              const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
+                              PopupMenuButton<String>(
+                                tooltip: 'Save or organise ' + track.title,
+                                onSelected: (value) {
+                                  if (value == 'favourite') _saveFavourite(track);
+                                  if (value == 'playlist') _addTrackToPlaylist(track);
+                                },
+                                itemBuilder: (context) => const [
+                                  PopupMenuItem(
+                                    value: 'favourite',
+                                    child: Text('Save to favourites'),
+                                  ),
+                                  PopupMenuItem(
+                                    value: 'playlist',
+                                    child: Text('Add to playlist'),
+                                  ),
+                                ],
+                              ),
                             ],
                           ),
                         );
@@ -732,45 +811,530 @@ class _CataloguePageState extends State<_CataloguePage> {
 }
 
 class _LibraryPage extends StatelessWidget {
-  const _LibraryPage({required this.backendConfigured, required this.onAccount});
+  const _LibraryPage({
+    required this.backendConfigured,
+    required this.onAccount,
+    required this.onPlayTrack,
+  });
 
   final bool backendConfigured;
   final VoidCallback onAccount;
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
 
   @override
   Widget build(BuildContext context) {
-    final user = backendConfigured ? HteAuthRepository.currentUser : null;
-    return Center(
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.all(28),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.library_music_outlined, size: 46, color: HteColors.gold),
-              const SizedBox(height: 18),
-              Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
-              const SizedBox(height: 12),
-              Text(
-                user == null
-                    ? 'Sign in to connect your HTE account. Favourites, saved playlists and offline downloads will be added in the media migration stage.'
-                    : 'Signed in as ${user.email ?? 'HTE member'}. Your personal library and offline download integration are part of the next media migration stage.',
-                textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.bodyMedium,
+    if (!backendConfigured) {
+      return const _StatusPanel(
+        icon: Icons.cloud_off_outlined,
+        title: 'Library unavailable',
+        detail: 'Supabase configuration is missing or failed to initialize.',
+      );
+    }
+
+    return StreamBuilder<AuthState>(
+      stream: HteAuthRepository.authChanges,
+      builder: (context, snapshot) {
+        final user = snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
+        if (user == null) {
+          return Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(28),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(Icons.library_music_outlined, size: 46, color: HteColors.gold),
+                    const SizedBox(height: 18),
+                    Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Sign in to save favourite tracks and build your own playlists across your HTE devices.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 22),
+                    FilledButton.icon(
+                      onPressed: onAccount,
+                      icon: const Icon(Icons.person_outline),
+                      label: const Text('Sign in to your account'),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 22),
-              FilledButton.icon(
-                onPressed: onAccount,
-                icon: const Icon(Icons.person_outline),
-                label: Text(user == null ? 'Open account' : 'Account settings'),
-              ),
+            ),
+          );
+        }
+
+        return _SignedInLibrary(
+          key: ValueKey(user.id),
+          onPlayTrack: onPlayTrack,
+        );
+      },
+    );
+  }
+}
+
+class _SignedInLibrary extends StatefulWidget {
+  const _SignedInLibrary({required this.onPlayTrack, super.key});
+
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+
+  @override
+  State<_SignedInLibrary> createState() => _SignedInLibraryState();
+}
+
+class _SignedInLibraryState extends State<_SignedInLibrary> {
+  final HteLibraryRepository _repository = HteLibraryRepository();
+  late Future<HteLibrarySnapshot> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _repository.load();
+    HteLibraryRepository.revision.addListener(_onLibraryChanged);
+  }
+
+  @override
+  void dispose() {
+    HteLibraryRepository.revision.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
+
+  void _onLibraryChanged() {
+    if (mounted) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final next = _repository.load();
+    setState(() => _future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder presents a safe, customer-friendly error state.
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<_PlaylistDraft?> _promptPlaylist({HtePlaylist? playlist}) async {
+    final name = TextEditingController(text: playlist?.name ?? '');
+    final description = TextEditingController(text: playlist?.description ?? '');
+    final result = await showDialog<_PlaylistDraft>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(playlist == null ? 'Create playlist' : 'Rename playlist'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              maxLength: 80,
+              decoration: const InputDecoration(labelText: 'Playlist name'),
+            ),
+            TextField(
+              controller: description,
+              maxLength: 240,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Description (optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = name.text.trim();
+              if (value.isEmpty) return;
+              Navigator.of(dialogContext).pop(
+                _PlaylistDraft(name: value, description: description.text.trim()),
+              );
+            },
+            child: Text(playlist == null ? 'Create' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    description.dispose();
+    return result;
+  }
+
+  Future<void> _createPlaylist() async {
+    final draft = await _promptPlaylist();
+    if (draft == null) return;
+    try {
+      await _repository.createPlaylist(name: draft.name, description: draft.description);
+      await _refresh();
+      _showMessage('Playlist created.');
+    } catch (_) {
+      _showMessage('Could not create the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _renamePlaylist(HtePlaylist playlist) async {
+    final draft = await _promptPlaylist(playlist: playlist);
+    if (draft == null) return;
+    try {
+      await _repository.renamePlaylist(
+        playlistId: playlist.id,
+        name: draft.name,
+        description: draft.description,
+      );
+      await _refresh();
+      _showMessage('Playlist updated.');
+    } catch (_) {
+      _showMessage('Could not update the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _deletePlaylist(HtePlaylist playlist) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete playlist?'),
+        content: Text('“' + playlist.name + '” and its saved track list will be deleted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.deletePlaylist(playlist.id);
+      await _refresh();
+      _showMessage('Playlist deleted.');
+    } catch (_) {
+      _showMessage('Could not delete the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _removeFavourite(HteTrack track) async {
+    try {
+      await _repository.removeFavorite(track.id);
+      _showMessage('Removed from favourites.');
+    } catch (_) {
+      _showMessage('Could not remove this favourite. Please try again.');
+    }
+  }
+
+  Future<void> _openPlaylist(HtePlaylist playlist) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _PlaylistTracksSheet(
+        playlist: playlist,
+        repository: _repository,
+        onPlayTrack: widget.onPlayTrack,
+        onChanged: _refresh,
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
+  Widget _buildFavourites(List<HteTrack> tracks) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: tracks.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(22),
+              children: const [
+                SizedBox(height: 100),
+                _EmptyPanel(
+                  title: 'No favourites saved yet',
+                  detail: 'Use the track menu in Discover to save music here.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              itemCount: tracks.length,
+              separatorBuilder: (_, _) => const Divider(height: 18),
+              itemBuilder: (context, index) {
+                final track = tracks[index];
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: _TrackArtwork(url: track.coverUrl),
+                  title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(track.artist),
+                  onTap: () => widget.onPlayTrack(track, tracks),
+                  trailing: IconButton(
+                    tooltip: 'Remove ' + track.title + ' from favourites',
+                    onPressed: () => _removeFavourite(track),
+                    icon: const Icon(Icons.favorite, color: HteColors.gold),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildPlaylists(List<HtePlaylist> playlists) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: playlists.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(22),
+              children: const [
+                SizedBox(height: 100),
+                _EmptyPanel(
+                  title: 'No playlists yet',
+                  detail: 'Create a playlist, then add tracks from Discover.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              itemCount: playlists.length,
+              separatorBuilder: (_, _) => const Divider(height: 18),
+              itemBuilder: (context, index) {
+                final playlist = playlists[index];
+                final count = playlist.trackCount.toString() +
+                    (playlist.trackCount == 1 ? ' track' : ' tracks');
+                final description = playlist.description;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: HteColors.surface,
+                    child: Icon(Icons.queue_music_rounded, color: HteColors.gold),
+                  ),
+                  title: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    count + (description == null || description.isEmpty ? '' : ' · ' + description),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _openPlaylist(playlist),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Playlist actions',
+                    onSelected: (value) {
+                      if (value == 'rename') _renamePlaylist(playlist);
+                      if (value == 'delete') _deletePlaylist(playlist);
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'rename', child: Text('Rename')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 14),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
+                    const SizedBox(height: 4),
+                    Text('Favourites and playlists', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+                FilledButton.icon(
+                  onPressed: _createPlaylist,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New playlist'),
+                ),
+              ],
+            ),
+          ),
+          const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.favorite_border), text: 'Favourites'),
+              Tab(icon: Icon(Icons.queue_music), text: 'Playlists'),
             ],
           ),
+          Expanded(
+            child: FutureBuilder<HteLibrarySnapshot>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return _StatusPanel(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Could not load your library',
+                    detail: 'Check your connection and try again.',
+                    action: _refresh,
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const _StatusPanel(
+                    icon: Icons.sync,
+                    title: 'Loading your library',
+                    detail: 'Fetching your saved tracks and playlists.',
+                    loading: true,
+                  );
+                }
+                final library = snapshot.data!;
+                return TabBarView(
+                  children: [
+                    _buildFavourites(library.favourites),
+                    _buildPlaylists(library.playlists),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaylistTracksSheet extends StatefulWidget {
+  const _PlaylistTracksSheet({
+    required this.playlist,
+    required this.repository,
+    required this.onPlayTrack,
+    required this.onChanged,
+  });
+
+  final HtePlaylist playlist;
+  final HteLibraryRepository repository;
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  final VoidCallback onChanged;
+
+  @override
+  State<_PlaylistTracksSheet> createState() => _PlaylistTracksSheetState();
+}
+
+class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
+  late Future<List<HteTrack>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.repository.loadPlaylistTracks(widget.playlist.id);
+  }
+
+  Future<void> _reload() async {
+    final next = widget.repository.loadPlaylistTracks(widget.playlist.id);
+    setState(() => _future = next);
+    widget.onChanged();
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder presents a safe error state.
+    }
+  }
+
+  Future<void> _removeTrack(HteTrack track) async {
+    try {
+      await widget.repository.removeTrackFromPlaylist(widget.playlist.id, track.id);
+      await _reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not remove this track. Please try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.76,
+        child: Column(
+          children: [
+            ListTile(
+              title: Text(widget.playlist.name),
+              subtitle: Text(widget.playlist.trackCount.toString() + ' saved tracks'),
+            ),
+            Expanded(
+              child: FutureBuilder<List<HteTrack>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const _StatusPanel(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Could not load this playlist',
+                      detail: 'Check your connection and try again.',
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const _StatusPanel(
+                      icon: Icons.sync,
+                      title: 'Loading playlist',
+                      detail: 'Fetching saved tracks.',
+                      loading: true,
+                    );
+                  }
+                  final tracks = snapshot.data!;
+                  if (tracks.isEmpty) {
+                    return const _EmptyPanel(
+                      title: 'This playlist is empty',
+                      detail: 'Add tracks from Discover to start listening.',
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 28),
+                    itemCount: tracks.length,
+                    separatorBuilder: (_, _) => const Divider(height: 18),
+                    itemBuilder: (context, index) {
+                      final track = tracks[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: _TrackArtwork(url: track.coverUrl),
+                        title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(track.artist),
+                        onTap: () => widget.onPlayTrack(track, tracks),
+                        trailing: IconButton(
+                          tooltip: 'Remove ' + track.title + ' from playlist',
+                          onPressed: () => _removeTrack(track),
+                          icon: const Icon(Icons.remove_circle_outline, color: HteColors.secondaryText),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+class _PlaylistDraft {
+  const _PlaylistDraft({required this.name, required this.description});
+
+  final String name;
+  final String description;
 }
 
 class _AccountPage extends StatefulWidget {
