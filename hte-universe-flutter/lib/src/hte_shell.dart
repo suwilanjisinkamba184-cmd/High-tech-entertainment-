@@ -96,16 +96,10 @@ class _HteShellState extends State<HteShell> {
   Future<void> _downloadTrack(HteTrack track) async {
     // Match the native Compose rights/branding gate. Never expose the raw
     // source/master URL as an offline download target.
-    if (!track.downloadAllowed || track.downloadBrandingStatus != 'ready') {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This track is not cleared for download yet.')),
-      );
-      return;
-    }
-    final url = HteMediaUrlPolicy.directAudioUri(track.brandedAudioUrl);
+    final url = resolveHteTrackDownloadUri(track);
     if (url == null || url.path.toLowerCase().endsWith('.m3u8')) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('The approved HTE download file is not available.')),
+        const SnackBar(content: Text('This track is not cleared for download yet.')),
       );
       return;
     }
