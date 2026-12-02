@@ -11,7 +11,6 @@ import com.hightechentertainment.app.media.HtePlaybackController
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
-import io.github.jan.supabase.auth.handleDeeplinks
 
 /**
  * Embedded Flutter surface hosted inside the existing signed Android application.
@@ -30,7 +29,6 @@ class HteFlutterActivity : FlutterActivity() {
             return
         }
         SupabaseClientProvider.initialize(applicationContext)
-        handleSupabaseIntent(intent)
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -41,7 +39,6 @@ class HteFlutterActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleSupabaseIntent(intent)
     }
 
     override fun onStop() {
@@ -55,15 +52,4 @@ class HteFlutterActivity : FlutterActivity() {
         super.onDestroy()
     }
 
-    private fun handleSupabaseIntent(intent: Intent) {
-        val callback = intent.data ?: return
-        if (callback.scheme != "com.hightechentertainment.app" || callback.host != "auth-callback") return
-        if (BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()) {
-            runCatching { SupabaseClientProvider.client.handleDeeplinks(intent) }
-                .onFailure { error ->
-                    Log.e("HTEAuth", "Supabase app callback could not be processed", error)
-                    Toast.makeText(this, "Sign-in could not be completed. Please try again.", Toast.LENGTH_LONG).show()
-                }
-        }
-    }
 }
