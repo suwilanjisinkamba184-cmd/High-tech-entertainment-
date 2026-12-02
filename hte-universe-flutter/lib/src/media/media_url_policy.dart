@@ -59,19 +59,53 @@ abstract final class HteMediaUrlPolicy {
     if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
 
     final path = uri.path.toLowerCase();
-    if (!_audioExtensions.any(path.endsWith)) return null;
+    if (!_isStorageObject(uri, const {'hte-audio'}) ||
+        !_audioExtensions.any(path.endsWith)) return null;
     return uri;
+  }
+
+  /// Temporary audio downloads must be server-staged in the private bucket.
+  /// Public source/master objects are playback-only and never download targets.
+  static Uri? temporaryDownloadUri(String? value) {
+    final uri = parseSecureUri(value);
+    if (uri == null || !_isHteStorageUri(uri)) return null;
+    if (!_isStorageObject(uri, const {'hte-download-temp'}, signedOnly: true)) return null;
+    if (!uri.path.toLowerCase().contains('/requests/')) return null;
+    if (uri.queryParameters['token']?.isNotEmpty != true) return null;
+    return _audioExtensions.where((extension) => extension != '.m3u8')
+            .any(uri.path.toLowerCase().endsWith)
+        ? uri
+        : null;
   }
 
   static Uri? directVideoUri(String? value) {
     final uri = parseSecureUri(value);
     if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
     final path = uri.path.toLowerCase();
+    if (!_isStorageObject(uri, const {'hte-video', 'hte-videos'})) return null;
     return _videoExtensions.any(path.endsWith) ? uri : null;
   }
 
   static bool _isHteStorageUri(Uri uri) =>
       uri.host.toLowerCase() == _hteStorageHost && (uri.port == 443);
+
+  static bool _isStorageObject(
+    Uri uri,
+    Set<String> allowedBuckets, {
+    bool signedOnly = false,
+  }) {
+    final segments = uri.pathSegments;
+    if (segments.length < 6 ||
+        segments[0] != 'storage' ||
+        segments[1] != 'v1' ||
+        segments[2] != 'object') return false;
+    final access = segments[3];
+    final bucket = segments[4];
+    if (signedOnly ? access != 'sign' : !{'public', 'sign', 'authenticated'}.contains(access)) {
+      return false;
+    }
+    return allowedBuckets.contains(bucket);
+  }
 
   static String? youtubeVideoId(String? value) {
     final uri = parseSecureUri(value);
