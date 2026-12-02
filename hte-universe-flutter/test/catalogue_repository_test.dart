@@ -30,12 +30,44 @@ void main() {
         'video_url': 'https://youtu.be/abcdefghijk',
         'youtube_id': 'abcdefghijk',
         'thumbnail_url': 'https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg',
-        'download_url': null,
+        'download_url': 'https://cdn.hightechentertainment.com/videos/studio-session.mp4',
       });
 
       expect(video.youtubeId, 'abcdefghijk');
       expect(video.videoUrl, 'https://youtu.be/abcdefghijk');
-      expect(video.downloadUrl, isNull);
+      expect(
+        resolveHteVideoDownloadUri(video).toString(),
+        'https://cdn.hightechentertainment.com/videos/studio-session.mp4',
+      );
+    });
+
+    test('video playback URL is never used as a download fallback', () {
+      final video = HteVideo.fromJson({
+        'id': 'video-2',
+        'title': 'Direct playback only',
+        'video_url': 'https://cdn.hightechentertainment.com/videos/clip.mp4',
+        'download_url': null,
+      });
+
+      expect(resolveHteVideoDownloadUri(video), isNull);
+    });
+
+    test('rejects provider pages and insecure approved download URLs', () {
+      final providerVideo = HteVideo.fromJson({
+        'id': 'video-3',
+        'title': 'Provider video',
+        'video_url': 'https://youtu.be/abcdefghijk',
+        'download_url': 'https://www.youtube.com/watch?v=abcdefghijk',
+      });
+      final insecureVideo = HteVideo.fromJson({
+        'id': 'video-4',
+        'title': 'Insecure download',
+        'video_url': 'https://cdn.hightechentertainment.com/videos/clip.mp4',
+        'download_url': 'http://cdn.hightechentertainment.com/videos/clip.mp4',
+      });
+
+      expect(resolveHteVideoDownloadUri(providerVideo), isNull);
+      expect(resolveHteVideoDownloadUri(insecureVideo), isNull);
     });
 
     test('release and artist rows tolerate optional fields', () {
