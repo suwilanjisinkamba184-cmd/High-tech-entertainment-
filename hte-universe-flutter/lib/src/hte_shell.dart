@@ -148,12 +148,6 @@ class _HteShellState extends State<HteShell> {
           const SnackBar(content: Text('The download could not be started. Check your connection and storage.')),
         );
       }
-    } on SupabaseException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Secure download is temporarily unavailable. Please try again later.')),
-        );
-      }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
