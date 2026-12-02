@@ -20,9 +20,40 @@ void main() {
       expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
     });
 
-    test('rejects direct media files hosted outside HTE storage', () {
+    test('rejects direct media files hosted outside HTE storage or in the wrong bucket', () {
       expect(HteMediaUrlPolicy.directAudioUri('https://attacker.example/track.mp3'), isNull);
       expect(HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/clip.mp4'), isNull);
+      expect(
+        HteMediaUrlPolicy.directAudioUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/audio/track.mp3'),
+        isNull,
+      );
+    });
+
+    test('temporary downloads require a signed private staging URL', () {
+      expect(
+        HteMediaUrlPolicy.temporaryDownloadUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
+        ),
+        isNotNull,
+      );
+      expect(
+        HteMediaUrlPolicy.temporaryDownloadUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/track.mp3',
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.temporaryDownloadUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3',
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.temporaryDownloadUri(
+          'https://attacker.example/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
+        ),
+        isNull,
+      );
     });
 
     test('does not treat Spotify or YouTube pages as direct audio', () {
