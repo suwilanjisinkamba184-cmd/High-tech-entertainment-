@@ -23,6 +23,57 @@ void main() {
       expect(track.audioUrl, 'https://cdn.example.com/golden-hour.mp3');
     });
 
+    test('track parses download rights and branded export metadata', () {
+      final track = HteTrack.fromJson({
+        'id': 'track-approved',
+        'title': 'Approved track',
+        'artist': 'HTE',
+        'download_allowed': true,
+        'download_branding_status': 'ready',
+        'branded_audio_url': 'https://cdn.hightechentertainment.com/downloads/approved.mp3',
+        'audio_url': 'https://cdn.hightechentertainment.com/masters/raw-master.mp3',
+      });
+
+      expect(track.downloadAllowed, isTrue);
+      expect(track.downloadBrandingStatus, 'ready');
+      expect(
+        resolveHteTrackDownloadUri(track).toString(),
+        'https://cdn.hightechentertainment.com/downloads/approved.mp3',
+      );
+      expect(resolveHteTrackDownloadUri(track).toString(), isNot(contains('raw-master')));
+    });
+
+    test('track download requires rights approval and completed branding', () {
+      final notAllowed = HteTrack.fromJson({
+        'id': 'track-blocked',
+        'title': 'Blocked track',
+        'artist': 'HTE',
+        'download_allowed': false,
+        'download_branding_status': 'ready',
+        'branded_audio_url': 'https://cdn.hightechentertainment.com/downloads/blocked.mp3',
+      });
+      final brandingPending = HteTrack.fromJson({
+        'id': 'track-pending',
+        'title': 'Pending track',
+        'artist': 'HTE',
+        'download_allowed': true,
+        'download_branding_status': 'pending',
+        'branded_audio_url': 'https://cdn.hightechentertainment.com/downloads/pending.mp3',
+      });
+      final rawOnly = HteTrack.fromJson({
+        'id': 'track-raw',
+        'title': 'Raw only',
+        'artist': 'HTE',
+        'download_allowed': true,
+        'download_branding_status': 'ready',
+        'audio_url': 'https://cdn.hightechentertainment.com/masters/raw.mp3',
+      });
+
+      expect(resolveHteTrackDownloadUri(notAllowed), isNull);
+      expect(resolveHteTrackDownloadUri(brandingPending), isNull);
+      expect(resolveHteTrackDownloadUri(rawOnly), isNull);
+    });
+
     test('video parses YouTube metadata and download URL', () {
       final video = HteVideo.fromJson({
         'id': 'video-1',
