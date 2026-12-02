@@ -1,6 +1,8 @@
 /// Shared URL validation rules. Provider web pages are never treated as raw
 /// audio/video streams; they must use their official embed/player integration.
 abstract final class HteMediaUrlPolicy {
+  static const _hteStorageHost = 'wqrxacjbsldbnoekbkbf.supabase.co';
+
   static const _audioExtensions = {
     '.mp3',
     '.m4a',
@@ -54,7 +56,7 @@ abstract final class HteMediaUrlPolicy {
 
   static Uri? directAudioUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri)) return null;
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
 
     final path = uri.path.toLowerCase();
     if (!_audioExtensions.any(path.endsWith)) return null;
@@ -63,10 +65,13 @@ abstract final class HteMediaUrlPolicy {
 
   static Uri? directVideoUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri)) return null;
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
     final path = uri.path.toLowerCase();
     return _videoExtensions.any(path.endsWith) ? uri : null;
   }
+
+  static bool _isHteStorageUri(Uri uri) =>
+      uri.host.toLowerCase() == _hteStorageHost && (uri.port == 443);
 
   static String? youtubeVideoId(String? value) {
     final uri = parseSecureUri(value);
