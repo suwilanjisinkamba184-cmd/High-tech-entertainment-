@@ -37,7 +37,7 @@ abstract final class HteAuthRepository {
   static Future<void> signInWithGoogle() async {
     final redirectTo = kIsWeb
         ? Uri.base.toString()
-        : 'com.hightechentertainment.app://auth-callback';
+        : 'com.hightechentertainment.app://flutter-auth-callback';
     await _client.auth.signInWithOAuth(
       OAuthProvider.google,
       redirectTo: redirectTo,
