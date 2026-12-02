@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [34, 35]
+        api-level: [34, 35, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -152,6 +152,9 @@ jobs:
         run: gradle --no-daemon :app:lintDebug --console=plain
       - name: Run release lint
         run: gradle --no-daemon :app:lintRelease --console=plain
+      - name: Assemble unsigned minified release for R8 validation
+        if: matrix.api-level == 35 && env.BUILD_SIGNED_CANDIDATE != 'true' && env.PUBLISH_RELEASE != 'true'
+        run: gradle --no-daemon :app:assembleRelease --console=plain
 
       # Same-repository PRs build a signed production candidate for installation testing.
       # No debug APK is produced or presented as the installable application.
