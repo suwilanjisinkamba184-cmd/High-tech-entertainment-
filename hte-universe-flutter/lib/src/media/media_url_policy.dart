@@ -73,7 +73,7 @@ abstract final class HteMediaUrlPolicy {
     if (!_isStorageObject(uri, const {'hte-download-temp'}, signedOnly: true)) return null;
     if (!uri.path.toLowerCase().contains('/requests/')) return null;
     if (uri.queryParameters['token']?.isNotEmpty != true) return null;
-    const downloadExtensions = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.webm'};
+    const downloadExtensions = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.webm', '.flac'};
     return downloadExtensions.any(uri.path.toLowerCase().endsWith) ? uri : null;
   }
 
