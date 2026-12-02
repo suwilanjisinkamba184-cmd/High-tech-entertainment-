@@ -118,6 +118,25 @@ This audit separates verified repository facts from items that still require a r
 - Supabase production security checklist: https://supabase.com/docs/guides/security/production-checklist
 - Supabase Auth: https://supabase.com/docs/guides/auth
 
+
+## Global platform benchmarking and product opportunities
+
+A comparison of public creator-platform documentation shows several patterns HTE can adapt without copying another service:
+
+- **Bandcamp:** discovery is strengthened by accurate genre/tag metadata, artist recommendations, fan collections and a connected community. Direct-to-fan sales, pre-orders, subscriptions, merch and listening parties create ways for fans to support artists beyond passive streams. HTE opportunity: improve genre and artist metadata first; consider a small direct-support/merch and event workflow only after payment, fulfilment, rights and tax requirements are designed.
+- **Spotify for Artists:** artist tools distinguish listeners from followers, show audience and playlist information, and provide release-engagement reporting for the first 28 days. HTE opportunity: build trustworthy first-party metrics around follows, saves, track starts, release-page visits, referrals and enquiry conversions; show date ranges and geography only where the source data supports them.
+- **SoundCloud for Artists:** creator workflows combine uploads, metadata, distribution, audience insights, promotion and monetization. HTE opportunity: make Founder Studio a coherent release-operations workspace with one reliable source of truth for track metadata, artwork, rights confirmation, platform links, publication state and performance.
+
+The recommended sequence is not to promise global distribution or monetization prematurely. Start with accurate catalogue metadata, reliable discovery, audience follow/notification options, release campaigns and founder-visible analytics. Add direct payments, subscriptions, merch, ticketing or royalty workflows only after legal, rights, payment-provider, fraud and fulfilment requirements are reviewed.
+
+Benchmark sources:
+- Bandcamp Artist Guide: https://bandcamp.com/guide
+- Bandcamp subscriptions: https://bandcamp.com/subscriptions
+- Spotify listener and follower stats: https://support.spotify.com/to/artists/article/understanding-your-listener-and-follower-stats/
+- Spotify release engagement: https://support.spotify.com/pw/artists/article/understanding-release-engagement/
+- SoundCloud for Artists overview: https://help.soundcloud.com/hc/en-us/articles/360051799993-Anatomy-of-SoundCloud-for-Artists
+- SoundCloud insights: https://soundcloud.com/getstarted/insights/
+
 ## Deployment and safety decisions
 
 - GitHub Pages remains the only production website host.
