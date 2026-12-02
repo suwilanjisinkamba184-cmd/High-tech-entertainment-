@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.EventChannel
@@ -83,6 +84,7 @@ class HteFlutterMediaBridge(
         )
     }
 
+    @UnstableApi
     private fun handleMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "getSnapshot" -> result.success(snapshot())
@@ -126,19 +128,7 @@ class HteFlutterMediaBridge(
                 result.success(true)
             }
             "enqueueDownload" -> enqueueDownload(call, result)
-            "listDownloads" -> result.success(downloads.getDownloads().map { record ->
-                mapOf(
-                    "id" to record.id,
-                    "title" to record.title,
-                    "mediaType" to record.mediaType,
-                    "status" to record.status,
-                    "localUri" to record.localUri,
-                    "downloadedBytes" to record.downloadedBytes,
-                    "totalBytes" to record.totalBytes,
-                    "sourceUrl" to record.sourceUrl,
-                    "mediaId" to record.mediaId,
-                )
-            })
+            "listDownloads" -> listDownloads(result)
             "removeDownload" -> {
                 val id = call.argument<Number>("id")?.toLong()
                 if (id == null) result.error("invalid_argument", "A download ID is required.", null)
@@ -147,6 +137,49 @@ class HteFlutterMediaBridge(
                     .onFailure { result.error("download_remove_failed", "The download could not be removed.", null) }
             }
             else -> result.notImplemented()
+        }
+    }
+
+    /**
+     * DownloadManager queries can touch the system downloads provider. Keep that
+     * work off the platform thread and deliver the MethodChannel reply on main.
+     */
+    private fun listDownloads(result: MethodChannel.Result) {
+        try {
+            downloadScheduler.execute {
+                val records = runCatching {
+                    downloads.getDownloads().map { record ->
+                        mapOf(
+                            "id" to record.id,
+                            "title" to record.title,
+                            "mediaType" to record.mediaType,
+                            "status" to record.status,
+                            "localUri" to record.localUri,
+                            "downloadedBytes" to record.downloadedBytes,
+                            "totalBytes" to record.totalBytes,
+                            "sourceUrl" to record.sourceUrl,
+                            "mediaId" to record.mediaId,
+                        )
+                    }
+                }
+                mainExecutor.execute {
+                    records
+                        .onSuccess(result::success)
+                        .onFailure {
+                            result.error(
+                                "downloads_unavailable",
+                                "Downloads are temporarily unavailable. Please try again.",
+                                null,
+                            )
+                        }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            result.error(
+                "downloads_unavailable",
+                "Downloads are temporarily unavailable. Please try again.",
+                null,
+            )
         }
     }
 
