@@ -22,6 +22,7 @@ import java.util.concurrent.TimeUnit
  * Narrow, typed boundary between Flutter presentation and the existing Android Media3 engine.
  * Flutter never owns ExoPlayer; the MediaSessionService remains the single playback authority.
  */
+@UnstableApi
 class HteFlutterMediaBridge(
     context: Context,
     engine: FlutterEngine,
@@ -84,7 +85,6 @@ class HteFlutterMediaBridge(
         )
     }
 
-    @UnstableApi
     private fun handleMethodCall(call: MethodCall, result: MethodChannel.Result) {
         when (call.method) {
             "getSnapshot" -> result.success(snapshot())
