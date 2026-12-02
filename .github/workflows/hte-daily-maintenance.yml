@@ -72,17 +72,21 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK 36
-        uses: android-actions/setup-android@v4
+      - name: Set up Android SDK 37 preview
+        uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
         with:
-          cmdline-tools-version: '14742923'
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
-      - name: Validate Android SDK 36 installation
+          packages: |
+            platforms/android-37.0
+            build-tools/37.0.0
+      - name: Validate Android SDK 37 installation
         run: |
           set -euo pipefail
-          test -d "$ANDROID_HOME/platforms/android-36"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/apksigner"
-          test -x "$ANDROID_HOME/build-tools/36.0.0/aapt"
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
+          fi
+          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
