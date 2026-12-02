@@ -396,27 +396,30 @@ class _HomePage extends StatelessWidget {
               semanticsLabel: 'HTE Universe logo',
             ),
             const SizedBox(width: 14),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'HTE UNIVERSE',
-                  style: TextStyle(
-                    color: HteColors.primaryText,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 2.2,
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'HTE UNIVERSE',
+                    style: TextStyle(
+                      color: HteColors.primaryText,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 2.2,
+                    ),
                   ),
-                ),
-                SizedBox(height: 3),
-                Text(
-                  'MUSIC. CREATIVITY. CONNECTION.',
-                  style: TextStyle(
-                    color: HteColors.secondaryText,
-                    fontSize: 10,
-                    letterSpacing: 1.5,
+                  SizedBox(height: 3),
+                  Text(
+                    'MUSIC. CREATIVITY. CONNECTION.',
+                    maxLines: 2,
+                    style: TextStyle(
+                      color: HteColors.secondaryText,
+                      fontSize: 10,
+                      letterSpacing: 1.5,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ],
         ),
