@@ -6,7 +6,7 @@ void main() {
     test('accepts secure direct audio files', () {
       expect(
         HteMediaUrlPolicy.directAudioUri(
-          'https://cdn.example.com/music/track.mp3?token=temporary',
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-audio/music/track.mp3?token=temporary',
         ),
         isNotNull,
       );
@@ -14,10 +14,15 @@ void main() {
 
     test('rejects cleartext and malformed media URLs', () {
       expect(
-        HteMediaUrlPolicy.directAudioUri('http://cdn.example.com/track.mp3'),
+        HteMediaUrlPolicy.directAudioUri('http://wqrxacjbsldbnoekbkbf.supabase.co/track.mp3'),
         isNull,
       );
       expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
+    });
+
+    test('rejects direct media files hosted outside HTE storage', () {
+      expect(HteMediaUrlPolicy.directAudioUri('https://attacker.example/track.mp3'), isNull);
+      expect(HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/clip.mp4'), isNull);
     });
 
     test('does not treat Spotify or YouTube pages as direct audio', () {
@@ -37,7 +42,7 @@ void main() {
 
     test('accepts direct hosted video files but rejects provider pages', () {
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/videos/clip.mp4'),
+        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4'),
         isNotNull,
       );
       expect(
@@ -45,7 +50,7 @@ void main() {
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/videos/page.html'),
+        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/page.html'),
         isNull,
       );
     });
