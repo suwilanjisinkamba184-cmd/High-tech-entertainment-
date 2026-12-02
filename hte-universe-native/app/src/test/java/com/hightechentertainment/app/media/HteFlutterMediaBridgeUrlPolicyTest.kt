@@ -7,15 +7,17 @@ import org.junit.Test
 class HteFlutterMediaBridgeUrlPolicyTest {
     @Test
     fun acceptsDirectSecureHostedVideoFiles() {
-        assertTrue(isDirectVideoPlaybackUrl("https://cdn.hightech.example/videos/clip.mp4"))
-        assertTrue(isDirectVideoPlaybackUrl("https://cdn.hightech.example/videos/clip.webm?token=abc"))
+        assertTrue(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4"))
+        assertTrue(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-video/videos/clip.webm?token=abc"))
     }
 
     @Test
     fun rejectsProviderPagesAndNonVideoFiles() {
         assertFalse(isDirectVideoPlaybackUrl("https://www.youtube.com/watch?v=abcdefghijk"))
         assertFalse(isDirectVideoPlaybackUrl("https://open.spotify.com/track/example"))
-        assertFalse(isDirectVideoPlaybackUrl("https://cdn.hightech.example/videos/watch.html"))
-        assertFalse(isDirectVideoPlaybackUrl("http://cdn.hightech.example/videos/clip.mp4"))
+        assertFalse(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/watch.html"))
+        assertFalse(isDirectVideoPlaybackUrl("http://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/clip.mp4"))
+        assertFalse(isDirectVideoPlaybackUrl("https://attacker.example/videos/clip.mp4"))
+        assertFalse(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co:8443/videos/clip.mp4"))
     }
 }
