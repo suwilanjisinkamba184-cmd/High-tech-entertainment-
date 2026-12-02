@@ -403,7 +403,7 @@ private fun isDirectAudioPlaybackUrl(url: String): Boolean =
         isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
 
 internal fun isDirectDownloadAudioUrl(url: String): Boolean {
-    if (!isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus"))) return false
+    if (!isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "ogg", "webm"))) return false
     val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
     val segments = uri.path.split('/').filter(String::isNotEmpty)
     if (segments.size < 7 ||
