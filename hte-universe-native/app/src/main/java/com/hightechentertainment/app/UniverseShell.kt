@@ -125,6 +125,7 @@ private enum class UniverseTab(val label: String) {
     HOME("Home"), DISCOVER("Discover"), VIDEOS("Videos"), LIBRARY("Library"), ACCOUNT("Account")
 }
 
+@UnstableApi
 @Composable
 fun UniverseShell() {
     var selectedTab by remember { mutableStateOf(UniverseTab.HOME) }

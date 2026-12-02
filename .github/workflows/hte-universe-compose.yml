@@ -14,18 +14,17 @@ on:
     branches: [main]
     paths:
       - "hte-universe-native/**"
+      - "hte-universe-flutter/**"
+      - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
+  # Manual dispatch is validation-only during recovery.
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: 'Build, sign, and publish a production APK'
-        required: true
-        type: boolean
-        default: false
 
+# Recovery validation is read-only; signing and public publishing remain disabled.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: hte-universe-android-${{ github.ref }}
@@ -65,7 +64,7 @@ jobs:
           channel: stable
           flutter-version: '3.47.0'
           cache: true
-          cache-dependency-path: hte-universe-flutter/pubspec.yaml
+          pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
       - name: Build Flutter module AARs for native Android integration
         run: |
           set -euo pipefail
