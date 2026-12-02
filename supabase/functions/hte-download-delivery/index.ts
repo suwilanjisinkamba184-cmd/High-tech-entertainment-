@@ -3,7 +3,7 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
 import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.ts";
 
 const BUCKET = "hte-download-temp";
-const MAX_BYTES = 80 * 1024 * 1024;
+const MAX_BYTES = 100 * 1024 * 1024;
 const JOB_TTL_MS = 60 * 60 * 1000;
 const OBJECT_TTL_MS = 30 * 60 * 1000;
 const SIGNED_URL_TTL_SECONDS = 180;
@@ -33,6 +33,7 @@ function extForMime(mime: string) {
     "audio/mpeg": "mp3", "audio/mp3": "mp3", "audio/mp4": "m4a",
     "audio/x-m4a": "m4a", "audio/aac": "aac", "audio/wav": "wav",
     "audio/x-wav": "wav", "audio/ogg": "ogg", "audio/webm": "webm",
+    "audio/flac": "flac", "audio/x-flac": "flac",
   };
   return map[type] || "";
 }
@@ -40,7 +41,7 @@ function extForPath(path: string) {
   const extension = path.split("/").pop()?.split(".").pop()?.toLowerCase() || "";
   const map: Record<string,string> = {
     mp3: "mp3", mp4: "m4a", m4a: "m4a", aac: "aac",
-    wav: "wav", ogg: "ogg", webm: "webm",
+    wav: "wav", ogg: "ogg", webm: "webm", flac: "flac",
   };
   return map[extension] || "";
 }
@@ -223,7 +224,7 @@ Deno.serve(async (req) => {
   if (listError || !file || !fileSize || fileSize > MAX_BYTES || !fileType || extForMime(fileType) !== extension) {
     await admin.storage.from(BUCKET).remove([objectPath]);
     await admin.from("hte_download_jobs").update({ status: "failed" }).eq("id", id).eq("status", "created");
-    return reply({ error: "The copied audio did not pass file validation or exceeds the 80 MiB limit or has an unsupported MIME type." }, 422);
+    return reply({ error: "The copied audio did not pass file validation or exceeds the 100 MiB limit or has an unsupported MIME type." }, 422);
   }
 
   const { error: updateError } = await admin.from("hte_download_jobs")
