@@ -4,7 +4,6 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/hte-download-delivery/**'
-      - 'cloudflare/workers/hte-download-gateway/**'
       - 'supabase/functions/_shared/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
@@ -20,6 +19,7 @@ on:
       - 'database/changes/20261121_05_scope_download_job_policy_to_service_role.sql'
       - '.github/workflows/cleanup-temporary-downloads.yml'
       - 'assets/branded-download.js'
+      - 'branded-download.js'
       - 'admin/index.html'
       - 'website/src/components/PublicCatalogue.tsx'
       - 'supabase/config.toml'
@@ -34,7 +34,6 @@ on:
       - 'supabase/MIGRATION-RECONCILIATION.md'
       - 'supabase/tests/**'
       - 'scripts/verify-migration-source-coverage.mjs'
-      - 'cloudflare/workers/hte-download-gateway/**'
       - '.github/workflows/cleanup-temporary-downloads.yml'
       - '.github/workflows/validate-temporary-download.yml'
       - 'assets/branded-download.js'
@@ -65,13 +64,13 @@ jobs:
       - name: Type-check native-compatible AI Ad Studio function
         run: deno check --config supabase/functions/elevenlabs-ad-studio/deno.json supabase/functions/elevenlabs-ad-studio/index.ts
 
-      - name: Test signed download ingress helpers
-        run: deno test supabase/functions/_shared/download-proxy-auth_test.ts
+      - name: Test trusted Supabase gateway client-IP parsing
+        run: deno test supabase/functions/_shared/trusted-client-ip_test.ts
 
-      - name: Validate Cloudflare Worker syntax and ingress tests
+      - name: Validate direct Supabase download clients
         run: |
-          node --check cloudflare/workers/hte-download-gateway/src/index.js
-          node --test cloudflare/workers/hte-download-gateway/src/index.test.js
+          node --check branded-download.js
+          node --check assets/branded-download.js
 
       - name: Verify live migration source coverage
         run: node scripts/verify-migration-source-coverage.mjs
@@ -83,10 +82,14 @@ jobs:
           grep -q 'createRemoteJWKSet' supabase/functions/hte-download-delivery/index.ts
           grep -q 'TRUSTED_CLEANUP_WORKFLOW' supabase/functions/hte-download-delivery/index.ts
           grep -q 'hte_create_download_job' supabase/functions/hte-download-delivery/index.ts
-          grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'normalizeTrustedClientIp' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'cf-connecting-ip' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'requestNonce' supabase/functions/hte-download-delivery/index.ts
+          ! grep -q 'HTE_DOWNLOAD_PROXY_SECRET' supabase/functions/hte-download-delivery/index.ts
+          ! grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
+          ! grep -q 'workers.dev' branded-download.js
+          ! grep -q 'workers.dev' assets/branded-download.js
           grep -q 'request_nonce' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
-          grep -q 'request.cf?.connectingIP' cloudflare/workers/hte-download-gateway/src/index.js
-          ! grep -q 'cf-connecting-ip' cloudflare/workers/hte-download-gateway/src/index.js
           grep -q 'pg_advisory_xact_lock' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'GRANT EXECUTE' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'REVOKE ALL ON TABLE public.app_notifications FROM PUBLIC, anon, authenticated' supabase/migrations/20261121173000_hte_revoke_excess_client_table_privileges.sql
