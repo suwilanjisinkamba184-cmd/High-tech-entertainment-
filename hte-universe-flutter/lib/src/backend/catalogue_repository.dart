@@ -143,12 +143,11 @@ Uri? resolveHteVideoDownloadUri(HteVideo video) =>
 /// Tracks can be downloaded only when the catalogue explicitly permits it
 /// and the branded export has completed. Raw playback/source URLs are never
 /// used as download fallbacks.
-Uri? resolveHteTrackDownloadUri(HteTrack track) {
-  if (!track.downloadAllowed || track.downloadBrandingStatus != 'ready') {
-    return null;
-  }
-  return HteMediaUrlPolicy.directAudioUri(track.brandedAudioUrl);
-}
+bool canRequestHteTrackDownload(HteTrack track) =>
+    track.id.isNotEmpty &&
+    track.downloadAllowed &&
+    track.downloadBrandingStatus == 'ready' &&
+    HteMediaUrlPolicy.directAudioUri(track.brandedAudioUrl) != null;
 
 class HteCatalogue {
   const HteCatalogue({
