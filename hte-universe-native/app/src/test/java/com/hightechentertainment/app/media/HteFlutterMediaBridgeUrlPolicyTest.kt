@@ -12,6 +12,19 @@ class HteFlutterMediaBridgeUrlPolicyTest {
     }
 
     @Test
+    fun offlineAudioRequiresSignedTemporaryBucketAndToken() {
+        assertTrue(isDirectDownloadAudioUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret"))
+        assertFalse(isDirectDownloadAudioUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/abc.mp3"))
+        assertFalse(isDirectDownloadAudioUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3"))
+        assertFalse(isDirectDownloadAudioUrl("https://attacker.example/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret"))
+    }
+
+    @Test
+    fun rejectsWrongStorageBucketsForPlayback() {
+        assertFalse(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/videos/clip.mp4"))
+    }
+
+    @Test
     fun rejectsProviderPagesAndNonVideoFiles() {
         assertFalse(isDirectVideoPlaybackUrl("https://www.youtube.com/watch?v=abcdefghijk"))
         assertFalse(isDirectVideoPlaybackUrl("https://open.spotify.com/track/example"))
