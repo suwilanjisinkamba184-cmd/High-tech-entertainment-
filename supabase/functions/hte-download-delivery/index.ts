@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
+import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -22,20 +23,6 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 });
 const nowIso = () => new Date().toISOString();
 
-function normalizeTrustedClientIp(value: string): string | null {
-  const raw = value.trim();
-  if (!raw || raw.length > 64) return null;
-  if (/^[0-9.]+$/.test(raw)) {
-    const octets = raw.split(".");
-    if (octets.length !== 4 || !octets.every(part => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255)) return null;
-    return octets.map(Number).join(".");
-  }
-  if (/^[0-9a-fA-F:]+$/.test(raw) && raw.includes(":")) {
-    try { return new URL("http://[" + raw + "]/").hostname.slice(1, -1).toLowerCase(); }
-    catch { return null; }
-  }
-  return null;
-}
 
 function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "HTE-audio";
