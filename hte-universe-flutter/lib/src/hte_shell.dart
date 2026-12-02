@@ -135,7 +135,7 @@ class _HteShellState extends State<HteShell> {
       await _offlinePort.download(HteMediaItem(
         id: video.id,
         title: video.title,
-        artist: video.artist ?? 'High-Tech Entertainment',
+        artist: video.artist ?? 'HTE Universe',
         sourceUrl: url.toString(),
         artworkUrl: video.thumbnailUrl,
         sourcePlatform: 'video',
@@ -161,7 +161,7 @@ class _HteShellState extends State<HteShell> {
       await HteAndroidVideoPlaybackPort().open(HteMediaItem(
         id: video.id,
         title: video.title,
-        artist: video.artist ?? 'High-Tech Entertainment',
+        artist: video.artist ?? 'HTE Universe',
         sourceUrl: url,
         artworkUrl: video.thumbnailUrl,
         sourcePlatform: youtubeId == null ? 'video' : 'youtube',
@@ -261,7 +261,7 @@ class _HteShellState extends State<HteShell> {
                           'assets/brand/high-tech-logo.svg',
                           width: 54,
                           height: 54,
-                          semanticsLabel: 'High-Tech Entertainment logo',
+                          semanticsLabel: 'HTE Universe logo',
                         ),
                         const SizedBox(height: 10),
                         const Text(
@@ -393,7 +393,7 @@ class _HomePage extends StatelessWidget {
               'assets/brand/high-tech-logo.svg',
               width: 54,
               height: 54,
-              semanticsLabel: 'High-Tech Entertainment logo',
+              semanticsLabel: 'HTE Universe logo',
             ),
             const SizedBox(width: 14),
             const Column(
@@ -409,7 +409,7 @@ class _HomePage extends StatelessWidget {
                 ),
                 SizedBox(height: 3),
                 Text(
-                  'HIGH-TECH ENTERTAINMENT',
+                  'MUSIC. CREATIVITY. CONNECTION.',
                   style: TextStyle(
                     color: HteColors.secondaryText,
                     fontSize: 10,
@@ -429,7 +429,7 @@ class _HomePage extends StatelessWidget {
         ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 580),
           child: Text(
-            'Discover official releases, artists and videos from High-Tech Entertainment.',
+            'Discover official releases, artists and videos from HTE Universe.',
             style: Theme.of(context).textTheme.bodyLarge?.copyWith(
                   color: HteColors.secondaryText,
                 ),
@@ -480,7 +480,7 @@ class _HomePage extends StatelessWidget {
                 return const _StatusPanel(
                   icon: Icons.sync,
                   title: 'Loading published catalogue',
-                  detail: 'Connecting to the existing High-Tech Entertainment catalogue.',
+                  detail: 'Connecting to the existing HTE Universe catalogue.',
                   loading: true,
                 );
               }
@@ -512,7 +512,7 @@ class _HomePage extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: _TrackArtwork(url: release.coverUrl),
                         title: Text(release.title),
-                        subtitle: Text(release.releaseDate ?? 'High-Tech Entertainment'),
+                        subtitle: Text(release.releaseDate ?? 'HTE Universe'),
                       ),
                   ],
                   if (catalogue.artists.isNotEmpty) ...[
@@ -730,7 +730,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                               videoUrl: video.videoUrl,
                             ),
                             title: Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(video.artist ?? 'High-Tech Entertainment'),
+                            subtitle: Text(video.artist ?? 'HTE Universe'),
                             onTap: () => widget.onPlayVideo(video),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -1501,7 +1501,7 @@ class _AccountPageState extends State<_AccountPage> {
                   ],
                   const SizedBox(height: 18),
                   Text(
-                    'Use your existing High-Tech Entertainment account. Authentication and permissions remain managed by Supabase.',
+                    'Use your existing HTE Universe account. Authentication and permissions remain managed by Supabase.',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(color: HteColors.secondaryText),
                   ),
