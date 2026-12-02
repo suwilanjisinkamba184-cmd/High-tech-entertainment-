@@ -13,6 +13,9 @@ class HteTrack {
     this.sourcePlatform = 'direct',
     this.coverUrl,
     this.durationSeconds,
+    this.downloadAllowed = false,
+    this.downloadBrandingStatus = 'pending',
+    this.brandedAudioUrl,
   });
 
   final String id;
@@ -24,6 +27,9 @@ class HteTrack {
   final String sourcePlatform;
   final String? coverUrl;
   final int? durationSeconds;
+  final bool downloadAllowed;
+  final String downloadBrandingStatus;
+  final String? brandedAudioUrl;
 
   factory HteTrack.fromJson(Map<String, dynamic> json) => HteTrack(
         id: json['id']?.toString() ?? '',
@@ -35,6 +41,9 @@ class HteTrack {
         sourcePlatform: json['source_platform']?.toString() ?? 'direct',
         coverUrl: json['cover_url']?.toString(),
         durationSeconds: _intValue(json['duration_seconds']),
+        downloadAllowed: json['download_allowed'] == true,
+        downloadBrandingStatus: json['download_branding_status']?.toString() ?? 'pending',
+        brandedAudioUrl: json['branded_audio_url']?.toString(),
       );
 }
 
@@ -159,7 +168,7 @@ class HteCatalogueRepository {
   Future<HteCatalogue> load() async {
     final tracks = await _client
         .from('tracks')
-        .select('id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds')
+        .select('id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds,download_allowed,download_branding_status,branded_audio_url')
         .eq('is_published', true);
     final videos = await _client
         .from('videos')
