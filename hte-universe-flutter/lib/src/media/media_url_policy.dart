@@ -11,6 +11,7 @@ abstract final class HteMediaUrlPolicy {
     '.flac',
     '.ogg',
     '.opus',
+    '.webm',
     '.m3u8',
   };
 
@@ -72,10 +73,8 @@ abstract final class HteMediaUrlPolicy {
     if (!_isStorageObject(uri, const {'hte-download-temp'}, signedOnly: true)) return null;
     if (!uri.path.toLowerCase().contains('/requests/')) return null;
     if (uri.queryParameters['token']?.isNotEmpty != true) return null;
-    return _audioExtensions.where((extension) => extension != '.m3u8')
-            .any(uri.path.toLowerCase().endsWith)
-        ? uri
-        : null;
+    const downloadExtensions = {'.mp3', '.m4a', '.aac', '.wav', '.ogg', '.webm'};
+    return downloadExtensions.any(uri.path.toLowerCase().endsWith) ? uri : null;
   }
 
   static Uri? directVideoUri(String? value) {
