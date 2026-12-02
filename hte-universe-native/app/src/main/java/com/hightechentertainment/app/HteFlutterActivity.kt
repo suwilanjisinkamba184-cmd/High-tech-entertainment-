@@ -5,6 +5,7 @@ import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.media3.common.util.UnstableApi
 import com.hightechentertainment.app.data.SupabaseClientProvider
 import com.hightechentertainment.app.media.HteFlutterMediaBridge
 import com.hightechentertainment.app.media.HtePlaybackController
@@ -16,6 +17,7 @@ import io.flutter.embedding.engine.FlutterEngine
  * Embedded Flutter surface hosted inside the existing signed Android application.
  * Compose remains the safe fallback shell until Flutter feature parity is verified.
  */
+@UnstableApi
 class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
 
