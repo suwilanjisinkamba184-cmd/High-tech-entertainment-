@@ -107,19 +107,30 @@ async function isTrustedCleanupRequest(req: Request) {
 
 async function cleanupExpired(admin: SupabaseClient<any, "public", any>) {
   const cutoff = Date.now() - OBJECT_TTL_MS;
-  const { data: objects, error } = await admin.storage.from(BUCKET).list("requests", {
-    limit: 1000, sortBy: { column: "created_at", order: "asc" },
-  });
-  if (!error && objects?.length) {
-    const stale = objects
+  let offset = 0;
+  while (true) {
+    const { data: objects, error } = await admin.storage.from(BUCKET).list("requests", {
+      limit: 1000,
+      offset,
+      sortBy: { column: "created_at", order: "asc" },
+    });
+    if (error) throw error;
+    const page = objects || [];
+    const stale = page
       .filter((item: any) => {
         const created = Date.parse(item.created_at || item.updated_at || "");
         return !Number.isFinite(created) || created < cutoff;
       })
       .map((item: any) => "requests/" + item.name);
-    if (stale.length) await admin.storage.from(BUCKET).remove(stale);
+    for (let index = 0; index < stale.length; index += 100) {
+      const { error: removeError } = await admin.storage.from(BUCKET).remove(stale.slice(index, index + 100));
+      if (removeError) throw removeError;
+    }
+    if (page.length < 1000) break;
+    offset += page.length;
   }
-  await admin.from("hte_download_jobs").delete().lt("expires_at", nowIso());
+  const { error: jobsError } = await admin.from("hte_download_jobs").delete().lt("expires_at", nowIso());
+  if (jobsError) throw jobsError;
 }
 
 Deno.serve(async (req) => {
