@@ -740,11 +740,12 @@ class _CataloguePageState extends State<_CataloguePage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                IconButton(
-                                  tooltip: 'Download ${video.title}',
-                                  onPressed: () => widget.onDownloadVideo(video),
-                                  icon: const Icon(Icons.download_outlined, color: HteColors.gold),
-                                ),
+                                if (resolveHteVideoDownloadUri(video) != null)
+                                  IconButton(
+                                    tooltip: 'Download ${video.title}',
+                                    onPressed: () => widget.onDownloadVideo(video),
+                                    icon: const Icon(Icons.download_outlined, color: HteColors.gold),
+                                  ),
                                 const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
                               ],
                             ),
@@ -780,11 +781,12 @@ class _CataloguePageState extends State<_CataloguePage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              IconButton(
-                                tooltip: 'Download ${track.title}',
-                                onPressed: () => widget.onDownloadTrack(track),
-                                icon: const Icon(Icons.download_outlined, color: HteColors.gold),
-                              ),
+                              if (resolveHteTrackDownloadUri(track) != null)
+                                IconButton(
+                                  tooltip: 'Download ${track.title}',
+                                  onPressed: () => widget.onDownloadTrack(track),
+                                  icon: const Icon(Icons.download_outlined, color: HteColors.gold),
+                                ),
                               PopupMenuButton<String>(
                                 tooltip: 'Save or organise ${track.title}',
                                 onSelected: (value) {
