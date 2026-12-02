@@ -4,7 +4,6 @@
 **Target launch:** 3 December 2026  
 **Repository:** `suwilanjisinkamba184-cmd/High-tech-entertainment-`  
 **Candidate branch:** `release/2026-12-03-master-candidate-v3`  
-**Fusion repair branch:** `fix/2026-12-02-ht-universe-fusion-master`  
 **Production baseline:** `main` at `de8240c426d7037b065ddf6a83579f4b1d89e14b`  
 **Status:** Candidate in validation; not approved for production release.
 
@@ -49,21 +48,27 @@ Do not mark a feature complete merely because its screen or button exists. Valid
 
 The earlier Flutter/Jetpack integration PR #204 is the ancestor of the consolidated v3 candidate in PR #209 (46 commits ahead, no commits behind at the comparison point). Treat #209 as the single integration candidate; do not merge both PRs independently. PR #204 remains open/draft as historical source work until the successor has passed all gates.
 
-On candidate SHA `da3572c183964ee3c070e7454dc3ae9994ceefb5`, the website build, website redesign validation, temporary-download validation and CodeQL all completed successfully. The Android API 34, 35 and 36 jobs all stopped at Flutter UI validation: 22 tests passed and 2 failed in each matrix job. The failing assertions expected catalogue download URLs on `cdn.hightechentertainment.com`, while the current URL policy accepts direct media only from the HTE Supabase Storage project host. This is a concrete fixture/policy mismatch; it is not an Android Gradle, emulator or native compilation failure. No later Android steps ran in that workflow.
+On candidate SHA `da3572c183964ee3c070e7454dc3ae9994ceefb5`, the website build, website redesign validation, temporary-download validation and CodeQL completed successfully. The Android API 34, 35 and 36 jobs stopped at Flutter UI validation: 22 tests passed and 2 failed in each matrix job. The failing assertions expected catalogue download URLs on `cdn.hightechentertainment.com`, while the candidate's direct-media policy accepted the HTE Supabase Storage host. That was a fixture/policy mismatch, not a native Android or emulator failure.
 
-The fusion repair branch applies these changes:
+A subsequent build exposed one stale Flutter screen reference to the removed `resolveHteTrackDownloadUri` helper. It was replaced with the separate `canRequestHteTrackDownload` eligibility check. This compile repair is committed, but must be confirmed by a complete AAR build on the latest candidate SHA.
+
+The consolidated candidate now includes these fusion/security changes:
 - Keep Flutter as the primary UI layer and the existing Kotlin/Jetpack host as the Android capability layer, using the official add-to-app/AAR model and one Media3 playback authority.
 - Restrict direct playback URLs to the expected HTE audio/video buckets.
-- Separate track download eligibility from the source object URL. Flutter requests a download through the `hte-download-delivery` Edge Function with a client-generated UUID v4 nonce; the server rechecks track publication, ownership/licensing, branding and quota, stages the file in the private temporary bucket, and returns a short-lived signed URL.
-- Require the native DownloadManager bridge to accept only signed `hte-download-temp/requests/` audio URLs with a token. Public audio objects are not offline download URLs.
+- Separate track download eligibility from the source object URL. Flutter requests a download through the `hte-download-delivery` Edge Function with a client-generated UUID v4 nonce; the server rechecks publication, ownership/licensing, branding and quota, stages the file in the private temporary bucket, and returns a short-lived signed URL.
+- Require the native DownloadManager bridge to accept only signed `hte-download-temp/requests/` audio URLs with a token. Public source audio objects are not offline download URLs.
 - Disable video downloading in Flutter and reject video downloads in the native bridge until a separate rights-aware video delivery flow exists. Video playback remains available.
-- Bound the Edge Function request body, require a valid client request nonce for replay protection, and restrict source objects to the approved `hte-audio` bucket. Both website download entry points (`branded-download.js` and `assets/branded-download.js`) now generate and submit UUID v4 request nonces too, so the server contract remains compatible across web and Flutter clients.
+- Bound the Edge Function request body, require a valid client request nonce for replay protection, restrict source objects to the approved `hte-audio` bucket, validate the copied file's MIME type against its extension, and paginate expired-object cleanup.
+- Keep the function's 100 MiB size limit and FLAC support aligned with the later additive Supabase migrations `20261121154050_hte_temp_download_limit_100mb_20261121.sql` and `20261121154406_hte_temp_download_allow_flac_20261121.sql`. The earlier 80 MiB/base-bucket definition is superseded by those migrations.
+- Both website download entry points (`branded-download.js` and `assets/branded-download.js`) submit UUID v4 nonces, use branded audio when available, and show friendly customer-facing errors rather than raw backend exceptions.
+- Flutter's OAuth callback activity uses `singleTask` so warm browser returns are delivered to the existing activity through `onNewIntent`, avoiding a second Flutter engine/session instance.
 - Align test fixtures with the actual HTE Supabase storage host and add URL-policy regression tests.
 
-These changes are candidate code only. They have not yet passed CI or been deployed. The Edge Function has not been deployed, no Supabase migration or production setting has been changed, and no signing/release workflow has been enabled. The next gate is Flutter analysis/tests and AAR generation, followed by Android unit/instrumentation/lint checks on API 34/35/36 and CodeQL on the fusion branch.
+Validation on earlier intermediate SHAs exposed an expected static guard failure when FLAC support was temporarily removed; FLAC and the 100 MiB cap were restored after checking the later additive migrations. That intermediate failure is not a passing check. The temporary-download workflow passed on SHA `5beb0611b42236d4eeb5a8ca874899d674e6e616`, before the latest website cleanup and OAuth activity updates. The latest candidate SHA must still pass its own checks.
+
+All changes remain candidate code only. The Edge Function has not been deployed, no production migration or setting has been changed, and no signed release has been enabled. The next gate is a fresh Flutter analysis/test/AAR run, followed by Android unit/instrumentation/lint checks on API 34/35/36 and CodeQL on the latest candidate SHA.
 
 No production APK was signed or published. Production release and signed-candidate generation remain disabled.
-
 ## 5. Security and abuse-resistance programme
 
 Use OWASP MASVS/MASWE/MASTG as the mobile security verification framework: https://mas.owasp.org/
