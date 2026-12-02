@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
-import { normalizeTrustedClientIp, verifyDownloadProxySignature } from "../_shared/download-proxy-auth.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -22,6 +21,21 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 const nowIso = () => new Date().toISOString();
+
+function normalizeTrustedClientIp(value: string): string | null {
+  const raw = value.trim();
+  if (!raw || raw.length > 64) return null;
+  if (/^[0-9.]+$/.test(raw)) {
+    const octets = raw.split(".");
+    if (octets.length !== 4 || !octets.every(part => /^(0|[1-9][0-9]{0,2})$/.test(part) && Number(part) <= 255)) return null;
+    return octets.map(Number).join(".");
+  }
+  if (/^[0-9a-fA-F:]+$/.test(raw) && raw.includes(":")) {
+    try { return new URL("http://[" + raw + "]/").hostname.slice(1, -1).toLowerCase(); }
+    catch { return null; }
+  }
+  return null;
+}
 
 function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "HTE-audio";
@@ -122,22 +136,11 @@ Deno.serve(async (req) => {
   }
   if (body?.action !== "prepare") return reply({ error: "Unknown download action." }, 400);
 
-  // Prepare requests must be signed by the dedicated Cloudflare Worker. The
-  // function URL is public, so browser-supplied IP headers are never trusted.
-  // The signature binds method, timestamp, one-time nonce, edge-observed IP
-  // and the exact raw request body. Direct calls cannot manufacture this proof.
-  const proxySecret = Deno.env.get("HTE_DOWNLOAD_PROXY_SECRET") || "";
-  if (!proxySecret) return reply({ error: "Secure download delivery is not configured." }, 503);
-  const proxyTimestamp = req.headers.get("x-hte-proxy-timestamp") || "";
-  const proxyNonce = req.headers.get("x-hte-proxy-nonce") || "";
-  const proxySignature = req.headers.get("x-hte-proxy-signature") || "";
-  const rawClientIp = req.headers.get("x-hte-client-ip") || "";
-  const clientIp = normalizeTrustedClientIp(rawClientIp);
-  if (!clientIp || !await verifyDownloadProxySignature(
-    proxySecret, req.method, proxyTimestamp, proxyNonce, clientIp, rawBody, proxySignature
-  )) {
-    return reply({ error: "This download request did not come through the trusted HTE download gateway." }, 401);
-  }
+  // Use the Supabase Edge gateway's client-IP metadata for quota accounting.
+  // Do not trust caller-supplied x-forwarded-for or custom IP headers.
+  const clientIp = normalizeTrustedClientIp(req.headers.get("cf-connecting-ip") || "");
+  if (!clientIp) return reply({ error: "Unable to verify this connection. Please retry later." }, 503);
+  const requestNonce = crypto.randomUUID();
 
   const trackId = String(body.trackId || "");
   if (!/^[0-9a-f-]{36}$/i.test(trackId)) return reply({ error: "Select a valid track." }, 400);
@@ -164,7 +167,7 @@ Deno.serve(async (req) => {
   const expiresAt = new Date(Date.now() + JOB_TTL_MS).toISOString();
   const { data: jobCreated, error: insertError } = await admin.rpc("hte_create_download_job", {
     p_id: id,
-    p_request_nonce: proxyNonce,
+    p_request_nonce: requestNonce,
     p_track_id: track.id,
     p_object_path: objectPath,
     p_file_name: fileName,

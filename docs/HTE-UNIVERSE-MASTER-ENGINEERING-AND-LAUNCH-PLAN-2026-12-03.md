@@ -86,7 +86,7 @@ The connected scans returned no open Dependabot or secret-scanning alerts at the
 
 - Do not reset, replay or apply migrations to production as part of this launch.
 - Reconcile the migration-ledger discrepancy recorded in the 2 December website audit before any further schema deployment.
-- The temporary-download PR must remain unmerged until the trusted client-IP/header behavior is proven against spoofed caller headers and real browser delivery is tested.
+- Use direct Supabase Edge Function delivery; do not deploy an HTE Cloudflare Worker. The function accepts only the Supabase gateway-provided `cf-connecting-ip` for quota accounting and fails closed when it is absent. Verify spoofed `x-forwarded-for`/custom IP headers cannot change the gateway-observed IP and complete real-browser download tests before production deployment.
 - Re-test anonymous, ordinary-member and founder access against database/API endpoints.
 - Review the previously recorded disabled leaked-password protection setting in Supabase Auth and confirm the project's available configuration.
 - Preserve private buckets for private content; public media buckets must contain only intentionally public and rights-cleared media.
