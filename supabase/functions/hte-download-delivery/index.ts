@@ -53,10 +53,34 @@ function parseHteAudio(value: string, projectUrl: string) {
     const match = path.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
     if (!match) return null;
     const bucket = decodeURIComponent(match[1]);
-    if (!["hte-audio", "ht storage"].includes(bucket)) return null;
+    if (bucket !== "hte-audio") return null;
     return { bucket, path: match[2] };
   } catch { return null; }
 }
+async function readBoundedBody(req: Request, maxBytes = 16 * 1024): Promise<string> {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("request_body_too_large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -107,7 +131,12 @@ Deno.serve(async (req) => {
   if (!projectUrl || !serviceKey) return reply({ error: "Download delivery is not configured." }, 503);
   const admin = createClient(projectUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const rawBody = await req.text();
+  let rawBody: string;
+  try {
+    rawBody = await readBoundedBody(req);
+  } catch {
+    return reply({ error: "The request is too large." }, 413);
+  }
   let body: any;
   try { body = JSON.parse(rawBody); } catch { return reply({ error: "Invalid request body." }, 400); }
 
@@ -127,7 +156,10 @@ Deno.serve(async (req) => {
   // Do not trust caller-supplied x-forwarded-for or custom IP headers.
   const clientIp = normalizeTrustedClientIp(req.headers.get("cf-connecting-ip") || "");
   if (!clientIp) return reply({ error: "Unable to verify this connection. Please retry later." }, 503);
-  const requestNonce = crypto.randomUUID();
+  const requestNonce = String(body.requestNonce || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestNonce)) {
+    return reply({ error: "A valid unique download request ID is required." }, 400);
+  }
 
   const trackId = String(body.trackId || "");
   if (!/^[0-9a-f-]{36}$/i.test(trackId)) return reply({ error: "Select a valid track." }, 400);
