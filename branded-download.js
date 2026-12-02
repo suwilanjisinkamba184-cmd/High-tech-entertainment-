@@ -14,14 +14,14 @@ async function load(){
  if(!client){message('The secure catalogue connection is unavailable. Reload this page and try again.','error');return}
  if(!trackId){message('No track was selected. Return to the HTE catalogue and choose a song.','error');return}
  try{
-  const result=await client.from('tracks').select('id,title,artist,audio_url,source_platform,rights_status,download_allowed,is_published').eq('id',trackId).eq('is_published',true).single();
+  const result=await client.from('tracks').select('id,title,artist,audio_url,branded_audio_url,download_branding_status,source_platform,rights_status,download_allowed,is_published').eq('id',trackId).eq('is_published',true).single();
   if(result.error)throw result.error;track=result.data;
   title.textContent=track.title||'HTE track';artist.textContent=track.artist||'High-Tech Entertainment';
   if(track.source_platform!=='direct'||track.download_allowed!==true||track.rights_status!=='owned_or_licensed')throw Error('Download is available only for HTE-owned or licensed audio with confirmed permissions.');
-  if(!track.audio_url)throw Error('The original HTE audio file is not available.');
+  if(!track.branded_audio_url&&!track.audio_url)throw Error('The approved HTE audio file is not available.');
   button.disabled=false;
   message('Ready. Supabase will copy the authorised audio into private temporary storage and prepare your download.','success');
- }catch(error){message(error.message||'This download is not available.','error');button.disabled=true}
+ }catch(error){console.error('HTE download eligibility check failed',error);message('This download is not currently available. Please try again later.','error');button.disabled=true}
 }
 async function startDownload(){
  if(busy||!track)return;busy=true;button.disabled=true;progress.style.width='8%';
@@ -41,7 +41,7 @@ async function startDownload(){
   progress.style.width='100%';
   const anchor=document.createElement('a');anchor.href=data.downloadUrl;anchor.download=data.fileName||'HTE-audio';anchor.rel='noopener';anchor.style.display='none';document.body.append(anchor);anchor.click();anchor.remove();
   message('Your download is ready. The private Supabase copy is automatically removed after 30 minutes; this download link expires in 3 minutes.','success');
- }catch(error){message(error.message||'The HTE download could not be prepared. Please retry.','error')}
+ }catch(error){console.error('HTE secure download preparation failed',error);message('The secure download could not be prepared. Please try again later.','error')}
  finally{busy=false;button.disabled=false}
 }
 button.addEventListener('click',startDownload);
