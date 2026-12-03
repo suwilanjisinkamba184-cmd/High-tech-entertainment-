@@ -171,14 +171,44 @@ jobs:
             hte-universe-native/app/build/outputs/androidTest-results/**
       - name: Run debug lint
         run: gradle --no-daemon :app:lintDebug --console=plain
+      # Build an isolated, debug-signed APK only for same-repository PR device testing.
+      # The .dev applicationId suffix keeps it side-by-side with the installed production app.
+      - name: Assemble isolated Android 14 device-test APK
+        if: matrix.api-level == 34 && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleDebug --console=plain
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          SIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -s "$APK"
+          BADGING=$("$AAPT" dump badging "$APK")
+          printf '%s\\n' "$BADGING" | grep -F "package: name='com.hightechentertainment.app.dev' versionCode='55' versionName='4.3.1-dev'"
+          DEBUG_CERT=$("$SIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          TRUSTED_CERT_SHA256="6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa"
+          test -n "$DEBUG_CERT"
+          test "$DEBUG_CERT" != "$TRUSTED_CERT_SHA256"
+          mkdir -p app/build/outputs/apk/debug
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          echo "PASS: isolated .dev APK uses a non-production debug certificate."
+      - name: Upload isolated Android 14 device-test APK
+        if: matrix.api-level == 34 && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v6
+        with:
+          name: hte-universe-4.3.1-build55-android14-device-test-debug
+          path: |
+            hte-universe-native/app/build/outputs/apk/debug/app-debug.apk
+            hte-universe-native/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Run release lint
         run: gradle --no-daemon :app:lintRelease --console=plain
       - name: Assemble unsigned minified release for R8 validation
         if: matrix.api-level == 35 && env.BUILD_SIGNED_CANDIDATE != 'true' && env.PUBLISH_RELEASE != 'true'
         run: gradle --no-daemon :app:assembleRelease --console=plain
 
-      # Same-repository PRs build a signed production candidate for installation testing.
-      # No debug APK is produced or presented as the installable application.
+      # Signed production candidates remain disabled. The isolated .dev debug artifact above
+      # is for test installation only and cannot replace the production package or signer.
 
       # Same-repository pull requests may create signed, non-published candidates.
       # Publishing remains restricted to main; feature branches can never publish a public APK.
