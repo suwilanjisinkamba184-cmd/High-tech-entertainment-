@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun HteUniverseApp() {
     var splashFinished by remember { mutableStateOf(false) }
