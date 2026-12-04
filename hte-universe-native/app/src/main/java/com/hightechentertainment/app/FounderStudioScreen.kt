@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 
-private val FounderGold = Color(0xFFD6B15E)
+private val FounderGold = Color(0xFFC5A45A)
 private val FounderPanel = Color(0xFF151515)
 private val FounderMuted = Color(0xFF8B929D)
 
