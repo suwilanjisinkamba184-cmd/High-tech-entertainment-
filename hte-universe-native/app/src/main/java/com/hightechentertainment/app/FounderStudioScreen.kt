@@ -472,7 +472,9 @@ fun FounderStudioScreen(onClose: () -> Unit) {
             7 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 item { Text("PLATFORM ANALYTICS", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
                 if (isLoadingModule) item { CircularProgressIndicator(color = FounderGold, modifier = Modifier.size(22.dp)) }
-                analytics?.let { data ->
+                val analyticsData = analytics
+                if (analyticsData != null) {
+                    val data = analyticsData
                     item {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                             FounderMetric(data.totalPlays.toString(), "PLAYS", Modifier.weight(1f))
@@ -504,7 +506,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                         }
                     }
                     item { Text("Analytics are aggregated from existing HTE audience and listening events. Counts depend on event tracking availability.", color = FounderMuted, fontSize = 10.sp) }
-                } ?: if (!isLoadingModule) {
+                } else if (!isLoadingModule) {
                     item { Text("Analytics will appear here when the platform returns its aggregate report.", color = FounderMuted, fontSize = 11.sp) }
                 }
             }

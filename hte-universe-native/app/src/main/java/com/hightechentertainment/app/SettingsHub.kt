@@ -81,7 +81,7 @@ fun HteSettingsScreen(
     var downloads by remember { mutableStateOf(emptyList<com.hightechentertainment.app.media.OfflineDownloadRecord>()) }
     var isLoadingDownloads by remember { mutableStateOf(true) }
     var downloadsError by remember { mutableStateOf<String?>(null) }
-    var deletingDownloadId by remember { mutableStateOf<String?>(null) }
+    var deletingDownloadId by remember { mutableStateOf<Long?>(null) }
     var deleteDownloadConfirmation by remember { mutableStateOf<com.hightechentertainment.app.media.OfflineDownloadRecord?>(null) }
     var showClearDownloads by remember { mutableStateOf(false) }
     var showClearData by remember { mutableStateOf(false) }
