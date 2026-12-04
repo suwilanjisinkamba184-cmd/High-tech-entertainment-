@@ -64,6 +64,11 @@ fun FounderStudioScreen(onClose: () -> Unit) {
     var isUploading by remember { mutableStateOf(false) }
     var isGeneratingAd by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
+    var deleteConfirmation by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+
+    fun requestDelete(message: String, action: () -> Unit) {
+        deleteConfirmation = message to action
+    }
 
     var showEditDialog by remember { mutableStateOf(false) }
     var editingType by remember { mutableStateOf("") }
@@ -218,10 +223,17 @@ fun FounderStudioScreen(onClose: () -> Unit) {
         Spacer(Modifier.height(10.dp))
         ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp, containerColor = FounderPanel, contentColor = FounderGold) {
             tabs.forEachIndexed { index, label ->
-                Tab(selected = selectedTab == index, onClick = { selectedTab = index }, text = { Text(label, fontSize = 10.sp, maxLines = 1) })
+                Tab(
+                    selected = selectedTab == index,
+                    onClick = { selectedTab = index },
+                    text = { Text(label, fontSize = 11.sp, fontWeight = if (selectedTab == index) FontWeight.Bold else FontWeight.Medium, maxLines = 1) }
+                )
             }
         }
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
+        status?.let { message ->
+            Text(message, color = FounderGold, fontSize = 11.sp, modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp))
+        }
         when (selectedTab) {
             0 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 18.dp)) {
                 item { Text("STUDIO OVERVIEW", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
@@ -283,6 +295,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                     Button(onClick = {
                         val uri = audioUri
                         if (trackTitle.isBlank() || uri == null) { status = "Enter a title and choose an audio file."; return@Button }
+                        if (!rightsConfirmed) { status = "Confirm that you own or have distribution rights for this audio."; return@Button }
                         scope.launch {
                             isUploading = true; status = null
                             runCatching {
@@ -304,7 +317,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(tracks, key = { it.id }) { track -> FounderContentRow(track.title, "${track.artist} · ${track.genre ?: "No genre"}", track.isPublished,
                     onEdit = { beginEdit("track", track.id, track.title, track.artist, track.genre.orEmpty()) },
                     onTogglePublish = { publish -> scope.launch { runCatching { repository.setTrackPublished(track.id, publish); tracks = repository.getTracks() }.onFailure { status = it.toHteUserMessage("Could not update track publication. Please retry.") } } },
-                    onDelete = { scope.launch { runCatching { repository.deleteTrack(track); tracks = repository.getTracks() }.onFailure { status = it.toHteUserMessage("Could not delete this track. Please retry.") } } }) }
+                    onDelete = { requestDelete("Delete ‘${track.title}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteTrack(track); tracks = repository.getTracks() }.onFailure { status = it.toHteUserMessage("Could not delete this track. Please retry.") } } } }) }
                 if (tracks.isEmpty()) item { Text("No tracks have been uploaded yet.", color = FounderMuted, fontSize = 11.sp) }
             }
             2 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -339,7 +352,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(videos, key = { it.id }) { video -> FounderContentRow(video.title, video.artist ?: "High-Tech Entertainment", video.isPublished,
                     onEdit = { beginEdit("video", video.id, video.title, video.artist.orEmpty(), video.description.orEmpty()) },
                     onTogglePublish = { publish -> scope.launch { runCatching { repository.setVideoPublished(video.id, publish); videos = repository.getVideos() }.onFailure { status = it.toHteUserMessage("Could not update video publication. Please retry.") } } },
-                    onDelete = { scope.launch { runCatching { repository.deleteVideo(video); videos = repository.getVideos() }.onFailure { status = it.toHteUserMessage("Could not delete this video. Please retry.") } } }) }
+                    onDelete = { requestDelete("Delete ‘${video.title}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteVideo(video); videos = repository.getVideos() }.onFailure { status = it.toHteUserMessage("Could not delete this video. Please retry.") } } } }) }
                 if (videos.isEmpty()) item { Text("No videos have been uploaded yet.", color = FounderMuted, fontSize = 11.sp) }
             }
             3 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -368,7 +381,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(artists, key = { it.id }) { artist -> FounderContentRow(artist.name, artist.bio?.takeIf(String::isNotBlank) ?: "Artist profile", artist.isPublished,
                     onEdit = { beginEdit("artist", artist.id, artist.name, artist.bio.orEmpty()) },
                     onTogglePublish = { publish -> scope.launch { runCatching { repository.setArtistPublished(artist.id, publish); artists = repository.getArtists() }.onFailure { status = it.toHteUserMessage("Could not update artist publication. Please retry.") } } },
-                    onDelete = { scope.launch { runCatching { repository.deleteArtist(artist); artists = repository.getArtists() }.onFailure { status = it.toHteUserMessage("Could not delete this artist. Please retry.") } } }) }
+                    onDelete = { requestDelete("Delete ‘${artist.name}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteArtist(artist); artists = repository.getArtists() }.onFailure { status = it.toHteUserMessage("Could not delete this artist. Please retry.") } } } }) }
                 if (artists.isEmpty()) item { Text("No artist profiles yet.", color = FounderMuted, fontSize = 11.sp) }
             }
             4 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -398,7 +411,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(releases, key = { it.id }) { release -> FounderContentRow(release.title, release.releaseDate ?: "Release date not set", release.isPublished,
                     onEdit = { beginEdit("release", release.id, release.title, release.releaseDate.orEmpty(), release.spotifyUrl.orEmpty()) },
                     onTogglePublish = { publish -> scope.launch { runCatching { repository.setReleasePublished(release.id, publish); releases = repository.getReleases() }.onFailure { status = it.toHteUserMessage("Could not update release publication. Please retry.") } } },
-                    onDelete = { scope.launch { runCatching { repository.deleteRelease(release); releases = repository.getReleases() }.onFailure { status = it.toHteUserMessage("Could not delete this release. Please retry.") } } }) }
+                    onDelete = { requestDelete("Delete ‘${release.title}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteRelease(release); releases = repository.getReleases() }.onFailure { status = it.toHteUserMessage("Could not delete this release. Please retry.") } } } }) }
                 if (releases.isEmpty()) item { Text("No releases have been added yet.", color = FounderMuted, fontSize = 11.sp) }
             }
             5 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -454,7 +467,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(audioAds, key = { it.id }) { ad -> FounderAdCard(ad,
                     onPreview = { url -> runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }.onFailure { status = "No app is available to preview this audio." } },
                     onTogglePublish = { published -> scope.launch { runCatching { repository.setAudioAdPublished(ad.id, published); audioAds = repository.getAudioAds() }.onFailure { status = it.toHteUserMessage("Could not update this advertisement. Please retry.") } } },
-                    onDelete = { scope.launch { runCatching { repository.deleteAudioAd(ad.id); audioAds = repository.getAudioAds() }.onFailure { status = it.toHteUserMessage("Could not delete this advertisement. Please retry.") } } }) }
+                    onDelete = { requestDelete("Delete ‘${ad.title}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteAudioAd(ad.id); audioAds = repository.getAudioAds() }.onFailure { status = it.toHteUserMessage("Could not delete this advertisement. Please retry.") } } } }) }
                 if (audioAds.isEmpty() && !isLoadingModule) item { Text("No generated advertisements yet. Choose a voice and create your first draft.", color = FounderMuted, fontSize = 11.sp) }
             }
             7 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
@@ -558,7 +571,6 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 item { Button(onClick = { refresh(); loadCampaigns() }, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = FounderGold, contentColor = Color.Black)) { Icon(Icons.Outlined.Refresh, null); Spacer(Modifier.width(8.dp)); Text("Refresh Studio data") } }
             }
         }
-        status?.let { Text(it, color = FounderGold, fontSize = 11.sp, modifier = Modifier.padding(top = 7.dp)) }
     }
 
     if (showEditDialog) {
@@ -629,6 +641,26 @@ fun FounderStudioScreen(onClose: () -> Unit) {
             },
             dismissButton = {
                 TextButton(onClick = { showEditDialog = false }) { Text("Cancel") }
+            },
+            containerColor = FounderPanel,
+            titleContentColor = Color.White,
+            textContentColor = Color.White
+        )
+    }
+
+    deleteConfirmation?.let { (message, action) ->
+        AlertDialog(
+            onDismissRequest = { deleteConfirmation = null },
+            title = { Text("Confirm deletion", color = Color.White) },
+            text = { Text(message, color = FounderMuted) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteConfirmation = null
+                    action()
+                }) { Text("Delete", color = Color(0xFFE57373)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteConfirmation = null }) { Text("Cancel", color = FounderGold) }
             },
             containerColor = FounderPanel,
             titleContentColor = Color.White,
