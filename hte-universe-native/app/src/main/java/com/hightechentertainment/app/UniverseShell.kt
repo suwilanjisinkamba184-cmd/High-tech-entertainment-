@@ -1463,19 +1463,6 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(player, quality) {
-        val maxVideoSize = when (quality) {
-            "LOW" -> 640 to 360
-            "MEDIUM" -> 854 to 480
-            "HIGH" -> 1920 to 1080
-            else -> Int.MAX_VALUE to Int.MAX_VALUE
-        }
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setMaxVideoSize(maxVideoSize.first, maxVideoSize.second)
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
-            .build()
-    }
-
     var playbackError by remember { mutableStateOf<String?>(null) }
     var isBuffering by remember { mutableStateOf(false) }
     var videoPlaying by remember { mutableStateOf(false) }
@@ -1488,6 +1475,19 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
     var lastVideoVolume by remember(player) { mutableFloatStateOf(player.volume.takeIf { it > 0f } ?: 1f) }
     var captionsEnabled by remember(player) { mutableStateOf(false) }
     val isSeekingNow by rememberUpdatedState(isSeeking)
+
+    LaunchedEffect(player, quality, captionsEnabled) {
+        val maxVideoSize = when (quality) {
+            "LOW" -> 640 to 360
+            "MEDIUM" -> 854 to 480
+            "HIGH" -> 1920 to 1080
+            else -> Int.MAX_VALUE to Int.MAX_VALUE
+        }
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(maxVideoSize.first, maxVideoSize.second)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
+            .build()
+    }
 
     fun toggleVideoPlayback() {
         if (player.isPlaying) {
@@ -1511,9 +1511,6 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
 
     fun toggleVideoCaptions() {
         captionsEnabled = !captionsEnabled
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
-            .build()
     }
 
     LaunchedEffect(player) {
