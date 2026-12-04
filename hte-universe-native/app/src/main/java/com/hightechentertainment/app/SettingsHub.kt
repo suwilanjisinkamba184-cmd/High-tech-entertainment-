@@ -79,6 +79,10 @@ fun HteSettingsScreen(
     var streamingQuality by remember { mutableStateOf(settingsStore.streamingQuality) }
     var videoQuality by remember { mutableStateOf(settingsStore.videoQuality) }
     var downloads by remember { mutableStateOf(emptyList<com.hightechentertainment.app.media.OfflineDownloadRecord>()) }
+    var isLoadingDownloads by remember { mutableStateOf(true) }
+    var downloadsError by remember { mutableStateOf<String?>(null) }
+    var deletingDownloadId by remember { mutableStateOf<String?>(null) }
+    var deleteDownloadConfirmation by remember { mutableStateOf<com.hightechentertainment.app.media.OfflineDownloadRecord?>(null) }
     var showClearDownloads by remember { mutableStateOf(false) }
     var showClearData by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<HteUpdateInfo?>(null) }
@@ -105,7 +109,19 @@ fun HteSettingsScreen(
     }
 
     fun refreshDownloads() {
-        scope.launch { downloads = withContext(Dispatchers.IO) { downloadManager.getDownloads() } }
+        scope.launch {
+            isLoadingDownloads = true
+            downloadsError = null
+            try {
+                downloads = withContext(Dispatchers.IO) { downloadManager.getDownloads() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                downloadsError = "Downloaded files could not be loaded. Check your device storage and try again."
+            } finally {
+                isLoadingDownloads = false
+            }
+        }
     }
     fun checkForUpdates() {
         scope.launch {
@@ -285,15 +301,16 @@ fun HteSettingsScreen(
                 SettingsSection("NETWORK & DOWNLOADS", "Control data use and offline files")
                 SettingsCard {
                     Text("Media download network", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    SettingsChips(listOf("WIFI_ONLY", "WIFI + MOBILE"), if (networkPolicy == "WIFI_ONLY") "WIFI_ONLY" else "WIFI + MOBILE") {
-                        networkPolicy = if (it == "WIFI_ONLY") "WIFI_ONLY" else "WIFI_AND_MOBILE"
+                    SettingsChips(listOf("Wi-Fi only", "Wi-Fi + mobile"), if (networkPolicy == "WIFI_ONLY") "Wi-Fi only" else "Wi-Fi + mobile") {
+                        networkPolicy = if (it == "Wi-Fi only") "WIFI_ONLY" else "WIFI_AND_MOBILE"
                         settingsStore.networkPolicy = networkPolicy
                         onSettingsChanged()
                     }
                     Text("Update download network", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    SettingsChips(listOf("WIFI_ONLY", "WIFI + MOBILE"), if (updateNetworkPolicy == "WIFI_ONLY") "WIFI_ONLY" else "WIFI + MOBILE") {
-                        updateNetworkPolicy = if (it == "WIFI_ONLY") "WIFI_ONLY" else "WIFI_AND_MOBILE"
+                    SettingsChips(listOf("Wi-Fi only", "Wi-Fi + mobile"), if (updateNetworkPolicy == "WIFI_ONLY") "Wi-Fi only" else "Wi-Fi + mobile") {
+                        updateNetworkPolicy = if (it == "Wi-Fi only") "WIFI_ONLY" else "WIFI_AND_MOBILE"
                         settingsStore.updateNetworkPolicy = updateNetworkPolicy
+                        onSettingsChanged()
                     }
                     SettingsDivider()
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -310,27 +327,44 @@ fun HteSettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Downloaded files", color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("${downloads.size} saved or in-progress items", color = SettingsMuted, fontSize = 11.sp)
+                            Text(
+                                when {
+                                    isLoadingDownloads -> "Checking this device…"
+                                    downloadsError != null -> "Could not refresh downloads"
+                                    else -> "${downloads.size} saved or in-progress items"
+                                },
+                                color = SettingsMuted,
+                                fontSize = 11.sp
+                            )
                         }
-                        TextButton(onClick = { refreshDownloads() }) { Text("Refresh", color = SettingsGold) }
+                        TextButton(onClick = { refreshDownloads() }, enabled = !isLoadingDownloads) { Text("Refresh", color = SettingsGold) }
                     }
-                    if (downloads.isNotEmpty()) {
+                    if (isLoadingDownloads) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            CircularProgressIndicator(Modifier.size(18.dp), color = SettingsGold, strokeWidth = 2.dp)
+                            Text("Loading downloaded files…", color = SettingsMuted, fontSize = 11.sp)
+                        }
+                    } else if (downloadsError != null) {
+                        Text(downloadsError.orEmpty(), color = SettingsMuted, fontSize = 11.sp)
+                        TextButton(onClick = { refreshDownloads() }) { Text("Try again", color = SettingsGold) }
+                    } else if (downloads.isNotEmpty()) {
                         downloads.take(8).forEach { record ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(record.title, color = SettingsSilver, fontSize = 12.sp, maxLines = 1)
                                     Text("${record.mediaType.uppercase()} · ${record.status}", color = SettingsMuted, fontSize = 10.sp)
                                 }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) { downloadManager.remove(record.id) }
-                                        refreshDownloads()
-                                    }
-                                }) { Icon(Icons.Outlined.DeleteOutline, "Delete ${record.title}", tint = SettingsGold) }
+                                IconButton(
+                                    onClick = { deleteDownloadConfirmation = record },
+                                    enabled = deletingDownloadId != record.id
+                                ) {
+                                    if (deletingDownloadId == record.id) CircularProgressIndicator(Modifier.size(18.dp), color = SettingsGold, strokeWidth = 2.dp)
+                                    else Icon(Icons.Outlined.DeleteOutline, "Delete ${record.title}", tint = SettingsGold)
+                                }
                             }
                         }
                         if (downloads.size > 8) Text("Showing 8 of ${downloads.size} downloads. Manage the full library in Library.", color = SettingsMuted, fontSize = 10.sp)
-                        TextButton(onClick = { showClearDownloads = true }) { Text("Delete all downloaded files", color = Color(0xFFFF8A80)) }
+                        TextButton(onClick = { showClearDownloads = true }, enabled = deletingDownloadId == null) { Text("Delete all downloaded files", color = Color(0xFFFF8A80)) }
                     } else {
                         Text("No downloaded files are registered on this device.", color = SettingsMuted, fontSize = 11.sp)
                     }
@@ -463,6 +497,34 @@ fun HteSettingsScreen(
             }
         }
         }
+    }
+
+    deleteDownloadConfirmation?.let { record ->
+        AlertDialog(
+            onDismissRequest = { deleteDownloadConfirmation = null },
+            title = { Text("Remove downloaded file?") },
+            text = { Text("Remove ‘${record.title}’ from this device? This does not delete the online HTE catalogue item.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteDownloadConfirmation = null
+                    scope.launch {
+                        deletingDownloadId = record.id
+                        try {
+                            withContext(Dispatchers.IO) { downloadManager.remove(record.id) }
+                            statusMessage = "${record.title} was removed from this device."
+                            refreshDownloads()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            statusMessage = "Could not remove this download. Please retry."
+                        } finally {
+                            deletingDownloadId = null
+                        }
+                    }
+                }) { Text("Remove", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteDownloadConfirmation = null }) { Text("Cancel") } }
+        )
     }
 
     if (showClearDownloads) {
