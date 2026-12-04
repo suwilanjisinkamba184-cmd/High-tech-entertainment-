@@ -1472,6 +1472,7 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
         }
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setMaxVideoSize(maxVideoSize.first, maxVideoSize.second)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
             .build()
     }
 
@@ -1483,6 +1484,9 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
     var videoDuration by remember { mutableLongStateOf(0L) }
     var isSeeking by remember { mutableStateOf(false) }
     var seekFraction by remember { mutableStateOf(0f) }
+    var videoVolume by remember(player) { mutableFloatStateOf(player.volume) }
+    var lastVideoVolume by remember(player) { mutableFloatStateOf(player.volume.takeIf { it > 0f } ?: 1f) }
+    var captionsEnabled by remember(player) { mutableStateOf(false) }
     val isSeekingNow by rememberUpdatedState(isSeeking)
 
     fun toggleVideoPlayback() {
@@ -1493,6 +1497,23 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
             if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
             player.play()
         }
+    }
+
+    fun toggleVideoMute() {
+        if (videoVolume > 0.001f) {
+            lastVideoVolume = videoVolume
+            videoVolume = 0f
+        } else {
+            videoVolume = lastVideoVolume.coerceIn(0.1f, 1f)
+        }
+        player.volume = videoVolume
+    }
+
+    fun toggleVideoCaptions() {
+        captionsEnabled = !captionsEnabled
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
+            .build()
     }
 
     LaunchedEffect(player) {
@@ -1712,6 +1733,47 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
                                 }
                                 Text(formatVideoTime(videoDuration), color = ShellMuted, fontSize = 10.sp)
                             }
+                        }
+                    }
+                    if (validUrl) {
+                        Row(
+                            Modifier.fillMaxWidth().background(ShellPanel, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconButton(onClick = ::toggleVideoMute, modifier = Modifier.size(40.dp)) {
+                                Icon(
+                                    if (videoVolume <= 0.001f) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
+                                    if (videoVolume <= 0.001f) "Unmute video" else "Mute video",
+                                    tint = ShellGold
+                                )
+                            }
+                            Slider(
+                                value = videoVolume,
+                                onValueChange = { nextVolume ->
+                                    videoVolume = nextVolume
+                                    if (nextVolume > 0.001f) lastVideoVolume = nextVolume
+                                    player.volume = nextVolume
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.weight(1f),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = ShellGold,
+                                    activeTrackColor = ShellGold,
+                                    inactiveTrackColor = ShellSilver.copy(alpha = .24f)
+                                )
+                            )
+                            FilterChip(
+                                selected = captionsEnabled,
+                                onClick = ::toggleVideoCaptions,
+                                label = { Text("CC", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ShellGold.copy(alpha = .16f),
+                                    selectedLabelColor = ShellGold,
+                                    containerColor = ShellPanel,
+                                    labelColor = ShellSilver
+                                )
+                            )
                         }
                     }
                     if (isBuffering) LinearProgressIndicator(Modifier.fillMaxWidth(), color = ShellGold)
