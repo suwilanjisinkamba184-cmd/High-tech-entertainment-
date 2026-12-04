@@ -34,6 +34,8 @@ import com.hightechentertainment.app.data.FounderAudioAdDto
 import com.hightechentertainment.app.data.FounderVoiceDto
 import com.hightechentertainment.app.data.FounderMarketingCampaignDto
 import com.hightechentertainment.app.data.FounderSocialConnectionDto
+import com.hightechentertainment.app.data.BookingDto
+import com.hightechentertainment.app.data.FounderAnalyticsDto
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
@@ -48,12 +50,14 @@ fun FounderStudioScreen(onClose: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repository = remember { FounderStudioRepository() }
-    val tabs = listOf("Overview", "Music catalogue", "Video library", "Artists", "Releases", "Enquiries inbox", "AI Ad Studio", "AI Marketing Agent", "Settings")
+    val tabs = listOf("Overview", "Music catalogue", "Video library", "Artists", "Releases", "Bookings", "Enquiries inbox", "Analytics", "AI Ad Studio", "AI Marketing Agent", "Settings")
     var selectedTab by remember { mutableStateOf(0) }
     var tracks by remember { mutableStateOf<List<FounderTrackDto>>(emptyList()) }
     var videos by remember { mutableStateOf<List<FounderVideoDto>>(emptyList()) }
     var artists by remember { mutableStateOf<List<FounderArtistDto>>(emptyList()) }
     var releases by remember { mutableStateOf<List<FounderReleaseDto>>(emptyList()) }
+    var bookings by remember { mutableStateOf<List<BookingDto>>(emptyList()) }
+    var analytics by remember { mutableStateOf<FounderAnalyticsDto?>(null) }
     var inboxMessages by remember { mutableStateOf<List<FounderInboxMessageDto>>(emptyList()) }
     var audioAds by remember { mutableStateOf<List<FounderAudioAdDto>>(emptyList()) }
     var adVoices by remember { mutableStateOf<List<FounderVoiceDto>>(emptyList()) }
@@ -141,6 +145,26 @@ fun FounderStudioScreen(onClose: () -> Unit) {
         }
     }
 
+    fun loadBookings() {
+        scope.launch {
+            isLoadingModule = true
+            runCatching { repository.getBookings() }
+                .onSuccess { bookings = it }
+                .onFailure { status = it.toHteUserMessage("Booking requests are unavailable. Please retry.") }
+            isLoadingModule = false
+        }
+    }
+
+    fun loadAnalytics() {
+        scope.launch {
+            isLoadingModule = true
+            runCatching { repository.getAnalytics() }
+                .onSuccess { analytics = it }
+                .onFailure { status = it.toHteUserMessage("Platform analytics are unavailable. Please retry.") }
+            isLoadingModule = false
+        }
+    }
+
     fun loadInbox() {
         scope.launch {
             isLoadingModule = true
@@ -183,10 +207,12 @@ fun FounderStudioScreen(onClose: () -> Unit) {
     LaunchedEffect(Unit) { refresh() }
     LaunchedEffect(selectedTab) {
         when (selectedTab) {
-            5 -> loadInbox()
-            6 -> loadAds()
-            7 -> loadCampaigns()
-            8 -> scope.launch { runCatching { repository.getDownloadBrandingSettings() }.onSuccess { downloadBrandingSettings = it }.onFailure { status = it.toHteUserMessage("Download branding settings are unavailable. Please retry.") } }
+            5 -> loadBookings()
+            6 -> loadInbox()
+            7 -> loadAnalytics()
+            8 -> loadAds()
+            9 -> loadCampaigns()
+            10 -> scope.launch { runCatching { repository.getDownloadBrandingSettings() }.onSuccess { downloadBrandingSettings = it }.onFailure { status = it.toHteUserMessage("Download branding settings are unavailable. Please retry.") } }
         }
     }
 
@@ -258,8 +284,12 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                                 OutlinedButton(onClick = { selectedTab = 4 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Album, null); Spacer(Modifier.width(5.dp)); Text("Release", fontSize = 11.sp) }
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { selectedTab = 6 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.RecordVoiceOver, null); Spacer(Modifier.width(5.dp)); Text("AI Ad Studio", fontSize = 11.sp) }
-                                OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Campaign, null); Spacer(Modifier.width(5.dp)); Text("Marketing", fontSize = 11.sp) }
+                                OutlinedButton(onClick = { selectedTab = 8 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.RecordVoiceOver, null); Spacer(Modifier.width(5.dp)); Text("AI Ad Studio", fontSize = 11.sp) }
+                                OutlinedButton(onClick = { selectedTab = 9 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Campaign, null); Spacer(Modifier.width(5.dp)); Text("Marketing", fontSize = 11.sp) }
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { selectedTab = 5 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Event, null); Spacer(Modifier.width(5.dp)); Text("Bookings", fontSize = 11.sp) }
+                                OutlinedButton(onClick = { selectedTab = 7 }, modifier = Modifier.weight(1f)) { Icon(Icons.Outlined.Insights, null); Spacer(Modifier.width(5.dp)); Text("Analytics", fontSize = 11.sp) }
                             }
                         }
                     }
@@ -415,12 +445,76 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 if (releases.isEmpty()) item { Text("No releases have been added yet.", color = FounderMuted, fontSize = 11.sp) }
             }
             5 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+                item { Text("BOOKING REQUESTS", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
+                item {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                        FounderMetric(bookings.size.toString(), "TOTAL", Modifier.weight(1f))
+                        FounderMetric(bookings.count { it.status.equals("pending", true) }.toString(), "PENDING", Modifier.weight(1f))
+                        FounderMetric(bookings.count { it.status.equals("confirmed", true) }.toString(), "CONFIRMED", Modifier.weight(1f))
+                    }
+                }
+                if (isLoadingModule) item { CircularProgressIndicator(color = FounderGold, modifier = Modifier.size(22.dp)) }
+                if (!isLoadingModule && bookings.isEmpty()) item {
+                    Text("No member bookings have been submitted yet. Website enquiries remain available in the Enquiries inbox.", color = FounderMuted, fontSize = 11.sp)
+                }
+                items(bookings, key = { it.id }) { booking ->
+                    FounderBookingCard(booking) { nextStatus ->
+                        scope.launch {
+                            isLoadingModule = true
+                            runCatching { repository.setBookingStatus(booking.id, nextStatus); repository.getBookings() }
+                                .onSuccess { bookings = it; status = "Booking status updated." }
+                                .onFailure { status = it.toHteUserMessage("Booking status could not be updated. Please retry.") }
+                            isLoadingModule = false
+                        }
+                    }
+                }
+            }
+            7 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+                item { Text("PLATFORM ANALYTICS", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
+                if (isLoadingModule) item { CircularProgressIndicator(color = FounderGold, modifier = Modifier.size(22.dp)) }
+                analytics?.let { data ->
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            FounderMetric(data.totalPlays.toString(), "PLAYS", Modifier.weight(1f))
+                            FounderMetric(data.uniqueListeners.toString(), "LISTENERS", Modifier.weight(1f))
+                            FounderMetric(data.pageViews.toString(), "PAGE VIEWS", Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            FounderMetric(data.uniqueViewers.toString(), "VIEWERS", Modifier.weight(1f))
+                            FounderMetric(data.registeredMembers.toString(), "MEMBERS", Modifier.weight(1f))
+                            FounderMetric(data.artistSubscribers.toString(), "SUBSCRIBERS", Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                            FounderMetric(data.trackDownloads.toString(), "DOWNLOADS", Modifier.weight(1f))
+                            FounderMetric(data.adImpressions.toString(), "AD IMPRESSIONS", Modifier.weight(1f))
+                            FounderMetric(data.pageViews30d.toString(), "VIEWS · 30D", Modifier.weight(1f))
+                        }
+                    }
+                    item {
+                        Card(colors = CardDefaults.cardColors(containerColor = FounderPanel), shape = RoundedCornerShape(16.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text("TOP TRACK", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                                Text(data.topTrackTitle ?: "No track activity recorded yet", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                Text("${data.topTrackPlays} plays · ${data.publishedTracks} of ${data.totalTracks} tracks published", color = FounderMuted, fontSize = 11.sp)
+                            }
+                        }
+                    }
+                    item { Text("Analytics are aggregated from existing HTE audience and listening events. Counts depend on event tracking availability.", color = FounderMuted, fontSize = 10.sp) }
+                } ?: if (!isLoadingModule) {
+                    item { Text("Analytics will appear here when the platform returns its aggregate report.", color = FounderMuted, fontSize = 11.sp) }
+                }
+            }
+            6 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 item { Row(verticalAlignment = Alignment.CenterVertically) { Text("ENQUIRIES INBOX", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f)); IconButton(onClick = { loadInbox() }) { Icon(Icons.Outlined.Refresh, "Refresh inbox", tint = FounderGold) } } }
                 if (isLoadingModule) item { CircularProgressIndicator(color = FounderGold, modifier = Modifier.size(22.dp)) }
                 if (!isLoadingModule && inboxMessages.isEmpty()) item { Text("No website enquiries yet.", color = FounderMuted, fontSize = 11.sp) }
                 items(inboxMessages, key = { it.id }) { message -> FounderInboxCard(message, context) }
             }
-            6 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            8 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 item { Text("AI AD STUDIO", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
                 item { OutlinedTextField(adTitle, { adTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Advertisement title") }, singleLine = true) }
                 item { OutlinedTextField(adScript, { if (it.length <= 2500) adScript = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Presenter script") }, minLines = 5, maxLines = 8) }
@@ -470,7 +564,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                     onDelete = { requestDelete("Delete ‘${ad.title}’? This action cannot be undone.") { scope.launch { runCatching { repository.deleteAudioAd(ad.id); audioAds = repository.getAudioAds() }.onFailure { status = it.toHteUserMessage("Could not delete this advertisement. Please retry.") } } } }) }
                 if (audioAds.isEmpty() && !isLoadingModule) item { Text("No generated advertisements yet. Choose a voice and create your first draft.", color = FounderMuted, fontSize = 11.sp) }
             }
-            7 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            9 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 item { Text("AI MARKETING AGENT", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
                 item { OutlinedTextField(campaignTitle, { campaignTitle = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Campaign title") }, singleLine = true) }
                 item { OutlinedTextField(campaignMessage, { campaignMessage = it }, modifier = Modifier.fillMaxWidth(), label = { Text("Campaign message") }, minLines = 4) }
@@ -508,7 +602,7 @@ fun FounderStudioScreen(onClose: () -> Unit) {
                 items(campaigns, key = { it.id }) { campaign -> FounderCampaignCard(campaign) }
                 if (campaigns.isEmpty() && !isLoadingModule) item { Text("No campaigns yet.", color = FounderMuted, fontSize = 11.sp) }
             }
-            else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
+            10 -> LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 20.dp)) {
                 item { Text("FOUNDER SETTINGS & ACCESS", color = FounderGold, fontSize = 10.sp, letterSpacing = 1.8.sp, fontWeight = FontWeight.Bold) }
                 item {
                     Card(colors = CardDefaults.cardColors(containerColor = FounderPanel), shape = RoundedCornerShape(16.dp)) {
@@ -666,6 +760,40 @@ fun FounderStudioScreen(onClose: () -> Unit) {
             titleContentColor = Color.White,
             textContentColor = Color.White
         )
+    }
+}
+
+@Composable
+private fun FounderBookingCard(booking: BookingDto, onStatusChange: (String) -> Unit) {
+    var statusMenuExpanded by remember(booking.id) { mutableStateOf(false) }
+    Card(colors = CardDefaults.cardColors(containerColor = FounderPanel), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.fillMaxWidth().padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(booking.name, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(booking.bookingType, color = FounderGold, fontSize = 11.sp)
+                }
+                Box {
+                    TextButton(onClick = { statusMenuExpanded = true }) {
+                        Text(booking.status.replace('_', ' ').uppercase(), color = FounderGold, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    DropdownMenu(expanded = statusMenuExpanded, onDismissRequest = { statusMenuExpanded = false }) {
+                        listOf("pending", "confirmed", "declined", "completed", "cancelled")
+                            .filterNot { it.equals(booking.status, ignoreCase = true) }
+                            .forEach { nextStatus ->
+                                DropdownMenuItem(
+                                    text = { Text(nextStatus.replaceFirstChar { it.uppercase() }) },
+                                    onClick = { statusMenuExpanded = false; onStatusChange(nextStatus) }
+                                )
+                            }
+                    }
+                }
+            }
+            Text(booking.email, color = FounderMuted, fontSize = 11.sp)
+            Text("Preferred date: ${booking.requestedDate ?: "To be confirmed"}", color = FounderMuted, fontSize = 10.sp)
+            if (booking.message.isNotBlank()) Text(booking.message, color = Color.White.copy(alpha = .88f), fontSize = 11.sp)
+            booking.createdAt?.let { Text("Submitted $it", color = FounderMuted, fontSize = 9.sp) }
+        }
     }
 }
 
