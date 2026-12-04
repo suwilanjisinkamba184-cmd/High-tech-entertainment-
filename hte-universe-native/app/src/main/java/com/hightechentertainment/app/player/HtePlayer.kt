@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -58,6 +59,8 @@ data class PlayerUiState(
     val playbackError: Boolean = false,
     val queue: List<PlayerQueueItem> = emptyList(),
     val currentQueueIndex: Int = -1,
+    val hasPrevious: Boolean = false,
+    val hasNext: Boolean = false,
 )
 interface PlayerController {
     val state: StateFlow<PlayerUiState>
@@ -113,6 +116,8 @@ class Media3PlayerController(private val player: Player, scope: CoroutineScope) 
                 PlayerQueueItem(queuedItem.mediaId.ifBlank { "queue-$index" }, queuedMetadata.title?.toString() ?: "Unknown title", queuedMetadata.artist?.toString() ?: "High-Tech Entertainment")
             },
             currentQueueIndex = player.currentMediaItemIndex,
+            hasPrevious = player.hasPreviousMediaItem(),
+            hasNext = player.hasNextMediaItem(),
         )
     }
     override fun togglePlay() {
@@ -217,11 +222,11 @@ private fun FullPlayer(state: PlayerUiState, track: PlayerTrack, controller: Pla
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onCollapse) { Icon(Icons.Rounded.KeyboardArrowDown, "Close player", tint = HteColors.OnDark, modifier = Modifier.size(32.dp)) }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text("HTE STUDIO PLAYER", color = HteColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+                Text("HTE STUDIO PLAYER", color = HteColors.Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
                 Text("NOW PLAYING", style = MaterialTheme.typography.labelMedium, color = HteColors.Silver)
             }
             Surface(shape = RoundedCornerShape(50), color = HteColors.Gold.copy(alpha = .12f)) {
-                Text("HTE AUDIO", color = HteColors.Gold, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
+                Text("HTE AUDIO", color = HteColors.Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp))
             }
         }
         Spacer(Modifier.height(4.dp))
@@ -230,7 +235,7 @@ private fun FullPlayer(state: PlayerUiState, track: PlayerTrack, controller: Pla
         Text(track.title, color = HteColors.OnDark, style = MaterialTheme.typography.headlineMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Text(track.artist, style = MaterialTheme.typography.bodyLarge, color = HteColors.Silver, maxLines = 1)
         Text("NOW STREAMING  •  HIGH-TECH ENTERTAINMENT", color = HteColors.Gold.copy(alpha = .82f),
-            fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.6.sp)
+            fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
         if (state.playbackError) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -268,16 +273,22 @@ private fun FullPlayer(state: PlayerUiState, track: PlayerTrack, controller: Pla
         Spacer(Modifier.height(10.dp))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = controller::toggleShuffle) { Icon(Icons.Rounded.Shuffle, "Shuffle", tint = if (state.shuffle) HteColors.Gold else HteColors.Muted) }
-            IconButton(onClick = controller::previous, modifier = Modifier.size(50.dp)) { Icon(Icons.Rounded.SkipPrevious, "Previous", tint = HteColors.OnDark, modifier = Modifier.size(30.dp)) }
-            Box(Modifier.size(64.dp).clip(CircleShape).background(HteColors.Gold).clickable { haptic.performHapticFeedback(HapticFeedbackType.LongPress); controller.togglePlay() }, contentAlignment = Alignment.Center) {
-                if (state.isBuffering) CircularProgressIndicator(Modifier.size(30.dp), color = HteColors.Obsidian, strokeWidth = 3.dp)
-                else Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) "Pause" else "Play", tint = HteColors.Obsidian, modifier = Modifier.size(38.dp))
+            IconButton(onClick = controller::previous, enabled = state.hasPrevious, modifier = Modifier.size(50.dp)) {
+                Icon(Icons.Rounded.SkipPrevious, "Previous", tint = if (state.hasPrevious) HteColors.OnDark else HteColors.Muted.copy(alpha = .45f), modifier = Modifier.size(30.dp))
             }
-            IconButton(onClick = controller::next, modifier = Modifier.size(50.dp)) { Icon(Icons.Rounded.SkipNext, "Next", tint = HteColors.OnDark, modifier = Modifier.size(30.dp)) }
+            Surface(shape = CircleShape, color = HteColors.Gold, modifier = Modifier.size(64.dp)) {
+                IconButton(onClick = { haptic.performHapticFeedback(HapticFeedbackType.LongPress); controller.togglePlay() }, modifier = Modifier.fillMaxSize(), enabled = !state.isBuffering) {
+                    if (state.isBuffering) CircularProgressIndicator(Modifier.size(30.dp), color = HteColors.Obsidian, strokeWidth = 3.dp)
+                    else Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) "Pause" else "Play", tint = HteColors.Obsidian, modifier = Modifier.size(38.dp))
+                }
+            }
+            IconButton(onClick = controller::next, enabled = state.hasNext, modifier = Modifier.size(50.dp)) {
+                Icon(Icons.Rounded.SkipNext, "Next", tint = if (state.hasNext) HteColors.OnDark else HteColors.Muted.copy(alpha = .45f), modifier = Modifier.size(30.dp))
+            }
             IconButton(onClick = controller::cycleRepeat) { Icon(if (state.repeat == HteRepeatMode.ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat, "Repeat " + state.repeat.name.lowercase(), tint = if (state.repeat == HteRepeatMode.OFF) HteColors.Muted else HteColors.Gold) }
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("UP NEXT", color = HteColors.Silver, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp, modifier = Modifier.weight(1f))
+            Text("UP NEXT", color = HteColors.Silver, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp, modifier = Modifier.weight(1f))
             TextButton(onClick = { showQueue = !showQueue }) { Text(if (showQueue) "Hide queue" else "View queue · ${state.queue.size}", color = HteColors.Gold, fontSize = 11.sp) }
         }
         if (showQueue) {
@@ -285,12 +296,12 @@ private fun FullPlayer(state: PlayerUiState, track: PlayerTrack, controller: Pla
             else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 state.queue.forEachIndexed { index, queuedTrack ->
                     val isCurrent = index == state.currentQueueIndex
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (isCurrent) HteColors.Gold.copy(alpha = .12f) else HteColors.Panel.copy(alpha = .72f)).clickable { controller.playQueueItem(index) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(if (isCurrent) HteColors.Gold.copy(alpha = .12f) else HteColors.Panel.copy(alpha = .72f)).clickable(onClickLabel = if (isCurrent) "Currently playing ${queuedTrack.title}" else "Play ${queuedTrack.title}", role = Role.Button) { controller.playQueueItem(index) }.padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(queuedTrack.title, color = if (isCurrent) HteColors.Gold else HteColors.OnDark, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(queuedTrack.artist, color = HteColors.Muted, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(queuedTrack.artist, color = HteColors.Muted, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(if (isCurrent) "PLAYING" else "${index + 1}", color = if (isCurrent) HteColors.Gold else HteColors.Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                        Text(if (isCurrent) "PLAYING" else "${index + 1}", color = if (isCurrent) HteColors.Gold else HteColors.Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
