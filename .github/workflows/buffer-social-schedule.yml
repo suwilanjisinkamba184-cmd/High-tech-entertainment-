@@ -1,0 +1,204 @@
+name: HTE Buffer Social Publishing Schedule
+
+on:
+  schedule:
+    # Africa/Lusaka (UTC+2). Run five minutes before each target slot.
+    - cron: "25 6 * * *"   # 08:30 CAT
+    - cron: "55 9 * * *"   # 12:00 CAT
+    - cron: "55 11 * * *"  # 14:00 CAT
+    - cron: "55 13 * * *"  # 16:00 CAT
+    - cron: "55 15 * * *"  # 18:00 CAT
+    - cron: "55 19 * * *"  # 22:00 CAT
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Validate configuration without creating or scheduling posts"
+        required: true
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hte-buffer-publishing-${{ github.event.schedule || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  schedule-content:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      BUFFER_ORGANIZATION_ID: "6b134b6ae8e723c54e34fec2"
+      FACEBOOK_CHANNEL_ONE: "6b1356e48541f09ecb4d3af2"
+      FACEBOOK_CHANNEL_TWO: "6b1356e48541f09ecb4d3af1"
+      YOUTUBE_CHANNEL: "6b13521d8541f09ecb4cc198"
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      SCHEDULE_CRON: ${{ github.event.schedule || '' }}
+    steps:
+      - name: Check out HTE source
+        uses: actions/checkout@v4
+
+      - name: Install media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install --upgrade pip
+          python -m pip install Pillow cairosvg requests
+
+      - name: Render today's HTE promo video
+        if: ${{ env.SCHEDULE_CRON == '25 6 * * *' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+        run: python scripts/create_daily_marketing_video.py
+
+      - name: Validate Buffer API access and schedule content
+        env:
+          DRY_RUN: ${{ env.DRY_RUN }}
+          SCHEDULE_CRON: ${{ env.SCHEDULE_CRON }}
+        run: |
+          python - <<'PY'
+          import os, sys, json, base64, subprocess, datetime, pathlib, requests
+          from datetime import timezone, timedelta
+
+          api_key = os.environ.get("BUFFER_API_KEY", "")
+          if not api_key:
+              raise SystemExit("BUFFER_API_KEY secret is missing.")
+          org = os.environ["BUFFER_ORGANIZATION_ID"]
+          fb_channels = [os.environ["FACEBOOK_CHANNEL_ONE"], os.environ["FACEBOOK_CHANNEL_TWO"]]
+          yt_channel = os.environ["YOUTUBE_CHANNEL"]
+          dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
+          cron = os.environ.get("SCHEDULE_CRON", "")
+
+          slots = {
+              "25 6 * * *": ("08:30", "06:30"),
+              "55 9 * * *": ("12:00", "10:00"),
+              "55 11 * * *": ("14:00", "12:00"),
+              "55 13 * * *": ("16:00", "14:00"),
+              "55 15 * * *": ("18:00", "16:00"),
+              "55 19 * * *": ("22:00", "20:00"),
+          }
+          if cron not in slots:
+              if not dry_run:
+                  raise SystemExit("Unknown schedule trigger; refusing to publish.")
+              slot_local, slot_utc = ("08:30", "06:30")
+          else:
+              slot_local, slot_utc = slots[cron]
+
+          now = datetime.datetime.now(timezone.utc)
+          target = datetime.datetime.combine(now.date(), datetime.time.fromisoformat(slot_utc), tzinfo=timezone.utc)
+          if target <= now:
+              target = now + timedelta(minutes=5)
+              print("Schedule runner started late; moved this slot to five minutes from now:", target.isoformat())
+          due_at = target.isoformat(timespec="seconds").replace("+00:00", "Z")
+
+          headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+          def graphql(query):
+              response = requests.post("https://api.buffer.com", headers=headers, json={"query": query}, timeout=45)
+              response.raise_for_status()
+              payload = response.json()
+              if payload.get("errors"):
+                  raise RuntimeError(json.dumps(payload["errors"]))
+              return payload.get("data", {})
+
+          # Verify that this key can read the target channels before attempting any writes.
+          channel_query = """
+          query HTEChannels {
+            channels(input: { organizationId: "%s" }) {
+              id
+              service
+              displayName
+            }
+          }
+          """ % org
+          channel_data = graphql(channel_query)
+          channels = channel_data.get("channels", [])
+          available = {c["id"]: c for c in channels}
+          required = fb_channels + [yt_channel]
+          missing = [channel for channel in required if channel not in available]
+          if missing:
+              raise SystemExit("Buffer API key cannot access all configured channels: " + ", ".join(missing))
+          print("Buffer API authentication and all three channel permissions verified.")
+
+          captions = {
+              "08:30": "Start your day with new sounds and fresh creative energy. Discover High-Tech Entertainment — music, beats, production and beyond. " ,
+              "12:00": "Midday inspiration from High-Tech Entertainment. Need beats, music production or artist promotion? Connect with our team. ",
+              "14:00": "Your sound deserves a bigger stage. High-Tech Entertainment brings music, creativity and connection together. ",
+              "16:00": "Behind every great track is a bold idea. Create, record and elevate with High-Tech Entertainment. ",
+              "18:00": "Evening soundtrack: discover music, beats and production from High-Tech Entertainment. Your sound. Your story. ",
+              "22:00": "Before the day ends, make room for your next big sound. High-Tech Entertainment — Music. Beats. Production. Beyond. ",
+          }
+          text = captions[slot_local] + "Explore: https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
+
+          if dry_run:
+              print("DRY RUN: no Buffer posts or uploads will be created.")
+              print("Planned CAT slot:", slot_local, "UTC dueAt:", due_at)
+              print("Facebook channels:", len(fb_channels))
+              print("YouTube daily video: only at 08:30 CAT")
+              sys.exit(0)
+
+          def create_post(channel_id, post_text, metadata=""):
+              safe_text = json.dumps(post_text)
+              query = f"""
+              mutation HTECreatePost {{
+                createPost(input: {{
+                  text: {safe_text},
+                  channelId: "{channel_id}",
+                  schedulingType: automatic,
+                  mode: customScheduled,
+                  dueAt: "{due_at}"
+                  {metadata}
+                }}) {{
+                  ... on PostActionSuccess {{
+                    post {{ id text dueAt status }}
+                  }}
+                  ... on MutationError {{ message }}
+                }}
+              }}
+              """
+              result = graphql(query).get("createPost", {})
+              if result.get("post"):
+                  print("Scheduled post:", result["post"].get("id"), "channel:", channel_id, "dueAt:", result["post"].get("dueAt"))
+                  return
+              raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
+
+          # Publish a text post to both Facebook Pages at every daily slot.
+          for channel in fb_channels:
+              create_post(channel, text)
+
+          # One original daily HTE video is scheduled to YouTube at the first slot.
+          if slot_local == "08:30":
+              output = pathlib.Path("output")
+              videos = sorted(output.glob("*.mp4"))
+              if not videos:
+                  raise SystemExit("Daily promo video was not generated; YouTube post skipped.")
+              video = videos[0]
+              size = video.stat().st_size
+              filename_b64 = base64.b64encode(video.name.encode()).decode()
+              org_b64 = base64.b64encode(org.encode()).decode()
+              upload_headers = {
+                  "Authorization": f"Bearer {api_key}",
+                  "Tus-Resumable": "1.0.0",
+                  "Content-Type": "application/offset+octet-stream",
+                  "Upload-Length": str(size),
+                  "Upload-Metadata": f"filename {filename_b64},organizationId {org_b64}",
+              }
+              with video.open("rb") as stream:
+                  upload = requests.post("https://uploads.buffer.com/uploads", headers=upload_headers, data=stream, timeout=180)
+              upload.raise_for_status()
+              asset = upload.json()
+              if asset.get("status") != "ready" or not asset.get("id"):
+                  raise SystemExit("Buffer video asset is not ready: " + json.dumps(asset))
+              title = "High-Tech Entertainment | Music, Beats & Production"
+              yt_metadata = f"""
+                assets: [{{ video: {{ id: "{asset['id']}" }} }}],
+                metadata: {{ youtube: {{
+                  title: {json.dumps(title)},
+                  categoryId: "10",
+                  type: short,
+                  privacy: public,
+                  notifySubscribers: true,
+                  madeForKids: false
+                }} }}
+              """
+              create_post(yt_channel, text, yt_metadata)
+          PY
