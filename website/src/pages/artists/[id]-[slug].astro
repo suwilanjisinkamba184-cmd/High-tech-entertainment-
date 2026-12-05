@@ -8,7 +8,7 @@ type ReleaseRecord = {id:string;title:string;release_date?:string;cover_url?:str
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
 const normalizeName=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const creditedArtist=(value:string)=>normalizeName(value).split(/\s+(?:ft\\.?|feat\\.?|featuring)\s+/)[0].trim();
+const creditedArtist=(value:string)=>normalizeName(value).split(/\s+(?:ft\.?|feat\.?|featuring)\s+/)[0].trim();
 export function getStaticPaths(){
   const publicSeo = rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
   return publicSeo.artists.filter(item=>item?.id&&item?.name&&/^[A-Za-z0-9_-]{1,80}$/.test(String(item.id))).map(artist=>{
