@@ -15,7 +15,7 @@ export function getStaticPaths(){
   });
 }
 const {release,tracks}=Astro.props as {release:ReleaseRecord;tracks:TrackRecord[]};
-const canonical=site+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title)+'/';
+const canonical=site+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title, 'release')+'/';
 const image=typeof release.cover_url==='string'&&release.cover_url.startsWith('https://')?release.cover_url:site+'images/brand/high-tech-hero.svg';
 const description='Discover '+release.title+' on HTE Universe, the official music platform of High-Tech Entertainment.';
 const spotify=typeof release.spotify_url==='string'&&/^https:\/\/open\.spotify\.com\/(album|track|playlist)\/[A-Za-z0-9]+/.test(release.spotify_url)?release.spotify_url:'';
