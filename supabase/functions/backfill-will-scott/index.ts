@@ -155,12 +155,16 @@ Deno.serve(async (req) => {
     }
     const trackCandidates = [...preferred.values()].map(item => item.row);
     const trackUrls = trackCandidates.map(row => row.source_url);
+    const trackTitles = [...new Set(trackCandidates.map(row => row.title))];
     const { data: existingTracks, error: trackLookupError } = trackUrls.length
-      ? await admin.from("tracks").select("source_url").in("source_url", trackUrls)
+      ? await admin.from("tracks").select("source_url,title").eq("artist_id", artist.id).in("title", trackTitles)
       : { data: [], error: null };
     if (trackLookupError) throw trackLookupError;
     const existingTrackUrls = new Set((existingTracks || []).map((row: any) => row.source_url));
-    const newTracks = trackCandidates.filter(row => !existingTrackUrls.has(row.source_url));
+    const existingTrackTitles = new Set((existingTracks || []).map((row: any) => String(row.title || "").trim().toLowerCase()));
+    const newTracks = trackCandidates.filter(row =>
+      !existingTrackUrls.has(row.source_url) && !existingTrackTitles.has(String(row.title).trim().toLowerCase())
+    );
     if (newTracks.length) {
       const { error } = await admin.from("tracks").insert(newTracks);
       if (error) throw error;
