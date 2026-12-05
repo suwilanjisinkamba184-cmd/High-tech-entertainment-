@@ -14,7 +14,7 @@ const canonical='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainm
     <header><a href={base}>← HTE Universe</a><span>HIGH-TECH ENTERTAINMENT · KITWE, ZAMBIA</span></header>
     <section class="hero"><p>CREATIVE SERVICES</p><h1>Sound, stories and digital experiences.</h1><p>High-Tech Entertainment brings music production, audio engineering, artist support and software development together under one creative platform.</p></section>
     <section class="grid">{services.map((service,i)=><a class="card" href={base+'services/'+service.href}><span>{String(i+1).padStart(2,'0')} · {service.tag}</span><h2>{service.title}</h2><p>{service.description}</p><b>Explore service ↗</b></a>)}</section>
-    <section class="cta"><h2>Have a project in mind?</h2><p>Tell us what you need and the team will help identify the next step.</p><a href={base+'#booking'}>Send a booking enquiry ↗</a></section>
+    <section class="cta"><h2>Have a project in mind?</h2><p>Tell us what you need and the team will help identify the next step.</p><a href={base+'bookings/'}>Send a booking enquiry ↗</a></section>
     <footer><a href={base+'privacy-policy.html'}>Privacy</a><a href={base+'terms-of-service.html'}>Terms</a></footer>
   </main>
 </SiteLayout>
