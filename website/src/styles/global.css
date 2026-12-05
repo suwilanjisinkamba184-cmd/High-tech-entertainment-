@@ -404,3 +404,10 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
 .booking-service-option:has(input:checked) .booking-service-check{opacity:1;scale:1}
 .booking-service-option input:checked~.booking-service-option-copy small{color:#e0c27d}
 @media(max-width:560px){.booking-service-options{grid-template-columns:1fr}}
+
+/* HTE branding stays beside the embedded player, never over YouTube playback or controls. */
+.hte-video-brand-row{display:flex;justify-content:flex-end;align-items:center;margin:0 0 .55rem}
+.hte-video-brand{display:inline-flex;align-items:center;gap:.5rem;padding:.25rem .65rem;border:1px solid rgba(197,164,90,.48);border-radius:999px;background:linear-gradient(135deg,#080808,#191919);color:#f3e7c7;font-size:.63rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase}
+.hte-video-brand img{display:block;width:34px;height:34px;object-fit:contain;border-radius:5px;border:1px solid rgba(197,164,90,.55);background:#080808}
+.hte-video-brand span{white-space:nowrap}
+@media(max-width:480px){.hte-video-brand img{width:30px;height:30px}.hte-video-brand{font-size:.58rem}}
