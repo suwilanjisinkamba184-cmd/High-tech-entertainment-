@@ -19,7 +19,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Validate sync configuration
         run: python -m json.tool config/zambian-youtube.json >/dev/null
       - name: Backfill all configured artist channels

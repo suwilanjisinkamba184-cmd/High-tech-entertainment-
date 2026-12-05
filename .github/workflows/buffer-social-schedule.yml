@@ -38,7 +38,7 @@ jobs:
       SCHEDULE_CRON: ${{ github.event.schedule || '' }}
     steps:
       - name: Check out HTE source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Install media tools
         run: |
