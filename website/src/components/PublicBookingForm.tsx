@@ -74,7 +74,16 @@ export default function PublicBookingForm() {
       <label>Full name<input name="name" type="text" required maxLength={100} autoComplete="name" placeholder="Your name" /></label>
       <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>
       <label>Phone / WhatsApp <span className="optional-label">Optional</span><input name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder="+260…" /></label>
-      <label>Service<select name="service" required defaultValue=""><option value="" disabled>Choose a service</option><option>Studio session</option><option>Beat production</option><option>Recording &amp; engineering</option><option>Mixing and mastering</option><option>Artist development</option><option>Artist promotion</option><option>Spotify &amp; digital promotion</option><option>Music video / content</option><option>Software development</option><option>Collaboration</option><option>Other</option></select></label>
+      <fieldset className="booking-service-fieldset">
+      <legend>Choose your service</legend>
+      <div className="booking-service-options">
+        {['Studio session','Beat production','Recording & engineering','Mixing and mastering','Artist development','Artist promotion','Spotify & digital promotion','Music video / content','Software development','Collaboration','Other'].map(service=><label className="booking-service-option" key={service}>
+          <input type="radio" name="service" value={service} required />
+          <span className="booking-service-option-copy"><strong>{service}</strong><small>Choose this service</small></span>
+          <span className="booking-service-check" aria-hidden="true">✓</span>
+        </label>)}
+      </div>
+    </fieldset>
       <label>Preferred date <span className="optional-label">Optional</span><input name="date" type="date" /></label>
       <label>Preferred time <span className="optional-label">Optional</span><input name="time" type="time" /></label>
       <label className="booking-field-full">Project details<textarea name="details" required maxLength={4000} rows={5} placeholder="Tell us what you need, your project goals and any useful details…" /></label>
