@@ -85,7 +85,8 @@ Deno.serve(async (req) => {
       "uc3ngm_xhnqzjtpfkmxme95a": "Chile One Mr Zambia",
       "uclskiqnjeketzqrxtmz9iaa": "Lightening R V Lighters International.",
       "ucb9qmgolojzy0snohiqbola": "Chef 187",
-      "uc2rlbtemf88vnsheyadwduw": "Ace Trap"
+      "uc2rlbtemf88vnsheyadwduw": "Ace Trap",
+      "ucp6myu7k7ypexhcgkldaela": "Riskey Chimo"
     };
     const artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
     const slug = slugify(artistName);
