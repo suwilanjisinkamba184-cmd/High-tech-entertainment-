@@ -3,7 +3,7 @@ const el=document.getElementById('public-videos');if(!el)return;
 const cfg=window.HTE_SUPABASE_CONFIG||{};
 const siteBasePath=window.location.pathname.startsWith('/High-tech-entertainment-/')?'/High-tech-entertainment-/':'/';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const slugify=value=>String(value||'video').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'video';
+const slugify=value=>String(value||'video').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'video';
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}};
 function videoPoster(value){const candidate=safeHttps(value);if(!candidate)return '';try{const host=new URL(candidate).hostname.toLowerCase();return host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host.endsWith('.youtu.be')?'':candidate}catch{return ''}}
 function videoEmbed(value){
