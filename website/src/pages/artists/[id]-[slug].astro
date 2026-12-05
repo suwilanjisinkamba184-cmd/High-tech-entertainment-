@@ -14,9 +14,12 @@ const spotifyEmbed=(value:string)=>{const raw=String(value||'').trim();const uri
 const youtubeEmbed=(value:string)=>{const safe=safeHttps(value);if(!safe)return '';try{const url=new URL(safe),host=url.hostname.replace(/^www\./i,'').toLowerCase(),parts=url.pathname.split('/').filter(Boolean);let id='';if(host==='youtu.be')id=parts[0]||'';else if(['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))id=url.searchParams.get('v')||(['embed','shorts','live'].includes(parts[0])?parts[1]||'':'');return /^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1':''}catch{return ''}};
 const publicSeo=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
 export function getStaticPaths(){
-  return (publicSeo.artists||[]).filter(item=>item?.id&&item?.name&&/^[A-Za-z0-9_-]{1,80}$/.test(String(item.id))).map(artist=>{
-    const name=normalizeName(artist.name);
-    const tracks=(publicSeo.tracks||[]).filter(track=>track?.id&&track?.title&&(String(track.artist_id||'')===String(artist.id)||creditedNames(track.artist||'').includes(name)));
+  const data=rawSeo as unknown as {artists:ArtistRecord[];tracks:TrackRecord[]};
+  const normalize=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+  const credits=(value:string)=>String(value||'').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing)\s*/i).map(normalize).filter(Boolean);
+  return (data.artists||[]).filter(item=>item?.id&&item?.name&&/^[A-Za-z0-9_-]{1,80}$/.test(String(item.id))).map(artist=>{
+    const name=normalize(artist.name);
+    const tracks=(data.tracks||[]).filter(track=>track?.id&&track?.title&&(String(track.artist_id||'')===String(artist.id)||credits(track.artist||'').includes(name)));
     return {params:{id:String(artist.id),slug:slugify(artist.name,'artist')},props:{artist,tracks}};
   });
 }
