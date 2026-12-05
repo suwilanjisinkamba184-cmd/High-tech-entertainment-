@@ -78,7 +78,7 @@ jobs:
           grep -q 'assets/hte-player.js' website/src/layouts/SiteLayout.astro
           grep -q 'assets/hte-player.js' account/index.html
           grep -q 'assets/founder-media-preview.js' admin/index.html
-          grep -q 'id="hte-search-input"' website/src/pages/music/index.astro
+          grep -q 'aria-label="Search and filter music"' website/src/components/PublicCatalogue.tsx
           test -s website/src/pages/videos/index.astro
           grep -q 'id="video-search-input"' website/src/pages/videos/index.astro
           grep -q 'data-video-source-filter="hte"' website/src/pages/videos/index.astro
