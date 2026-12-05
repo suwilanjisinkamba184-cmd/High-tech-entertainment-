@@ -11,7 +11,7 @@ cp high-tech-logo.svg website/public/high-tech-logo.svg
 cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
 
-# Pre-render only published artist profiles and published releases for search-engine discovery.
+# Pre-render published artist, release, track and video detail pages for search and discovery.
 node scripts/generate-public-seo-data.mjs
 
 npm --prefix website install --no-audit --no-fund
