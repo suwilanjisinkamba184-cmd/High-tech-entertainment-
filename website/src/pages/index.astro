@@ -275,7 +275,7 @@ if(b&&n){var setMenu=function(open){n.classList.toggle('open',open);b.setAttribu
 
 // YouTube preview and playback are handled once by assets/videos.js.
 var links=[].slice.call(document.querySelectorAll('.navlinks a[href^="#"]'));if('IntersectionObserver'in window){var so=new IntersectionObserver(function(a){a.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-45% 0px -50% 0px'});links.forEach(function(l){var t=document.querySelector(l.getAttribute('href'));if(t)so.observe(t)})}
-addEventListener('keydown',function(e){if(e.key==='Escape'&&n&&n.classList.contains('open')){setMenu(false);b&&b.focus()}});
+addEventListener('keydown',function(e){if(e.key==='Escape'&&b&&n&&n.classList.contains('open')){setMenu(false);b&&b.focus()}});
 document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in')})})();
 
   </script>
