@@ -1,0 +1,59 @@
+name: Sync complete artist catalogues
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 2 * * *"
+  push:
+    branches: [main]
+    paths:
+      - "config/zambian-youtube.json"
+      - "supabase/functions/sync-artist-catalogue/**"
+      - ".github/workflows/sync-artist-catalogues.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate sync configuration
+        run: python -m json.tool config/zambian-youtube.json >/dev/null
+      - name: Backfill all configured artist channels
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_URL: https://wqrxacjbsldbnoekbkbf.supabase.co
+        run: |
+          python - <<'PY' > /tmp/channels.txt
+          import json
+          with open("config/zambian-youtube.json", encoding="utf-8") as f:
+              print("\n".join(json.load(f).get("channels", [])))
+          PY
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "Missing SUPABASE_ACCESS_TOKEN repository secret"; exit 1; }
+          while IFS= read -r channel; do
+            [ -n "$channel" ] || continue
+            echo "Syncing channel: $channel"
+            page_token=""
+            page=0
+            while [ "$page" -lt 100 ]; do
+              page=$((page+1))
+              payload=$(CHANNEL="$channel" PAGE_TOKEN="$page_token" python - <<'PY'
+          import json,os
+          print(json.dumps({"channel":os.environ["CHANNEL"],"page_token":os.environ.get("PAGE_TOKEN","")}))
+          PY
+              )
+              response=$(curl --fail-with-body --silent --show-error "$SUPABASE_URL/functions/v1/sync-artist-catalogue" \
+                -H "Content-Type: application/json" \
+                -H "x-supabase-access-token: $SUPABASE_ACCESS_TOKEN" \
+                -d "$payload")
+              echo "$response"
+              page_token=$(printf '%s' "$response" | python -c 'import json,sys; print(json.load(sys.stdin).get("nextPageToken") or "")')
+              [ -n "$page_token" ] || break
+            done
+            if [ "$page" -ge 100 ] && [ -n "$page_token" ]; then
+              echo "Stopped at 100 pages for $channel; remaining uploads continue next run."
+            fi
+          done < /tmp/channels.txt
