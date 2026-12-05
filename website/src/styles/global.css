@@ -411,3 +411,21 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
 .hte-video-brand img{display:block;width:34px;height:34px;object-fit:contain;border-radius:5px;border:1px solid rgba(197,164,90,.55);background:#080808}
 .hte-video-brand span{white-space:nowrap}
 @media(max-width:480px){.hte-video-brand img{width:30px;height:30px}.hte-video-brand{font-size:.58rem}}
+
+/* Homepage discovery rails keep music and videos distinct while promoting fresh published catalogue items. */
+.hte-content-discovery{border-block:1px solid var(--line,rgba(197,164,90,.16))}
+.hte-discovery-block+.hte-discovery-block{margin-top:64px}
+.hte-discovery-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.hte-discovery-card{display:flex;align-items:center;gap:14px;min-width:0;padding:14px;border:1px solid var(--line,rgba(197,164,90,.16));border-radius:18px;background:rgba(255,255,255,.035);transition:transform .2s,border-color .2s}
+.hte-discovery-card:hover{transform:translateY(-3px);border-color:var(--c1,#C5A45A)}
+.hte-discovery-card img{display:block;width:92px;height:92px;flex:0 0 92px;object-fit:cover;border-radius:12px;background:#080808}
+.hte-discovery-card-copy{display:flex;flex-direction:column;min-width:0}
+.hte-discovery-card-copy small{font:600 .65rem var(--head,system-ui);letter-spacing:.12em;text-transform:uppercase;color:var(--c1,#C5A45A)}
+.hte-discovery-card-copy strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;font:700 1rem/1.25 var(--head,system-ui);color:var(--text,#fff)}
+.hte-discovery-card-copy em{font-style:normal;color:var(--muted,#A6A6A6);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hte-discovery-card-copy b{margin-top:7px;font-size:.72rem;color:var(--c1,#C5A45A);letter-spacing:.04em}
+.hte-discovery-empty{padding:22px;border:1px dashed var(--line,rgba(197,164,90,.16));border-radius:14px;color:var(--muted,#A6A6A6)}
+.hte-discovery-skeleton{height:120px;border:1px solid var(--line,rgba(197,164,90,.16));border-radius:16px;background:linear-gradient(90deg,rgba(255,255,255,.03),rgba(197,164,90,.10),rgba(255,255,255,.03));background-size:200% 100%;animation:hte-discovery-shimmer 1.6s linear infinite}
+@keyframes hte-discovery-shimmer{to{background-position:-200% 0}}
+@media(max-width:640px){.hte-discovery-grid{grid-template-columns:1fr}.hte-discovery-card img{width:82px;height:82px;flex-basis:82px}.hte-discovery-block .section-head{align-items:flex-start}.hte-discovery-block .section-head .btn{margin-top:8px}}
+@media(prefers-reduced-motion:reduce){.hte-discovery-skeleton{animation:none}}
