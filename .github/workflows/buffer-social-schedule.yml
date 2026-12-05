@@ -69,27 +69,36 @@ jobs:
           dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
           cron = os.environ.get("SCHEDULE_CRON", "")
 
+          from zoneinfo import ZoneInfo
+          local_tz = ZoneInfo("Africa/Lusaka")
           slots = {
-              "25 6 * * *": ("08:30", "06:30"),
-              "55 9 * * *": ("12:00", "10:00"),
-              "55 11 * * *": ("14:00", "12:00"),
-              "55 13 * * *": ("16:00", "14:00"),
-              "55 15 * * *": ("18:00", "16:00"),
-              "55 19 * * *": ("22:00", "20:00"),
+              "25 6 * * *": "08:30",
+              "55 9 * * *": "12:00",
+              "55 11 * * *": "14:00",
+              "55 13 * * *": "16:00",
+              "55 15 * * *": "18:00",
+              "55 19 * * *": "22:00",
           }
           if cron not in slots:
               if not dry_run:
                   raise SystemExit("Unknown schedule trigger; refusing to publish.")
-              slot_local, slot_utc = ("08:30", "06:30")
+              slot_local = "08:30"
           else:
-              slot_local, slot_utc = slots[cron]
+              slot_local = slots[cron]
 
-          now = datetime.datetime.now(timezone.utc)
-          target = datetime.datetime.combine(now.date(), datetime.time.fromisoformat(slot_utc), tzinfo=timezone.utc)
-          if target <= now:
-              target = now + timedelta(minutes=5)
-              print("Schedule runner started late; moved this slot to five minutes from now:", target.isoformat())
-          due_at = target.isoformat(timespec="seconds").replace("+00:00", "Z")
+          # Build the scheduled instant in Africa/Lusaka first, then convert it
+          # to UTC for Buffer. This avoids treating CAT wall-clock time as UTC.
+          now_local = datetime.datetime.now(local_tz)
+          target_local = datetime.datetime.combine(
+              now_local.date(),
+              datetime.time.fromisoformat(slot_local),
+              tzinfo=local_tz,
+          )
+          if target_local <= now_local:
+              target_local = now_local + timedelta(minutes=5)
+              print("Schedule runner started late; moved this slot to five minutes from now:", target_local.isoformat())
+          target_utc = target_local.astimezone(timezone.utc)
+          due_at = target_utc.isoformat(timespec="seconds").replace("+00:00", "Z")
 
           headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
           def graphql(query):
