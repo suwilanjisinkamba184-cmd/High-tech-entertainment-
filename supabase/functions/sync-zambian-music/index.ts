@@ -151,35 +151,64 @@ Deno.serve(async (req) => {
 
     // The Music catalogue uses tracks; keep YouTube releases discoverable there too.
     // These remain external links: never copy the YouTube media or enable downloads.
-    const trackCandidates = eligible.map(video => {
+    const candidateTracks = eligible.map(video => {
       const candidate = candidateById.get(video.id);
       const thumbs = video.snippet?.thumbnails || {};
       const thumbnail = thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || "";
+      const rawTitle = String(video.snippet?.title || "Untitled track").slice(0, 240);
+      const normalizedRawTitle = rawTitle.replace(/_/g, " ");
+      const priority = /\bofficial\s+(?:music\s+)?audio\b/i.test(normalizedRawTitle)
+        ? 0
+        : /\bofficial\s+(?:music\s+)?video\b/i.test(normalizedRawTitle)
+        ? 1
+        : 2;
       return {
-        title: cleanTrackTitle(String(video.snippet?.title || "Untitled track").slice(0, 240)),
-        artist: String(candidate?.channelName || video.snippet?.channelTitle || "Unknown artist").slice(0, 160),
-        source_url: "https://www.youtube.com/watch?v=" + video.id,
-        source_platform: "youtube",
-        cover_url: thumbnail,
-        genre: "Music",
-        duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
-        is_published: true,
-        rights_status: "external_link",
-        download_allowed: false,
-        download_branding_status: "not_applicable",
+        priority,
+        track: {
+          title: cleanTrackTitle(rawTitle),
+          artist: String(candidate?.channelName || video.snippet?.channelTitle || "Unknown artist").slice(0, 160),
+          source_url: "https://www.youtube.com/watch?v=" + video.id,
+          source_platform: "youtube",
+          cover_url: thumbnail,
+          genre: "Music",
+          duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
+          is_published: true,
+          rights_status: "external_link",
+          download_allowed: false,
+          download_branding_status: "not_applicable",
+        },
       };
-    }).filter(track => !!track.title && !!track.source_url);
+    }).filter(item => !!item.track.title && !!item.track.source_url);
+
+    // Prefer official audio over a matching official music video and prevent
+    // duplicate title/artist entries when a channel uploads both versions.
+    const preferredByKey = new Map<string, typeof candidateTracks[number]>();
+    for (const candidate of candidateTracks) {
+      const key = candidate.track.title.trim().toLowerCase() + "|" + candidate.track.artist.trim().toLowerCase();
+      const current = preferredByKey.get(key);
+      if (!current || candidate.priority < current.priority) preferredByKey.set(key, candidate);
+    }
+    const trackCandidates = Array.from(preferredByKey.values()).map(item => item.track);
 
     let importedTracks = 0;
     if (trackCandidates.length) {
       const trackUrls = trackCandidates.map(track => track.source_url);
+      const uniqueArtists = [...new Set(trackCandidates.map(track => track.artist))];
+      const uniqueTitles = [...new Set(trackCandidates.map(track => track.title))];
       const { data: existingTracks, error: trackLookupError } = await admin
         .from("tracks")
-        .select("source_url")
-        .in("source_url", trackUrls);
+        .select("source_url,title,artist")
+        .in("artist", uniqueArtists)
+        .in("title", uniqueTitles);
       if (trackLookupError) throw trackLookupError;
       const existingTrackUrls = new Set((existingTracks || []).map((track: any) => track.source_url));
-      const newTracks = trackCandidates.filter(track => !existingTrackUrls.has(track.source_url));
+      const existingTrackKeys = new Set((existingTracks || []).map((track: any) =>
+        String(track.title || "").trim().toLowerCase() + "|" + String(track.artist || "").trim().toLowerCase()
+      ));
+      const newTracks = trackCandidates.filter(track => {
+        const key = track.title.trim().toLowerCase() + "|" + track.artist.trim().toLowerCase();
+        return !existingTrackUrls.has(track.source_url) && !existingTrackKeys.has(key);
+      });
       if (newTracks.length) {
         const { error: trackInsertError } = await admin.from("tracks").insert(newTracks);
         if (trackInsertError) throw trackInsertError;
