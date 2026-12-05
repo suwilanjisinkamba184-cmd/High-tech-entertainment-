@@ -16,8 +16,6 @@ type VideoRecord = {
 };
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
-const publicSeo=rawSeo as unknown as {videos:VideoRecord[]};
-
 export function getStaticPaths(){
   const publicSeo=rawSeo as unknown as {videos:VideoRecord[]};
   return (publicSeo.videos||[])
