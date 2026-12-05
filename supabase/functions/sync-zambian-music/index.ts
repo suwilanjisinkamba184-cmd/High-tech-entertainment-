@@ -13,7 +13,12 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 });
 const blocked = /\b(live stream|live performance|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "artist";
-const knownNames: Record<string,string> = { "ucdowhu7jcnzec5mpd-bi08g": "Macky 2", "ucnm97p9hpabhc5zzne0yqfg": "Slapdee", "ucf3bbgozstbdhmgapnpn12w": "Roberto", "ucn-rwhwmjlawkl5xu9nbjsg": "Yo Maps", "uc2agaiyrrh0_ozzcduyt0hg": "Shenky" };
+const knownNames: Record<string,string> = { "ucdowhu7jcnzec5mpd-bi08g": "Macky 2", "ucnm97p9hpabhc5zzne0yqfg": "Slapdee", "ucf3bbgozstbdhmgapnpn12w": "Roberto", "ucn-rwhwmjlawkl5xu9nbjsg": "Yo Maps", "uc2agaiyrrh0_ozzcduyt0hg": "Shenky", "ucracfmxcx9zqjwstctqgalg": "Kupa Kontra",
+  "ucgrak2xfjldlovqhummvy5w": "Simple Dealer", "ucxis59pradzwvf-em02u4qw": "Briness Aka. Spoon Mwaba",
+  "ucy1enimykyqfsyvuv0brmww": "Vinchenzo M'bale", "ucv3n9i7pvi33s8a1adbyljg": "Dope Boys Zambia",
+  "uc4ynjqxekk98ip5rmeq9agg": "Will Scott ZM", "uc3ngm_xhnqzjtpfkmxme95a": "Chile One Mr Zambia",
+  "uclskiqnjeketzqrxtmz9iaa": "Lightening R V Lighters International.", "ucb9qmgolojzy0snohiqbola": "Chef 187",
+  "uc2rlbtemf88vnsheyadwduw": "Ace Trap" };
 
 function cleanTrackTitle(value: string) {
   const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
