@@ -7,15 +7,14 @@ const outputPath = resolve(root, 'website/src/data/public-seo.json');
 const source = await readFile(configPath, 'utf8');
 const url = source.match(/url:\s*['"]([^'"]+)['"]/)?.[1];
 const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
-const empty = { artists: [], releases: [] };
-
 async function fetchPublic(table, select) {
   if (!url || !key) return [];
   const endpoint = new URL('/rest/v1/' + table, url);
   endpoint.search = new URLSearchParams({
     select,
     order: 'created_at.desc',
-    limit: '100'
+    limit: '100',
+    is_published: 'eq.true'
   }).toString();
   try {
     const response = await fetch(endpoint, {
