@@ -13,6 +13,16 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 });
 const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
 
+function cleanTrackTitle(value: string) {
+  const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const parts = normalized.split(/\s+[-–—]\s+/);
+  const candidate = parts.length > 1 ? parts[parts.length - 1] : normalized;
+  return candidate
+    .replace(/\s*\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\)\s*/ig, " ")
+    .replace(/\s+/g, " ")
+    .trim() || normalized;
+}
+
 function durationSeconds(value: string) {
   const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   if (!match) return 0;
@@ -136,9 +146,49 @@ Deno.serve(async (req) => {
       const { error: insertError } = await admin.from("videos").insert(rows);
       if (insertError) throw insertError;
     }
+
+    // The Music catalogue uses tracks; keep YouTube releases discoverable there too.
+    // These remain external links: never copy the YouTube media or enable downloads.
+    const trackCandidates = eligible.map(video => {
+      const candidate = candidateById.get(video.id);
+      const thumbs = video.snippet?.thumbnails || {};
+      const thumbnail = thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || "";
+      return {
+        title: cleanTrackTitle(String(video.snippet?.title || "Untitled track").slice(0, 240)),
+        artist: String(candidate?.channelName || video.snippet?.channelTitle || "Unknown artist").slice(0, 160),
+        source_url: "https://www.youtube.com/watch?v=" + video.id,
+        source_platform: "youtube",
+        cover_url: thumbnail,
+        genre: "Music",
+        duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
+        is_published: true,
+        rights_status: "external_link",
+        download_allowed: false,
+        download_branding_status: "not_applicable",
+      };
+    }).filter(track => !!track.title && !!track.source_url);
+
+    let importedTracks = 0;
+    if (trackCandidates.length) {
+      const trackUrls = trackCandidates.map(track => track.source_url);
+      const { data: existingTracks, error: trackLookupError } = await admin
+        .from("tracks")
+        .select("source_url")
+        .in("source_url", trackUrls);
+      if (trackLookupError) throw trackLookupError;
+      const existingTrackUrls = new Set((existingTracks || []).map((track: any) => track.source_url));
+      const newTracks = trackCandidates.filter(track => !existingTrackUrls.has(track.source_url));
+      if (newTracks.length) {
+        const { error: trackInsertError } = await admin.from("tracks").insert(newTracks);
+        if (trackInsertError) throw trackInsertError;
+        importedTracks = newTracks.length;
+      }
+    }
+
     return reply({
       success: true,
       imported: rows.length,
+      importedTracks,
       skippedDuplicates: eligible.length - rows.length,
       scannedChannels: approved.length,
       titles: rows.map(row => row.title),
