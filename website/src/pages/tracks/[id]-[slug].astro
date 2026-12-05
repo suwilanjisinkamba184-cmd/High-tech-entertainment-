@@ -32,17 +32,17 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\
 <SiteLayout title={track.title+' | HTE Universe Track'} description={description} canonical={canonical} image={image} imageAlt={track.title+' cover artwork'}>
   <script type="application/ld+json" set:html={schemaJson} />
   <main class="track-detail">
-    <header><a href={base}>← HTE Universe</a><a href={base+'#music'}>Full music catalogue</a></header>
+    <header><a href={base}>← HTE Universe</a><a href={base+'music/'}>Full music catalogue</a></header>
     <section class="hero">
       <img src={image} alt={track.title+' cover artwork'} loading="eager" />
       <div><p class="eyebrow">HTE UNIVERSE · OFFICIAL TRACK</p><h1>{track.title}</h1><p class="artist">{track.artist||'High-Tech Entertainment'}</p>
         <div class="metadata">{track.genre&&<span>{track.genre}</span>}{durationLabel&&<span>{durationLabel}</span>}{release&&<span>{release.release_date||release.title}</span>}</div>
-        {source?<a class="button" href={source} target="_blank" rel="noopener noreferrer">{sourceLabel} ↗</a>:<a class="button" href={base+'#music'}>Explore HTE music ↗</a>}
+        {source?<a class="button" href={source} target="_blank" rel="noopener noreferrer">{sourceLabel} ↗</a>:<a class="button" href={base+'music/'}>Explore HTE music ↗</a>}
         {artistHref&&<p class="related"><a href={artistHref}>View artist profile ↗</a></p>}
         {releaseHref&&<p class="related"><a href={releaseHref}>View full release ↗</a></p>}
       </div>
     </section>
-    <section class="more"><p class="eyebrow">OFFICIAL HTE CATALOGUE</p><h2>Discover more music.</h2><p>This page describes a published track from High-Tech Entertainment. Playback and download availability follow the source platform and the permissions attached to the original recording.</p><a href={base+'#music'}>Browse the music catalogue ↗</a></section>
+    <section class="more"><p class="eyebrow">OFFICIAL HTE CATALOGUE</p><h2>Discover more music.</h2><p>This page describes a published track from High-Tech Entertainment. Playback and download availability follow the source platform and the permissions attached to the original recording.</p><a href={base+'music/'}>Browse the music catalogue ↗</a></section>
     <footer>© {new Date().getFullYear()} High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>
 </SiteLayout>
