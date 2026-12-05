@@ -12,18 +12,18 @@ const cors = {
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const blocked = /\\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin|shorts compilation)\\b/i;
+const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin|shorts compilation)\b/i;
 
 function durationSeconds(value: string) {
-  const match = value.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?$/);
+  const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
   if (!match) return 0;
   return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
 }
 function cleanTitle(value: string) {
-  const normalized = value.replace(/_/g, " ").replace(/\\s+/g, " ").trim();
-  const parts = normalized.split(/\\s+[-–—]\\s+/);
+  const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const parts = normalized.split(/\s+[-–—]\s+/);
   const candidate = parts.length > 1 ? parts[parts.length - 1] : normalized;
-  return candidate.replace(/\\s*\\((?:official\\s+)?(?:music\\s+)?(?:video|audio|lyric\\s+video|visualizer)\\)\\s*/ig, " ").replace(/\\s+/g, " ").trim() || normalized;
+  return candidate.replace(/\s*\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\)\s*/ig, " ").replace(/\s+/g, " ").trim() || normalized;
 }
 async function validateManagementToken(token: string) {
   const response = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}`, {
@@ -129,7 +129,7 @@ Deno.serve(async (req) => {
     for (const video of eligible) {
       const rawTitle = String(video.snippet?.title || "Untitled track").slice(0, 240);
       const title = cleanTitle(rawTitle);
-      const priority = /\\bofficial\\s+(?:music\\s+)?audio\\b/i.test(rawTitle) ? 0 : /\\bofficial\\s+(?:music\\s+)?video\\b/i.test(rawTitle) ? 1 : 2;
+      const priority = /\bofficial\s+(?:music\s+)?audio\b/i.test(rawTitle) ? 0 : /\bofficial\s+(?:music\s+)?video\b/i.test(rawTitle) ? 1 : 2;
       const key = title.toLowerCase();
       const current = preferred.get(key);
       if (title && (!current || priority < current.priority)) {
