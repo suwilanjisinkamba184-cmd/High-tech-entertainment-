@@ -23,6 +23,7 @@ jobs:
       - name: Validate Astro website and retained platform routes
         run: |
           set -euo pipefail
+          set -x
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
@@ -92,8 +93,8 @@ jobs:
           grep -q 'Watch videos' website/src/pages/index.astro
           grep -q 'href={base + "videos/"}' website/src/pages/index.astro
           grep -q 'data-video-source' assets/videos.js
-          grep -q 'aria-label="Play video:' assets/videos.js
-          grep -q 'youtu\.be' assets/videos.js
+          grep -Fq 'aria-label=\"Play video:' assets/videos.js
+          grep -Fq 'youtu\.be' assets/videos.js
           grep -q 'display:grid;grid-template-columns' website/src/pages/videos/index.astro
           grep -q "siteBasePath=window.location.pathname.startsWith('/High-tech-entertainment-/')" assets/videos.js
           grep -q "el.dataset.hteVideoLoaded='true'" assets/videos.js
@@ -114,7 +115,7 @@ jobs:
           grep -q '@2.119.0' account/index.html
           grep -q 'DEFAULT_COVER' website/src/components/PublicCatalogue.tsx
           grep -q 'high-tech-hero.svg' assets/app.js
-          grep -Fq '/\.(mp4' website/src/components/PublicCatalogue.tsx
+          grep -Eq 'isAudioFile.*mp4' website/src/components/PublicCatalogue.tsx
           grep -q 'AudioPlayer' website/src/components/PublicCatalogue.tsx
           grep -q 'hte-video-controls' website/src/components/PublicCatalogue.tsx
           grep -q 'id="booking-form"' account/index.html

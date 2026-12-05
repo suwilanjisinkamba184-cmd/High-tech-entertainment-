@@ -1,0 +1,161 @@
+/* HTE Universe responsive refinement — shared by the public site and Founder Studio. */
+:root{--hte-gold:#c5a45a;--hte-silver:#bfc3c7;--hte-ink:#f5f4f0;--hte-muted:#9da3aa}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden}
+img,video,iframe{max-width:100%}
+.media-card,.card-copy,.track-card,.track-player,.admin-main,.admin-view{min-width:0}
+.hte-spotify-shell{width:100%;max-width:100%;min-width:0;display:grid;gap:8px}
+.hte-spotify-shell iframe{display:block;width:100%;min-width:280px;max-width:100%;border:0;border-radius:12px;background:#101010}
+.spotify-playback-note{margin:0;color:#8e8b84;font-size:.68rem;line-height:1.55}
+.hte-video-brand-row{display:none!important}
+.hte-video-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#05070a}
+.hte-video-frame video{display:block;width:100%;height:100%;object-fit:contain;background:#05070a}
+.hte-video-watermark{position:absolute;z-index:2;top:11px;right:11px;width:24px;height:24px;object-fit:contain;opacity:.84;pointer-events:none;filter:drop-shadow(0 1px 4px #000)}
+.hte-direct-video-shell{position:relative;min-width:0}
+.hte-direct-video-shell .video-direct{display:block;width:100%;height:auto;min-height:0;aspect-ratio:16/9;max-height:460px;object-fit:contain;background:#05070a}
+.video-embed-shell .video-embed,.video-card .video-embed,.track-player .youtube-track-player{display:block;width:100%;min-height:200px;aspect-ratio:16/9;border:0;background:#05070a}
+.hte-player-error,.video-load-error{min-width:0;overflow-wrap:anywhere}
+
+/* The startup moment is brief, skippable, and shown once per browser tab. */
+.hte-startup-screen{position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 38%,rgba(197,164,90,.16),transparent 38%),linear-gradient(145deg,#090a0c,#050607 70%);color:#f5f4f0;opacity:0;pointer-events:none;transition:opacity .42s ease}
+.hte-startup-screen[hidden]{display:none!important}
+.hte-startup-screen.is-visible{opacity:1;pointer-events:auto}
+.hte-startup-screen.is-leaving{opacity:0;pointer-events:none}
+.hte-startup-content{width:min(420px,100%);display:grid;justify-items:center;text-align:center;gap:12px}
+.hte-startup-content>img{width:72px;height:72px;object-fit:contain;filter:drop-shadow(0 8px 24px rgba(197,164,90,.2))}
+.hte-startup-kicker{margin:10px 0 0;color:#c5a45a;font-size:.62rem;font-weight:850;letter-spacing:.24em}
+.hte-startup-content h2{margin:0;font:850 clamp(2rem,8vw,3rem)/1 Montserrat,Inter,sans-serif;letter-spacing:.14em}
+.hte-startup-content h2 span{color:#c5a45a}
+.hte-startup-content>p:not(.hte-startup-kicker){margin:0;color:#bfc3c7;font-size:.85rem;letter-spacing:.08em}
+.hte-startup-progress{width:min(220px,70%);height:2px;margin:12px 0 5px;overflow:hidden;background:#ffffff20}
+.hte-startup-progress span{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(90deg,#c5a45a,#bfc3c7);animation:hte-startup-load 1.35s ease forwards}
+.hte-startup-content button{min-height:42px;padding:0 18px;border:1px solid rgba(197,164,90,.5);border-radius:999px;background:rgba(197,164,90,.1);color:#f1d99e;font:750 .78rem Inter,sans-serif;cursor:pointer}
+@keyframes hte-startup-load{to{transform:scaleX(1)}}
+
+/* Public site: make mobile a designed layout, not a compressed desktop canvas. */
+@media(max-width:760px){
+  .wrap{width:calc(100% - 28px)}
+  .nav{min-height:64px;gap:8px}
+  .brand{min-width:0;gap:8px}
+  .brand-logo{width:36px;height:36px;max-width:36px;object-fit:contain}
+  .brand-wordmark b{font-size:.78rem;letter-spacing:.06em}
+  .brand-wordmark small{font-size:.5rem;letter-spacing:.08em}
+  .menu-toggle{width:44px;height:44px;flex-basis:44px}
+  .navlinks{max-height:65dvh;overscroll-behavior:contain}
+  .hero{padding-top:34px;padding-bottom:30px}
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:20px}
+  .hero h1{font-size:clamp(2.25rem,10vw,3.7rem);line-height:1.04;letter-spacing:-.065em}
+  .hero .lead{font-size:.94rem;line-height:1.7}
+  .hero-art{min-height:0;aspect-ratio:16/10;border-radius:20px}
+  .hero-photo{height:100%;object-fit:cover}
+  .hero-actions{gap:8px}
+  .section{padding-top:42px;padding-bottom:42px}
+  .section h2{font-size:clamp(1.6rem,7vw,2.35rem)}
+  .section-actions{width:100%;flex-wrap:wrap}
+  .focused-route{width:calc(100% - 24px);padding:32px 0 48px}
+  .focused-route-hero h1{font-size:clamp(2.2rem,10vw,3.8rem);line-height:1.03}
+  .focused-route-hero{margin-bottom:22px}
+  .focused-route-actions{gap:8px}
+  .catalogue-tools{grid-template-columns:minmax(0,1fr);gap:8px}
+  .catalogue-tools input,.catalogue-tools select{width:100%;min-width:0}
+  .card-grid,.artist-grid{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  .media-card{padding:13px;border-radius:15px}
+  .media-card .cover,.media-card .artist-cover{max-width:100%}
+  .card-copy{overflow-wrap:anywhere}
+  .hte-spotify-shell iframe{min-width:280px;width:100%}
+  .video-route{width:calc(100% - 24px);min-height:0;padding:32px 0 48px}
+  .video-route h1{font-size:clamp(2.2rem,10vw,3.8rem);line-height:1.03}
+  #public-videos{grid-template-columns:minmax(0,1fr)!important;gap:12px}
+  .video-card{padding:13px;border-radius:15px}
+  .video-embed-shell .video-embed,.video-card .video-embed{min-height:200px}
+  .profile,.track-detail,.video-detail{padding-inline:16px}
+  .profile header,.track-detail header,.video-detail header{height:64px}
+  .profile .hero,.track-detail .hero,.video-detail .hero{grid-template-columns:minmax(0,1fr);gap:18px;padding:30px 0}
+  .profile .hero>img{width:min(220px,68vw);max-width:none}
+  .track-detail .hero>img{width:min(240px,70vw)}
+  .profile .hero h1,.track-detail .hero h1,.video-detail .hero h1{font-size:clamp(2.2rem,10vw,3.6rem)}
+  .profile .track-grid{grid-template-columns:minmax(0,1fr)}
+  .track-detail-player,.track-player{max-width:100%;min-width:0}
+  .video-detail .player-column{min-width:0}
+  .video-detail .video-player{min-height:200px}
+}
+@media(max-width:480px){
+  .brand-wordmark small{font-size:.46rem}
+  .hero-actions .btn,.focused-route-actions .btn{min-height:44px}
+  .media-card{padding:11px}
+  .track-card{padding:12px}
+  .profile header,.track-detail header,.video-detail header{font-size:.72rem}
+  .video-route .video-route-footer .btn{width:100%}
+}
+
+/* Founder Studio: retain the desktop workspace; make the phone layout touch-first. */
+.admin-page{--admin-cyan:#c5a45a;--admin-gold:#c5a45a;--studio-cyan:#c5a45a;--studio-gold:#c5a45a;overflow-x:hidden}
+.admin-page .admin-topbar-inner{width:min(1600px,calc(100% - 28px))}
+.admin-page .admin-brand{min-width:0}
+.admin-page .admin-brand-logo{width:38px;height:38px}
+.admin-page .admin-view{min-width:0;overflow-x:clip}
+.admin-page .admin-table-wrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.admin-page .data-table{min-width:620px}
+.admin-page .admin-form-panel .field input:not([type=checkbox]):not([type=radio]),.admin-page .admin-form-panel .field select,.admin-page .admin-form-panel .field textarea{width:100%;max-width:100%;font-size:16px}
+.admin-page .admin-main .btn,.admin-page .admin-top-actions .btn{touch-action:manipulation}
+@media(max-width:900px){
+  .admin-page .admin-menu-toggle{display:inline-flex}
+  .admin-page .admin-sidebar{position:fixed;inset:0 auto 0 0;z-index:111;width:min(320px,86vw);height:100dvh;min-height:0;max-height:100dvh;overflow-y:auto;transform:translateX(-105%);transition:transform .24s ease;padding:calc(18px + env(safe-area-inset-top)) 15px calc(20px + env(safe-area-inset-bottom));border-right:1px solid rgba(197,164,90,.25);box-shadow:24px 0 70px rgba(0,0,0,.45)}
+  .admin-page.admin-nav-open .admin-sidebar{transform:translateX(0)}
+  .admin-page .admin-nav-backdrop{position:fixed;inset:0;z-index:110;display:block;visibility:hidden;opacity:0;width:100%;height:100%;padding:0;border:0;background:rgba(0,0,0,.68);backdrop-filter:blur(3px);transition:opacity .2s,visibility .2s}
+  .admin-page.admin-nav-open .admin-nav-backdrop{visibility:visible;opacity:1}
+  .admin-page .admin-workspace{display:block;max-width:none}
+  .admin-page .admin-main{padding:20px 16px 34px}
+  .admin-page .admin-main-top{align-items:flex-start}
+  .admin-page .admin-content-grid,.admin-page .hte-marketing-layout{grid-template-columns:minmax(0,1fr)}
+  .admin-page .admin-settings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-page .admin-welcome-banner{min-height:0;padding:22px}
+  .admin-page .admin-banner-art{width:150px;height:130px;flex-basis:150px}
+  .admin-page .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-page .admin-quick-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+  .admin-page .admin-topbar-inner{width:calc(100% - 20px);min-height:62px;gap:8px}
+  .admin-page .admin-brand-logo{width:32px;height:32px}
+  .admin-page .admin-brand{gap:8px;font-size:.72rem;letter-spacing:.06em}
+  .admin-page .admin-brand small{font-size:.48rem;letter-spacing:.08em}
+  .admin-page .admin-top-actions{gap:5px;max-width:58%}
+  .admin-page .admin-top-actions .btn{min-height:44px;padding:7px 8px;font-size:.64rem}
+  .admin-page .admin-main{padding:16px 12px 28px}
+  .admin-page .admin-main-top{display:flex;flex-direction:column;gap:12px}
+  .admin-page .admin-main-top h1{font-size:1.85rem}
+  .admin-page .admin-main-actions{width:100%;justify-content:flex-start;gap:7px}
+  .admin-page .admin-menu-toggle{min-height:44px}
+  .admin-page .admin-welcome-banner{display:flex;flex-direction:column;align-items:flex-start;padding:18px;border-radius:16px}
+  .admin-page .admin-banner-art{display:none}
+  .admin-page .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .admin-page .admin-quick-grid,.admin-page .admin-settings-grid,.admin-page .hte-social-grid,.admin-page .hte-channel-grid{grid-template-columns:minmax(0,1fr)}
+  .admin-page .admin-quick-card{min-height:118px;padding:14px}
+  .admin-page .admin-form-panel,.admin-page .admin-info-card{padding:15px}
+  .admin-page .admin-login-wrap{width:calc(100% - 24px);grid-template-columns:minmax(0,1fr);gap:18px;min-height:0;padding:28px 0}
+  .admin-page .admin-login-visual{min-height:0;overflow:visible}
+  .admin-page .admin-login-orbit{display:none}
+  .admin-page .admin-login-copy h1{font-size:clamp(2rem,10vw,2.8rem)}
+  .admin-page .admin-login-card{padding:18px}
+  .admin-page .admin-main .btn{min-height:44px}
+}
+@media(prefers-reduced-motion:reduce){.hte-startup-screen,.hte-startup-screen *,.admin-page .admin-sidebar,.admin-page .admin-nav-backdrop{transition:none!important;animation:none!important}}
+
+/* Dynamic Founder Studio workspaces and creator tools. */
+.admin-page .admin-sidebar-nav{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.admin-page .admin-nav-item{min-height:44px}
+.admin-page .admin-setting-card,.admin-page .admin-stat-card,.admin-page .admin-quick-card,.admin-page .hte-ai-feature{min-width:0;overflow-wrap:anywhere}
+.admin-page .hte-ai-nav{max-width:100%;overflow-x:auto;white-space:nowrap;scrollbar-width:thin;-webkit-overflow-scrolling:touch}
+.admin-page .hte-ai-script-actions,.admin-page .hte-ai-voice-row,.admin-page .hte-marketing-chips{display:flex;flex-wrap:wrap;gap:8px}
+.admin-page .hte-ai-layout,.admin-page .hte-ai-hero,.admin-page .hte-marketing-hero{min-width:0}
+@media(max-width:900px){
+  .admin-page .hte-ai-layout,.admin-page .hte-ai-hero,.admin-page .hte-marketing-hero,.admin-page .hte-marketing-campaigns{grid-template-columns:minmax(0,1fr)}
+  .admin-page .hte-ai-feature{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){
+  .admin-page .hte-ai-layout,.admin-page .hte-ai-hero,.admin-page .hte-ai-form-panel,.admin-page .hte-ai-guide,.admin-page .hte-marketing-hero,.admin-page .hte-marketing-campaigns{padding:14px}
+  .admin-page .hte-ai-nav{display:flex;gap:8px;padding-bottom:6px}
+  .admin-page .hte-ai-script-actions>*{flex:1 1 130px}
+  .admin-page .hte-ai-voice-row>*{flex:1 1 120px}
+  .admin-page .admin-footer{padding:16px 12px;text-align:center}
+}

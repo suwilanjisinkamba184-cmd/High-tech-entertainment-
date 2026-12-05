@@ -2,50 +2,65 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import rawSeo from '../../data/public-seo.json';
 import { slugify } from '../../lib/slugify';
-type TrackRecord = {id:string;title:string;artist?:string;genre?:string;cover_url?:string;source_url?:string;source_platform?:string;release_id?:string;duration_seconds?:number};
+type TrackRecord = {id:string;artist_id?:string|null;title:string;artist?:string;genre?:string;cover_url?:string;audio_url?:string;source_url?:string;source_platform?:string;release_id?:string;duration_seconds?:number};
 type ArtistRecord = {id:string;name:string;bio?:string;image_url?:string};
 type ReleaseRecord = {id:string;title:string;release_date?:string;cover_url?:string;spotify_url?:string};
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
 const publicSeo=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
-export function getStaticPaths(){
-  const publicSeo=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
-  return (publicSeo.tracks||[]).filter(track=>track?.id&&track?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(track.id))).map(track=>({params:{id:String(track.id),slug:slugify(track.title,'track')},props:{track}}));
-}
+const normalizeName=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const creditedNames=(value:string)=>String(value||'').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing\b)\s*/i).map(normalizeName).filter(Boolean);
+const safeHttps=(value:string|undefined)=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}};
+const spotifyEmbed=(value:string)=>{const raw=String(value||'').trim();const uri=raw.match(/^spotify:(track|album|playlist|artist|show|episode):([A-Za-z0-9]+)$/i);if(uri)return 'https://open.spotify.com/embed/'+uri[1]+'/'+uri[2]+'?theme=0';const safe=safeHttps(raw);if(!safe)return '';try{const url=new URL(safe);if(url.hostname.replace(/^www\./i,'').toLowerCase()!=='open.spotify.com')return '';const parts=url.pathname.split('/').filter(Boolean).filter(part=>!/^intl-[a-z]{2}$/i.test(part));const offset=parts[0]==='embed'?1:0;const type=parts[offset],id=parts[offset+1];return ['track','album','playlist','artist','show','episode'].includes(type)&&/^[A-Za-z0-9]+$/.test(id||'')?'https://open.spotify.com/embed/'+type+'/'+id+'?theme=0':''}catch{return ''}};
+const youtubeEmbed=(value:string)=>{const safe=safeHttps(value);if(!safe)return '';try{const url=new URL(safe),host=url.hostname.replace(/^www\./i,'').toLowerCase(),parts=url.pathname.split('/').filter(Boolean);let id='';if(host==='youtu.be')id=parts[0]||'';else if(['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))id=url.searchParams.get('v')||(['embed','shorts','live'].includes(parts[0])?parts[1]||'':'');return /^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1':''}catch{return ''}};
+export function getStaticPaths(){const data=rawSeo as unknown as {tracks:TrackRecord[]};return (data.tracks||[]).filter(track=>track?.id&&track?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(track.id))).map(track=>({params:{id:String(track.id),slug:slugify(track.title,'track')},props:{track}}))}
 const {track}=Astro.props as {track:TrackRecord};
 const canonical=site+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title,'track')+'/';
-const image=typeof track.cover_url==='string'&&track.cover_url.startsWith('https://')?track.cover_url:site+'images/brand/high-tech-hero.svg';
+const image=safeHttps(track.cover_url)||site+'images/brand/high-tech-hero.svg';
 const description='Listen to '+track.title+(track.artist?' by '+track.artist:'')+' on HTE Universe, the official music catalogue from High-Tech Entertainment.';
-const source=(()=>{try{const value=new URL(String(track.source_url||''));return value.protocol==='https:'&&!value.username&&!value.password?value.href:''}catch{return ''}})();
-const sourcePlatform=String(track.source_platform||'').toLowerCase();
-const sourceLabel=sourcePlatform==='youtube'?'Watch on YouTube':sourcePlatform==='spotify'?'Listen on Spotify':'Open official source';
+const rawSource=String(track.source_url||'');
+const source=safeHttps(rawSource);
+const sourcePlatform=String(track.source_platform||'direct').toLowerCase();
+const spotifySrc=sourcePlatform==='spotify'?spotifyEmbed(rawSource):'';
+const spotifyOpenUrl=source||spotifySrc.replace('/embed/','/');
+const youtubeSrc=sourcePlatform==='youtube'?youtubeEmbed(rawSource):'';
+const audioSrc=safeHttps(track.audio_url)||(['direct','upload'].includes(sourcePlatform)?source:'');
+let audioFile=false;try{audioFile=!!audioSrc&&/\.(mp3|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(new URL(audioSrc).pathname)}catch{}
+const playerKind=spotifySrc?'spotify':youtubeSrc?'youtube':audioFile?'audio':source||audioSrc?'link':'none';
+const playerHeight=spotifySrc.includes('/track/')||spotifySrc.includes('/episode/')?152:352;
 const release=publicSeo.releases.find(item=>String(item.id)===String(track.release_id||''));
-const artist=publicSeo.artists.find(item=>String(item.name||'').trim().toLowerCase()===String(track.artist||'').trim().toLowerCase());
-const artistHref=artist?base+'artists/'+encodeURIComponent(String(artist.id))+'-'+slugify(artist.name,'artist')+'/':'';
+const matchedArtists=publicSeo.artists.filter(item=>String(track.artist_id||'')===String(item.id)||creditedNames(track.artist||'').includes(normalizeName(item.name)));
 const releaseHref=release?base+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title,'release')+'/':'';
 const duration=Number(track.duration_seconds);
 const durationLabel=Number.isFinite(duration)&&duration>0?Math.floor(duration/60)+':'+String(Math.floor(duration%60)).padStart(2,'0'):'';
 const durationIso=Number.isFinite(duration)&&duration>0?'PT'+Math.floor(duration/60)+'M'+Math.floor(duration%60)+'S':undefined;
 const schema={'@context':'https://schema.org','@type':'MusicRecording','name':track.title,'byArtist':track.artist?{'@type':'MusicGroup','name':track.artist}:undefined,'genre':track.genre||undefined,'image':image,'url':canonical,'duration':durationIso,'inAlbum':release?{'@type':'MusicAlbum','name':release.title,'url':releaseHref}:undefined};
-const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+const schemaJson=JSON.stringify(schema).replace(/</g,'\u003c').replace(/>/g,'\u003e').replace(/&/g,'\u0026');
 ---
-<SiteLayout title={track.title+' | HTE Universe Track'} description={description} canonical={canonical} image={image} imageAlt={track.title+' cover artwork'}>
+<SiteLayout title={track.title+' | HTE Universe Track'} description={description} canonical={canonical} image={image} imageAlt={track.title+' cover artwork'} loadFonts={true}>
   <script type="application/ld+json" set:html={schemaJson} />
   <main class="track-detail">
     <header><a href={base}>← HTE Universe</a><a href={base+'music/'}>Full music catalogue</a></header>
     <section class="hero">
       <img src={image} alt={track.title+' cover artwork'} loading="eager" />
-      <div><p class="eyebrow">HTE UNIVERSE · OFFICIAL TRACK</p><h1>{track.title}</h1><p class="artist">{track.artist||'High-Tech Entertainment'}</p>
+      <div class="track-detail-copy"><p class="eyebrow">HTE UNIVERSE · OFFICIAL TRACK</p><h1>{track.title}</h1><p class="artist">{track.artist||'High-Tech Entertainment'}</p>
         <div class="metadata">{track.genre&&<span>{track.genre}</span>}{durationLabel&&<span>{durationLabel}</span>}{release&&<span>{release.release_date||release.title}</span>}</div>
-        {source?<a class="button" href={source} target="_blank" rel="noopener noreferrer">{sourceLabel} ↗</a>:<a class="button" href={base+'music/'}>Explore HTE music ↗</a>}
-        {artistHref&&<p class="related"><a href={artistHref}>View artist profile ↗</a></p>}
+        <div class="track-detail-player">
+          {playerKind==='spotify'&&<><iframe title={'Listen to '+track.title+' on Spotify'} src={spotifySrc} width="100%" height={playerHeight} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe><a href={spotifyOpenUrl} target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a><p>Full-track playback is supplied by Spotify. If your browser only plays a preview, open the track in Spotify.</p></>}
+          {playerKind==='youtube'&&<><iframe class="youtube-track-player" title={'Play '+track.title+' on YouTube'} src={youtubeSrc} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe><a href={source} target="_blank" rel="noopener noreferrer">Open original on YouTube ↗</a></>}
+          {playerKind==='audio'&&<audio controls preload="none" src={audioSrc}>Your browser does not support audio playback.</audio>}
+          {playerKind==='link'&&<a href={source||audioSrc} target="_blank" rel="noopener noreferrer">Open original source ↗</a>}
+          {playerKind==='none'&&<p>Playback link not available yet.</p>}
+        </div>
+        {matchedArtists.length>0&&<p class="related">Artist profiles: {matchedArtists.map((item,index)=><span>{index>0?' · ':''}<a href={base+'artists/'+encodeURIComponent(String(item.id))+'-'+slugify(item.name,'artist')+'/'}>{item.name}</a></span>)}</p>}
         {releaseHref&&<p class="related"><a href={releaseHref}>View full release ↗</a></p>}
       </div>
     </section>
-    <section class="more"><p class="eyebrow">OFFICIAL HTE CATALOGUE</p><h2>Discover more music.</h2><p>This page describes a published track from High-Tech Entertainment. Playback and download availability follow the source platform and the permissions attached to the original recording.</p><a href={base+'music/'}>Browse the music catalogue ↗</a></section>
-    <footer>© {new Date().getFullYear()} High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
+    <section class="more"><p class="eyebrow">OFFICIAL HTE CATALOGUE</p><h2>Discover more music.</h2><p>This page plays the published source provided for this track. Spotify and YouTube control playback availability, while direct audio playback depends on the file and browser format support.</p><a href={base+'music/'}>Browse the music catalogue ↗</a></section>
+    <footer>© {new Date().getFullYear()} HTE Universe · High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>
 </SiteLayout>
 <style>
-.track-detail{min-height:100vh;background:#090909;color:#f8f6ef;padding:0 clamp(20px,7vw,100px);font-family:Inter,system-ui,sans-serif}.track-detail header{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5a45a38;color:#d4b56f;font-size:.8rem}.hero{display:grid;grid-template-columns:minmax(220px,380px) 1fr;gap:clamp(28px,6vw,80px);align-items:center;padding:clamp(48px,8vw,100px) 0}.hero>img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid #c5a45a70;background:#171717}.eyebrow{color:#d4b56f;font-size:.68rem;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(2.8rem,7vw,6rem);letter-spacing:-.06em;margin:16px 0}.artist{font-size:1.2rem;color:#c6c2b8}.metadata{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}.metadata span{padding:7px 11px;border:1px solid #c5a45a40;border-radius:99px;color:#d4b56f;font-size:.75rem}.button{display:inline-flex;align-items:center;min-height:46px;margin-top:10px;padding:13px 20px;background:linear-gradient(110deg,#c5a45a,#cfd0d1);color:#111;font-weight:800;font-size:.78rem}.related a,.more a{color:#d4b56f;font-size:.8rem;font-weight:800}.more{max-width:800px;border-top:1px solid #ffffff1b;padding:35px 0 70px}.more h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:10px 0}.more p:not(.eyebrow){color:#aaa79f;line-height:1.8}footer{border-top:1px solid #ffffff1b;padding:24px 0;color:#888;font-size:.75rem}footer a{color:#d4b56f}@media(max-width:680px){.hero{grid-template-columns:1fr}.hero>img{max-width:300px}}
+.track-detail{min-height:100vh;background:#090909;color:#f8f6ef;padding:0 clamp(18px,6vw,88px);font-family:Inter,system-ui,sans-serif}.track-detail header{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5a45a38;color:#d4b56f;font-size:.8rem}.track-detail a{color:inherit;text-decoration:none}.track-detail a:hover{text-decoration:underline;text-underline-offset:4px}.hero{display:grid;grid-template-columns:minmax(220px,340px) minmax(0,1fr);gap:clamp(26px,5vw,68px);align-items:center;padding:clamp(38px,7vw,86px) 0}.hero>img{width:100%;aspect-ratio:1;object-fit:cover;border:1px solid #c5a45a70;border-radius:16px;background:#171717}.eyebrow{color:#d4b56f;font-size:.68rem;letter-spacing:.18em;font-weight:800}.hero h1{font-size:clamp(2.4rem,6vw,5rem);letter-spacing:-.06em;line-height:1.02;margin:14px 0}.artist{font-size:1.05rem;color:#c6c2b8}.metadata{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.metadata span{padding:7px 11px;border:1px solid #c5a45a40;border-radius:99px;color:#d4b56f;font-size:.75rem}.track-detail-player{display:grid;gap:8px;max-width:640px;margin:20px 0}.track-detail-player iframe{display:block;width:100%;max-width:100%;border:0;border-radius:12px;background:#111}.track-detail-player .youtube-track-player{aspect-ratio:16/9;min-height:200px}.track-detail-player audio{width:100%;min-height:42px}.track-detail-player a,.related a,.more a{color:#d4b56f;font-size:.8rem;font-weight:800}.track-detail-player p{color:#8e8b84;font-size:.7rem;line-height:1.55;margin:0}.more{max-width:800px;border-top:1px solid #ffffff1b;padding:35px 0 70px}.more h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:10px 0}.more p:not(.eyebrow){color:#aaa79f;line-height:1.8}.related{font-size:.8rem;color:#aaa79f}footer{border-top:1px solid #ffffff1b;padding:24px 0;color:#888;font-size:.75rem}footer a{color:#d4b56f}
+@media(max-width:760px){.track-detail{padding-inline:16px}.track-detail header{height:64px}.hero{grid-template-columns:1fr;gap:20px;padding:30px 0}.hero>img{width:min(240px,70vw)}.hero h1{font-size:clamp(2.2rem,10vw,3.6rem)}}
 </style>
