@@ -10,7 +10,7 @@ mkdir -p website/public
 cp high-tech-logo.svg website/public/high-tech-logo.svg
 cp supabase-config.js website/public/supabase-config.js
 
-# Pre-render public artist profiles (including draft profiles) and published releases for search-engine discovery.
+# Pre-render only published artist profiles and published releases for search-engine discovery.
 node scripts/generate-public-seo-data.mjs
 
 npm --prefix website install --no-audit --no-fund
@@ -46,6 +46,7 @@ test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be
 
 cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
+node scripts/validate-public-seo.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
 grep -Fq 'id="hte-catalogue-search"' website/src/pages/index.astro || { echo "Homepage search controls are missing." >&2; exit 1; }
@@ -96,8 +97,8 @@ import xml.etree.ElementTree as ET
 root = Path("dist")
 homepage = (root / "index.html").read_text(encoding="utf-8")
 required_homepage_markers = (
-    "Welcome to",
-    "HTE Universe.",
+    "Music production and artist promotion",
+    "in Zambia.",
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
