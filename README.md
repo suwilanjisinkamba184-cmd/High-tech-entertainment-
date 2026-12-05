@@ -39,3 +39,8 @@ A separate Text-to-Speech request is not required for live Voice Companion conve
 ## Verification
 
 A complete end-to-end test requires a signed-in app session, a valid server-side secret, microphone permission, network access and a real Android SDK conversation. Anonymous smoke tests should be rejected with HTTP 401. A successful source build alone does not prove a live voice session works.
+
+
+## HTE Universe artist catalogue
+
+The published artist and music catalogue is sourced from the existing Supabase project. Official YouTube channel sources are maintained in `config/zambian-youtube.json` and synchronized daily by `.github/workflows/sync-artist-catalogues.yml`. The sync imports eligible public music uploads into artist-linked tracks and video records, preserves the original YouTube URLs, and keeps third-party downloads disabled. Run the workflow manually from GitHub Actions when a new artist channel is added. The website SEO data generator paginates the public catalogue so artist and track pages include the full published catalogue rather than only the first page of records.
