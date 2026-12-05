@@ -19,6 +19,7 @@ import com.hightechentertainment.app.data.SupabaseClientProvider
 import com.hightechentertainment.app.media.HtePlaybackController
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import com.hightechentertainment.app.ui.design.HteTheme
+import androidx.media3.common.util.UnstableApi
 
 private val Obsidian = com.hightechentertainment.app.ui.design.HteColors.Obsidian
 
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun HteUniverseApp() {
     var splashFinished by remember { mutableStateOf(false) }

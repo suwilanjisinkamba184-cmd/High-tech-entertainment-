@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
-import { normalizeTrustedClientIp, verifyDownloadProxySignature } from "../_shared/download-proxy-auth.ts";
+import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -22,6 +22,7 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
 const nowIso = () => new Date().toISOString();
+
 
 function safeFileName(value: string) {
   return value.normalize("NFKD").replace(/[^A-Za-z0-9_-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 70) || "HTE-audio";
@@ -52,10 +53,34 @@ function parseHteAudio(value: string, projectUrl: string) {
     const match = path.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
     if (!match) return null;
     const bucket = decodeURIComponent(match[1]);
-    if (!["hte-audio", "ht storage"].includes(bucket)) return null;
+    if (bucket !== "hte-audio") return null;
     return { bucket, path: match[2] };
   } catch { return null; }
 }
+async function readBoundedBody(req: Request, maxBytes = 16 * 1024): Promise<string> {
+  const reader = req.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new Error("request_body_too_large");
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 async function sha256(value: string) {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
@@ -82,19 +107,33 @@ async function isTrustedCleanupRequest(req: Request) {
 
 async function cleanupExpired(admin: SupabaseClient<any, "public", any>) {
   const cutoff = Date.now() - OBJECT_TTL_MS;
-  const { data: objects, error } = await admin.storage.from(BUCKET).list("requests", {
-    limit: 1000, sortBy: { column: "created_at", order: "asc" },
-  });
-  if (!error && objects?.length) {
-    const stale = objects
+  const stalePaths: string[] = [];
+  let offset = 0;
+  // Finish pagination before deleting. Removing objects between offset pages
+  // would shift later pages and could leave expired objects behind.
+  while (true) {
+    const { data: objects, error } = await admin.storage.from(BUCKET).list("requests", {
+      limit: 1000,
+      offset,
+      sortBy: { column: "created_at", order: "asc" },
+    });
+    if (error) throw error;
+    const page = objects || [];
+    stalePaths.push(...page
       .filter((item: any) => {
         const created = Date.parse(item.created_at || item.updated_at || "");
         return !Number.isFinite(created) || created < cutoff;
       })
-      .map((item: any) => "requests/" + item.name);
-    if (stale.length) await admin.storage.from(BUCKET).remove(stale);
+      .map((item: any) => "requests/" + item.name));
+    if (page.length < 1000) break;
+    offset += page.length;
   }
-  await admin.from("hte_download_jobs").delete().lt("expires_at", nowIso());
+  for (let index = 0; index < stalePaths.length; index += 100) {
+    const { error: removeError } = await admin.storage.from(BUCKET).remove(stalePaths.slice(index, index + 100));
+    if (removeError) throw removeError;
+  }
+  const { error: jobsError } = await admin.from("hte_download_jobs").delete().lt("expires_at", nowIso());
+  if (jobsError) throw jobsError;
 }
 
 Deno.serve(async (req) => {
@@ -106,7 +145,12 @@ Deno.serve(async (req) => {
   if (!projectUrl || !serviceKey) return reply({ error: "Download delivery is not configured." }, 503);
   const admin = createClient(projectUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-  const rawBody = await req.text();
+  let rawBody: string;
+  try {
+    rawBody = await readBoundedBody(req);
+  } catch {
+    return reply({ error: "The request is too large." }, 413);
+  }
   let body: any;
   try { body = JSON.parse(rawBody); } catch { return reply({ error: "Invalid request body." }, 400); }
 
@@ -122,21 +166,13 @@ Deno.serve(async (req) => {
   }
   if (body?.action !== "prepare") return reply({ error: "Unknown download action." }, 400);
 
-  // Prepare requests must be signed by the dedicated Cloudflare Worker. The
-  // function URL is public, so browser-supplied IP headers are never trusted.
-  // The signature binds method, timestamp, one-time nonce, edge-observed IP
-  // and the exact raw request body. Direct calls cannot manufacture this proof.
-  const proxySecret = Deno.env.get("HTE_DOWNLOAD_PROXY_SECRET") || "";
-  if (!proxySecret) return reply({ error: "Secure download delivery is not configured." }, 503);
-  const proxyTimestamp = req.headers.get("x-hte-proxy-timestamp") || "";
-  const proxyNonce = req.headers.get("x-hte-proxy-nonce") || "";
-  const proxySignature = req.headers.get("x-hte-proxy-signature") || "";
-  const rawClientIp = req.headers.get("x-hte-client-ip") || "";
-  const clientIp = normalizeTrustedClientIp(rawClientIp);
-  if (!clientIp || !await verifyDownloadProxySignature(
-    proxySecret, req.method, proxyTimestamp, proxyNonce, clientIp, rawBody, proxySignature
-  )) {
-    return reply({ error: "This download request did not come through the trusted HTE download gateway." }, 401);
+  // Use the Supabase Edge gateway's client-IP metadata for quota accounting.
+  // Do not trust caller-supplied x-forwarded-for or custom IP headers.
+  const clientIp = normalizeTrustedClientIp(req.headers.get("cf-connecting-ip") || "");
+  if (!clientIp) return reply({ error: "Unable to verify this connection. Please retry later." }, 503);
+  const requestNonce = String(body.requestNonce || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestNonce)) {
+    return reply({ error: "A valid unique download request ID is required." }, 400);
   }
 
   const trackId = String(body.trackId || "");
@@ -149,10 +185,10 @@ Deno.serve(async (req) => {
     return reply({ error: "Download is available only for HTE-owned or licensed audio with confirmed permissions." }, 403);
   }
 
-  const branded = track.download_branding_status === "ready" ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl) : null;
-  const original = parseHteAudio(String(track.audio_url || ""), projectUrl);
-  const source = branded || original;
-  if (!source) return reply({ error: "The original audio is not stored in an approved HTE audio bucket." }, 422);
+  const source = track.download_branding_status === "ready"
+    ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl)
+    : null;
+  if (!source) return reply({ error: "The branded download is not ready or is not stored in an approved HTE audio bucket." }, 422);
   const extension = extForPath(source.path);
   if (!extension) return reply({ error: "This audio format is not supported for temporary delivery." }, 415);
 
@@ -164,7 +200,7 @@ Deno.serve(async (req) => {
   const expiresAt = new Date(Date.now() + JOB_TTL_MS).toISOString();
   const { data: jobCreated, error: insertError } = await admin.rpc("hte_create_download_job", {
     p_id: id,
-    p_request_nonce: proxyNonce,
+    p_request_nonce: requestNonce,
     p_track_id: track.id,
     p_object_path: objectPath,
     p_file_name: fileName,
@@ -199,10 +235,10 @@ Deno.serve(async (req) => {
   const file = (files || []).find((item: any) => item.name === id + "." + extension);
   const fileSize = Number(file?.metadata?.size || 0);
   const fileType = String(file?.metadata?.mimetype || "").toLowerCase().split(";")[0];
-  if (listError || !file || !fileSize || fileSize > MAX_BYTES || (fileType && !extForMime(fileType))) {
+  if (listError || !file || !fileSize || fileSize > MAX_BYTES || !fileType || extForMime(fileType) !== extension) {
     await admin.storage.from(BUCKET).remove([objectPath]);
     await admin.from("hte_download_jobs").update({ status: "failed" }).eq("id", id).eq("status", "created");
-    return reply({ error: "The copied audio did not pass file validation or exceeds the 100 MB limit." }, 422);
+    return reply({ error: "The copied audio did not pass file validation or exceeds the 100 MiB limit or has an unsupported MIME type." }, 422);
   }
 
   const { error: updateError } = await admin.from("hte_download_jobs")

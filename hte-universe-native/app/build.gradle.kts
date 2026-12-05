@@ -34,10 +34,13 @@ extensions.configure<ApplicationExtension>("android") {
     defaultConfig {
         applicationId = "com.hightechentertainment.app"
         minSdk = 26
-        targetSdk = 37
+        targetSdk = 36
         versionCode = 55
         versionName = "4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk {
+            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
+        }
         buildConfigField("String", "SUPABASE_URL", "\"" + supabaseUrl.get() + "\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"" + supabasePublishableKey.get() + "\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"" + googleWebClientId.get() + "\"")
@@ -64,6 +67,8 @@ kotlin {
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    debugImplementation("com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0")
+    releaseImplementation("com.hightechentertainment.hte_universe_flutter:flutter_release:1.0")
     implementation("io.elevenlabs:elevenlabs-android:0.13.1")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
@@ -104,3 +109,4 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
+
