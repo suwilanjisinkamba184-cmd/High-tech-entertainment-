@@ -8,6 +8,7 @@ cd "$ROOT"
 # Founder Studio, and legacy Supabase modules are copied alongside it.
 mkdir -p website/public
 cp high-tech-logo.svg website/public/high-tech-logo.svg
+cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
 
 # Pre-render public artist profiles (including draft profiles) and published releases for search-engine discovery.
