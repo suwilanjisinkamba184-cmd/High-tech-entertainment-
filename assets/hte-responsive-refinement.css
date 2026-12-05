@@ -40,7 +40,7 @@ img,video,iframe{max-width:100%}
   .brand-logo{width:36px;height:36px;max-width:36px;object-fit:contain}
   .brand-wordmark b{font-size:.78rem;letter-spacing:.06em}
   .brand-wordmark small{font-size:.5rem;letter-spacing:.08em}
-  .menu-toggle{width:42px;height:42px;flex-basis:42px}
+  .menu-toggle{width:44px;height:44px;flex-basis:44px}
   .navlinks{max-height:65dvh;overscroll-behavior:contain}
   .hero{padding-top:34px;padding-bottom:30px}
   .hero-grid{grid-template-columns:minmax(0,1fr);gap:20px}
@@ -120,12 +120,12 @@ img,video,iframe{max-width:100%}
   .admin-page .admin-brand{gap:8px;font-size:.72rem;letter-spacing:.06em}
   .admin-page .admin-brand small{font-size:.48rem;letter-spacing:.08em}
   .admin-page .admin-top-actions{gap:5px;max-width:58%}
-  .admin-page .admin-top-actions .btn{min-height:36px;padding:7px 8px;font-size:.64rem}
+  .admin-page .admin-top-actions .btn{min-height:44px;padding:7px 8px;font-size:.64rem}
   .admin-page .admin-main{padding:16px 12px 28px}
   .admin-page .admin-main-top{display:flex;flex-direction:column;gap:12px}
   .admin-page .admin-main-top h1{font-size:1.85rem}
   .admin-page .admin-main-actions{width:100%;justify-content:flex-start;gap:7px}
-  .admin-page .admin-menu-toggle{min-height:42px}
+  .admin-page .admin-menu-toggle{min-height:44px}
   .admin-page .admin-welcome-banner{display:flex;flex-direction:column;align-items:flex-start;padding:18px;border-radius:16px}
   .admin-page .admin-banner-art{display:none}
   .admin-page .admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
