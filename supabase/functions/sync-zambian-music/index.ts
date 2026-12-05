@@ -72,7 +72,9 @@ Deno.serve(async (req) => {
   try {
     const channelResults = await Promise.all(channels.map(async (handle: string) => {
       try {
-        const resolved = await youtube(youtubeKey, "channels", { part: "snippet,contentDetails", forHandle: handle.replace(/^@/, "") });
+        const channelIdentifier = handle.replace(/^@/, "");
+        const channelQuery = /^UC[A-Za-z0-9_-]{20,}$/.test(channelIdentifier) ? { id: channelIdentifier } : { forHandle: channelIdentifier };
+        const resolved = await youtube(youtubeKey, "channels", { part: "snippet,contentDetails", ...channelQuery });
         const channel = resolved.items?.[0];
         if (!channel?.id || !channel.contentDetails?.relatedPlaylists?.uploads) return null;
         return { id: channel.id, name: channel.snippet?.title || handle, uploads: channel.contentDetails.relatedPlaylists.uploads };
