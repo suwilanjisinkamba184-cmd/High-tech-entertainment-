@@ -239,7 +239,7 @@ function readSavedIds(key = GUEST_SAVED_KEY) {
   } catch { return []; }
 }
 
-export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg'}:{logoSrc?:string}) {
+export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base='/'}:{logoSrc?:string;base?:string}) {
   const [data,setData] = useState<Data>(empty);
   const [loading,setLoading] = useState(true);
   const [errors,setErrors] = useState<string[]>([]);
@@ -458,7 +458,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg'}:{lo
         return <article className="media-card" key={track.id}>
           <Cover src={track.cover_url} alt={track.title + ' artwork'} />
           <div className="card-copy">
-            <span className="tag">{track.genre || 'Music'}</span>{!placeholderTitle && <h3>{track.title}</h3>}{!placeholderArtist && <p className="muted">{track.artist || 'High-Tech Entertainment'}</p>}
+            <span className="tag">{track.genre || 'Music'}</span>{!placeholderTitle && <h3><a className="catalogue-item-detail" href={base + 'tracks/' + encodeURIComponent(track.id) + '-' + slugify(track.title,'track') + '/'}>{track.title}</a></h3>}{!placeholderArtist && <p className="muted">{track.artist || 'High-Tech Entertainment'}</p>}
             {spotify && (placeholderTitle || placeholderArtist) && <p className="muted small">Track details are shown in the Spotify player.</p>}
             {spotify ? <Spotify url={safeHttps(spotifyUrl) || ''} title={placeholderTitle ? 'this track' : track.title} /> : isYoutube ? <VideoPlayer url={externalSource} title={track.title} logoSrc={logoSrc} /> : isAudioFile ? <AudioPlayer src={source} title={track.title} downloadUrl={downloadUrl} downloadDisabled={isStorageAudio && !canDownload} onPlay={()=>void recordPlay(track.id)} onEnded={()=>void markCompleted(track.id)} /> : platform !== 'direct' && externalSource ? <a className="text-link" href={externalSource} target="_blank" rel="noopener noreferrer">Open original platform ↗</a> : source ? <a className="text-link" href={source} target="_blank" rel="noopener noreferrer">Open audio ↗</a> : <p className="muted small">Audio coming soon.</p>}
             <button type="button" className="catalogue-save-button" aria-pressed={saved} onClick={()=>toggleSaved(track.id)}>{saved ? '♥ Saved' : '♡ Save track'}</button>
@@ -475,7 +475,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg'}:{lo
     <section className="catalogue-section" id="videos"><div className="section-heading"><div><span className="eyebrow">WATCH & EXPERIENCE</span><h2>Visual releases.</h2></div><span className="section-count">{data.videos.length} videos</span></div>
       {data.videos.length ? <div className="card-grid video-grid">{data.videos.map(video=>{
         const downloadableVideo = safeStorageDownload(video.download_url || video.video_url,['hte-video','hte-videos']);
-        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'}>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}>{video.title}</h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
+        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'}>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}><a className="catalogue-item-detail" href={base + 'videos/' + encodeURIComponent(video.id) + '-' + slugify(video.title,'video') + '/'}>{video.title}</a></h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
       })}</div>:!loading && <p className="empty">{errors.includes('videos') ? 'Official videos could not be loaded. Retry above.' : 'Official videos will appear here soon.'}</p>}
     </section>
   </div>;
