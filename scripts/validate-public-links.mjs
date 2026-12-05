@@ -60,7 +60,7 @@ for (const file of pages) {
     if (tag === 'img' && !/\balt\s*=/i.test(markup)) {
       throw new Error('Image is missing an alt attribute in ' + relative(dist, file));
     }
-    if (!value || /^(?:#|mailto:|tel:|javascript:|data:|blob:)/i.test(value)) continue;
+    if (!value || /^(?:mailto:|tel:|javascript:|data:|blob:)/i.test(value)) continue;
     const target = new URL(value, pageUrl);
     if (target.origin !== base.origin) continue;
     const targetFile = await resolvePublishedFile(target);
