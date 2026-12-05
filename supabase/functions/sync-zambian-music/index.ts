@@ -18,7 +18,7 @@ const knownNames: Record<string,string> = { "ucdowhu7jcnzec5mpd-bi08g": "Macky 2
   "ucy1enimykyqfsyvuv0brmww": "Vinchenzo M'bale", "ucv3n9i7pvi33s8a1adbyljg": "Dope Boys Zambia",
   "uc4ynjqxekk98ip5rmeq9agg": "Will Scott ZM", "uc3ngm_xhnqzjtpfkmxme95a": "Chile One Mr Zambia",
   "uclskiqnjeketzqrxtmz9iaa": "Lightening R V Lighters International.", "ucb9qmgolojzy0snohiqbola": "Chef 187",
-  "uc2rlbtemf88vnsheyadwduw": "Ace Trap" };
+  "uc2rlbtemf88vnsheyadwduw": "Ace Trap", "ucp6myu7k7ypexhcgkldaela": "Riskey Chimo" };
 
 function cleanTrackTitle(value: string) {
   const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
