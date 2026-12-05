@@ -1,4 +1,4 @@
-import { access, readdir, readFile } from 'node:fs/promises';
+import { access, readdir, readFile, stat } from 'node:fs/promises';
 import { extname, relative, resolve, sep } from 'node:path';
 
 const root = resolve(process.cwd());
@@ -38,7 +38,7 @@ async function resolvePublishedFile(url) {
     : [resolve(dist, route), resolve(dist, route, 'index.html'), resolve(dist, route + '.html')];
   for (const candidate of candidates) {
     if (candidate !== dist && !candidate.startsWith(dist + sep)) continue;
-    try { await access(candidate); return candidate; } catch { /* try the next static route shape */ }
+    try { await access(candidate); if ((await stat(candidate)).isFile()) return candidate; } catch { /* try the next static route shape */ }
   }
   throw new Error('Broken internal website link or asset: ' + url.href);
 }
@@ -65,7 +65,7 @@ for (const file of pages) {
     if (target.origin !== base.origin) continue;
     const targetFile = await resolvePublishedFile(target);
     checkedLinks++;
-    if (target.hash && target.pathname === pageUrl.pathname) {
+    if (target.hash) {
       let htmlForTarget = pageCache.get(targetFile);
       if (!htmlForTarget) { htmlForTarget = await readFile(targetFile, 'utf8'); pageCache.set(targetFile, htmlForTarget); }
       const id = decodeURIComponent(target.hash.slice(1));
