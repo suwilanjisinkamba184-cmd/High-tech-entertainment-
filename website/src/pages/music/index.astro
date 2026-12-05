@@ -1,16 +1,18 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PublicCatalogue from '../../components/PublicCatalogue';
+import PublicPageNav from '../../components/PublicPageNav.astro';
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/music/';
 ---
-<SiteLayout title="Discover Music & Artists | HTE Universe" description="Explore official HTE tracks, artists, releases and videos. Search music, filter by genre and save your favourite tracks." canonical={canonical} needsSupabase={true} loadFonts={true}>
+<SiteLayout title="Discover Music & Artists | HTE Universe" description="Discover the HTE Universe music catalogue: official tracks, artist profiles, releases and full-track playback options from High-Tech Entertainment." canonical={canonical} needsSupabase={true} loadFonts={true}>
+  <PublicPageNav base={base} active="music" />
   <main class="focused-route music-route">
     <header class="focused-route-hero">
       <p class="eyebrow">HTE UNIVERSE · LISTEN & DISCOVER</p>
       <h1>Find your next <span>sound.</span></h1>
-      <p>Explore music, artists, official releases and visual drops from High-Tech Entertainment.</p>
-      <div class="focused-route-actions"><a class="btn ghost" href={base}>← Home</a><a class="btn gold" href={base + 'videos/'}>Browse videos ↗</a></div>
+      <p>Browse official tracks, artist profiles and releases in one dedicated listening space. Search by title or artist, filter by genre, save favourites and open full artist profiles.</p>
+      <div class="focused-route-actions"><a class="btn ghost" href={base}>← Home</a><a class="btn gold" href={base + 'videos/'}>Explore videos ↗</a></div>
     </header>
     <PublicCatalogue client:load base={base} logoSrc={base + "hte-universe-logo.jpg"} />
   </main>
