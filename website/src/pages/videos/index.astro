@@ -1,20 +1,22 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
+import PublicPageNav from '../../components/PublicPageNav.astro';
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/videos/';
 ---
 <SiteLayout
   title="Videos | HTE Universe"
-  description="Browse and watch official music videos and visual releases from High-Tech Entertainment."
+  description="Watch official music videos, artist visuals and HTE releases in a dedicated searchable video library from High-Tech Entertainment."
   canonical={canonical}
   needsSupabase={true}
   loadFonts={true}
 >
+  <PublicPageNav base={base} active="videos" />
   <main class="video-route" id="video-library">
     <div class="video-route-hero">
       <p class="eyebrow">HTE UNIVERSE · OFFICIAL VISUALS</p>
       <h1 id="video-page-title">The visual <span class="video-gold">universe.</span></h1>
-      <p class="video-route-lead">Music videos, artist visuals and official HTE releases—collected in one place.</p>
+      <p class="video-route-lead">Explore official music videos, artist visuals and HTE releases. Search by title or artist and filter the library by original source.</p>
       <form id="video-search-form" class="video-search" role="search">
         <label for="video-search-input">Search videos</label>
         <div class="video-search-controls">
@@ -35,7 +37,7 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       </div>
       <div id="video-no-results" class="empty video-no-results" role="status" hidden>No videos match this search. Clear the search or choose another filter.</div>
     </section>
-    <div class="video-route-footer"><a class="btn ghost" href={base}>← Back to HTE Universe</a><a class="btn gold" href={base + 'account/'}>My Account ↗</a></div>
+    <div class="video-route-footer"><a class="btn ghost" href={base + 'music/'}>← Explore music</a><a class="btn gold" href={base + 'bookings/'}>Book with HTE ↗</a></div>
   </main>
   <script is:inline defer src={base + 'assets/videos.js?v=14'}></script>
   <script is:inline>
