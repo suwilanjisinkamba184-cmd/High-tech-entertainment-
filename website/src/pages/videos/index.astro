@@ -56,9 +56,9 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
   </script>
 </SiteLayout>
 <style>
-  .video-route{width:min(1180px,calc(100% - 36px));min-height:72vh;margin:0 auto;padding:clamp(44px,8vw,104px) 0 calc(54px + env(safe-area-inset-bottom,0px));}
+  .video-route{width:min(1180px,calc(100% - 36px));min-height:0;margin:0 auto;padding:clamp(32px,5vw,68px) 0 calc(42px + env(safe-area-inset-bottom,0px));}
   .video-route-hero{max-width:850px;margin:0 auto 34px;}
-  .video-route h1{font-size:clamp(2.8rem,8vw,6.2rem);letter-spacing:-.07em;line-height:.98;}
+  .video-route h1{font-size:clamp(2.5rem,6vw,5rem);letter-spacing:-.07em;line-height:1;}
   .video-gold{background:linear-gradient(120deg,#f0d99e,#bfc3c7);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .video-route-lead{max-width:58ch;color:#a6a6a6;font-size:1.08rem;margin:18px 0 30px;}
   .video-search{display:grid;gap:8px;margin:0 0 16px;}
@@ -78,7 +78,7 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
   .video-preview{display:block;position:relative;width:100%;padding:0;border:0;border-radius:12px;overflow:hidden;background:#07090d;aspect-ratio:16/9;cursor:pointer;}
   .video-preview img{display:block;width:100%;height:100%;object-fit:cover;}
   .video-preview-play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:rgba(214,180,106,.95);color:#111;font-size:1.35rem;padding-left:4px;box-shadow:0 6px 24px #0008;}
-  .video-embed,.video-card video{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px;background:#05070a;}
+  .video-embed,.video-card video{display:block;width:100%;height:auto;min-height:0;aspect-ratio:16/9;border:0;border-radius:12px;background:#05070a;object-fit:contain;}
   .video-card h3{margin:14px 0 5px;font:700 1.05rem/1.25 Montserrat,system-ui,sans-serif;}
   .video-card p{margin:0 0 12px;color:#a6a6a6;font-size:.88rem;}
   .video-card-kicker{display:block;margin:0 0 10px;color:#d6b46a;font-size:.68rem;font-weight:800;letter-spacing:.13em;text-transform:uppercase;}

@@ -82,6 +82,14 @@ function Cover({src,alt}:{src?:string|null;alt:string}) {
   </div>;
 }
 
+function videoMimeType(value:string) {
+  try {
+    const extension = new URL(value).pathname.split('.').pop()?.toLowerCase() || '';
+    const types:Record<string,string> = { mp4:'video/mp4', m4v:'video/mp4', webm:'video/webm', mov:'video/quicktime' };
+    return types[extension] || '';
+  } catch { return ''; }
+}
+
 function formatMediaTime(seconds:number) {
   if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
   const mins = Math.floor(seconds / 60);
@@ -129,7 +137,7 @@ function AudioPlayer({src,title,downloadUrl,downloadDisabled=false,onPlay,onEnde
       </div>
       <span className="hte-player-time" aria-live="polite">{failed ? "Unavailable" : duration > 0 ? formatMediaTime(current) + " / " + formatMediaTime(duration) : metadataLoaded ? "Duration unavailable" : "Tap play to load duration"}</span>
     </div>
-    {failed && <div className="hte-player-error" role="alert"><p>This audio could not be loaded. Check your connection and try again.</p><button type="button" className="video-retry-button" onClick={()=>void retryPlayback()}>Retry audio ↻</button></div>}
+    {failed && <div className="hte-player-error" role="alert"><p>This audio could not be loaded. Check your connection and try again.</p><div className="video-error-actions"><button type="button" className="video-retry-button" onClick={()=>void retryPlayback()}>Retry audio ↻</button><a className="text-link" href={src} target="_blank" rel="noopener noreferrer">Open audio file ↗</a></div></div>}
     {downloadUrl ? <a className="hte-player-download" href={downloadUrl}>Download audio <span aria-hidden="true">↓</span></a> : downloadDisabled ? <button type="button" className="hte-player-download" disabled>Download unavailable — rights review</button> : null}
   </div>;
 }
@@ -182,7 +190,7 @@ function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?
   const toggleMute = () => { const video=videoRef.current; if(!video)return; video.muted=!video.muted; setMuted(video.muted); };
   const fullscreen = () => { const video=videoRef.current; if(video?.requestFullscreen) void video.requestFullscreen(); };
 
-  if (embed) return <div className="video-player-shell video-embed-shell"><div className="hte-video-brand-row"><img src={logoSrc} alt="HTE Universe"/><span>HTE Universe</span></div><iframe className="video-embed" title={'Watch ' + title} src={embed} loading="lazy" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /><a className="text-link" href={safe || url} target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>;
+  if (embed) return <div className="video-player-shell video-embed-shell"><div className="hte-video-brand-row"><img src={logoSrc} alt="HTE Universe"/><span>HTE Universe</span></div><iframe className="video-embed" title={'Watch ' + title} src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /><a className="text-link" href={safe || url} target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>;
   if (direct && safe) return <div className="video-player-shell"><div className="hte-video-brand-row"><img src={logoSrc} alt="HTE Universe"/><span>HTE Universe</span></div>
     {failed ? <div className="video-load-error" role="alert">{safePoster && <img className="video-fallback-poster" src={safePoster} alt={title + ' video preview'} loading="lazy" decoding="async" />}<p>{failureReason || "This video could not be played in the embedded player."}</p><div className="video-error-actions"><button type="button" className="video-retry-button" onClick={()=>{setFailed(false);setFailureReason('');setMetadataLoaded(false);setDuration(0);setAttempt(value=>value+1)}}>Retry video ↻</button><a className="text-link" href={safe} target="_blank" rel="noopener noreferrer">Open video directly ↗</a></div></div> : <>
       <video key={attempt} ref={videoRef} className="video-direct" preload="none" playsInline poster={safePoster || undefined}
@@ -191,9 +199,9 @@ function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?
         onTimeUpdate={event=>setCurrent(event.currentTarget.currentTime)}
         onPlay={()=>{setPlaying(true);setFailed(false);setFailureReason('');}} onPause={()=>setPlaying(false)}
         onEnded={()=>{setPlaying(false);setCurrent(0);}}
-        onError={event=>{const code=event.currentTarget.error?.code;setPlaying(false);if(code===1){setFailed(false);setMetadataLoaded(false);setDuration(0);return;}setFailureReason(code===4?'This browser cannot decode this MP4. Try Chrome or open the original video.':code===2?'The video stream could not be loaded. Check your connection and retry.':'The video could not be decoded by this browser.');setFailed(true);}}
+        onError={event=>{const code=event.currentTarget.error?.code;setPlaying(false);if(code===1){setFailed(false);setMetadataLoaded(false);setDuration(0);return;}setFailureReason(code===4?'This browser cannot decode this video format. Try Chrome or open the original video.':code===2?'The video stream could not be loaded. Check your connection and retry.':'The video could not be decoded by this browser.');setFailed(true);}}
         onCanPlay={()=>{setFailed(false);setFailureReason('');setMetadataLoaded(true);}}>
-        <source src={safe} type="video/mp4" />
+        <source src={safe} type={videoMimeType(safe) || undefined} />
       </video>
       <div className="hte-video-controls">
         <button type="button" className="hte-player-play" onClick={()=>void togglePlayback()} aria-label={playing ? "Pause " + title : "Play " + title}>{playing ? "Ⅱ" : "▶"}</button>
@@ -204,6 +212,7 @@ function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?
         <button type="button" className="hte-player-utility" onClick={toggleMute} aria-label={muted ? "Unmute video" : "Mute video"}>{muted ? "Unmute" : "Mute"}</button>
         <button type="button" className="hte-player-utility" onClick={fullscreen} aria-label="Enter fullscreen">Full screen</button>
       </div>
+      <a className="text-link" href={safe} target="_blank" rel="noopener noreferrer">Open original video ↗</a>
     </>}
   </div>;
   return safe ? <a className="text-link" href={safe} target="_blank" rel="noopener noreferrer">Watch video ↗</a> : <div className="video-load-error"><p>Video link unavailable.</p></div>;
