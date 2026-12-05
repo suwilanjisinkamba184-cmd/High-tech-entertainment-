@@ -49,3 +49,21 @@
 /* Accessible grouping for the campaign channel selector. */
 .admin-page .hte-channel-fieldset{border:0;min-width:0;margin:0;padding:0}
 .admin-page .hte-channel-fieldset legend{margin:0 0 10px;color:#cbd2da;font-size:.82rem;font-weight:700}
+
+
+/* UX audit fix: make inline Founder Studio navigation SVGs visible on dark surfaces. */
+.admin-page{--studio-silver:#c4c8ce}
+.admin-page .admin-nav-icon{color:var(--studio-silver,#c4c8ce);flex:0 0 25px}
+.admin-page .admin-nav-icon svg{display:block;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.admin-page .admin-nav-icon svg *{vector-effect:non-scaling-stroke}
+.admin-page .admin-nav-item{min-height:48px}
+.admin-page .admin-nav-item:focus-visible{outline:3px solid var(--studio-gold-soft);outline-offset:2px}
+.admin-page .admin-main .btn,.admin-page .admin-top-actions .btn{min-height:44px}
+@media(max-width:900px){.admin-page .admin-nav-icon{flex-basis:23px}.admin-page .admin-nav-icon svg{width:18px;height:18px}}
+
+
+/* Keep Founder Studio aligned with the HTE Universe gold-and-silver identity. */
+.admin-page{--studio-silver:#bfc3c7;--studio-cyan:var(--studio-silver)}
+.admin-page .admin-nav-item.active{background:linear-gradient(100deg,rgba(217,185,110,.17),rgba(191,195,199,.055))}
+.admin-page .admin-welcome-banner{background:radial-gradient(ellipse at 78% 35%,rgba(217,185,110,.17),transparent 36%),radial-gradient(ellipse at 10% 100%,rgba(191,195,199,.075),transparent 38%),linear-gradient(120deg,#171e27,#0b1017)}
+.admin-page .admin-login-wrap{background:radial-gradient(ellipse at 25% 30%,rgba(191,195,199,.075),transparent 40%),radial-gradient(ellipse at 85% 10%,rgba(217,185,110,.13),transparent 40%)}
