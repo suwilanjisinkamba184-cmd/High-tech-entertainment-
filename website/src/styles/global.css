@@ -376,3 +376,6 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
 .track-detail-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--gold2);font-size:.76rem;font-weight:800;text-underline-offset:4px}
 .track-detail-link:hover{text-decoration:underline;color:var(--gold)}
 .track-detail-link:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
+.catalogue-detail-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--gold2);font-size:.76rem;font-weight:800;text-underline-offset:4px}
+.catalogue-detail-link:hover{text-decoration:underline;color:var(--gold)}
+.catalogue-detail-link:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
