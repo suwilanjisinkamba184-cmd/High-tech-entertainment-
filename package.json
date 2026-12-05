@@ -6,8 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test cloudflare/workers/hte-download-gateway/src/index.test.js",
-    "test:download-gateway": "node --test cloudflare/workers/hte-download-gateway/src/index.test.js"
+    "test": "node --test supabase/functions/_shared/trusted-client-ip.test.mjs",
+    "test:download-delivery": "node --test supabase/functions/_shared/trusted-client-ip.test.mjs"
   },
   "engines": {
     "node": ">=18"
