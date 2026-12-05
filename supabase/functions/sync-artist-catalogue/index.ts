@@ -9,7 +9,7 @@ const cors = {
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin|shorts compilation)\b/i;
+const blocked = /\b(live stream|live performance|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin|shorts compilation)\b/i;
 const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "artist";
 const durationSeconds = (value: string) => {
   const m = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
