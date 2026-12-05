@@ -45,7 +45,7 @@ fi
 rm -f dist/assets/booking-confirmation.aac
 test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be published" >&2; exit 1; }
 
-cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg music-spotlight.html dist/
+cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg hte-universe-logo.jpg music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
