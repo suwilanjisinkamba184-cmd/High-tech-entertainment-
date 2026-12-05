@@ -80,9 +80,12 @@ jobs:
           grep -q 'assets/founder-media-preview.js' admin/index.html
           grep -q 'aria-label="Search and filter music"' website/src/components/PublicCatalogue.tsx
           test -s website/src/pages/videos/index.astro
+          test -s website/src/pages/videos/'[id]-[slug].astro'
+          grep -q "videos: await fetchPublic('videos'" scripts/generate-public-seo-data.mjs
+          grep -q 'data.videos' scripts/generate-public-sitemap.mjs
           grep -q 'id="video-search-input"' website/src/pages/videos/index.astro
           grep -q 'data-video-source-filter="hte"' website/src/pages/videos/index.astro
-          grep -q 'assets/videos.js?v=12' website/src/pages/videos/index.astro
+          grep -Eq 'assets/videos.js\\?v=[0-9]+' website/src/pages/videos/index.astro
           grep -q 'video-card-title' assets/videos.js
           grep -q 'line-clamp:2' assets/zambian-music.css
           grep -q 'video-card h3.video-card-title' website/src/styles/global.css
