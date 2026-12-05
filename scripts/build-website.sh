@@ -46,7 +46,6 @@ test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be
 
 cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
-node scripts/validate-public-seo.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
 grep -Fq 'id="hte-catalogue-search"' website/src/pages/index.astro || { echo "Homepage search controls are missing." >&2; exit 1; }
@@ -66,6 +65,8 @@ for file in terms-of-service.html; do
   fi
   install -D -m 0644 "$file" "dist/$file"
 done
+
+node scripts/validate-public-seo.mjs
 
 for file in google31fdb4754075f7bd.html googled2aa97c2eb951371.html; do
   if [ -s "$file" ]; then cp "$file" dist/; fi
