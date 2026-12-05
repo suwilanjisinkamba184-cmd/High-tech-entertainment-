@@ -49,10 +49,17 @@ Deno.serve(async (req) => {
   if (!raw) return reply({ error: "Provide a YouTube channel URL, @handle, or UC channel ID." }, 400);
   const urlChannel = raw.match(/youtube\.com\/channel\/(UC[A-Za-z0-9_-]{22})/i);
   const urlHandle = raw.match(/youtube\.com\/@([^/?#]+)/i);
+  const videoLink = raw.match(/(?:youtube\.com\/watch\?[^#]*v=|youtu\.be\/)([A-Za-z0-9_-]{11})/i);
   const value = urlChannel?.[1] || urlHandle?.[1] || raw;
-  const channelParam = /^UC[A-Za-z0-9_-]{20,}$/.test(value) ? { id: value } : { forHandle: value.replace(/^@/, "") };
   const admin = createClient(projectUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   try {
+    let videoOwnerChannelId = "";
+    if (videoLink) {
+      const videoMeta = await youtube(apiKey, "videos", { part: "snippet", id: videoLink[1] });
+      videoOwnerChannelId = String(videoMeta.items?.[0]?.snippet?.channelId || "");
+      if (!videoOwnerChannelId) return reply({ error: "Could not resolve the channel that uploaded this video link." }, 404);
+    }
+    const channelParam = videoOwnerChannelId ? { id: videoOwnerChannelId } : (/^UC[A-Za-z0-9_-]{20,}$/.test(value) ? { id: value } : { forHandle: value.replace(/^@/, "") });
     const resolved = await youtube(apiKey, "channels", { part: "snippet,contentDetails", ...channelParam });
     const channel = resolved.items?.[0];
     if (!channel?.id || !channel.contentDetails?.relatedPlaylists?.uploads) return reply({ error: "Channel not found or uploads playlist unavailable.", channel: raw }, 404);
@@ -65,6 +72,7 @@ Deno.serve(async (req) => {
       "vinchenzombale": "Vinchenzo M'bale", "dopeboyszambia7995": "Dope Boys Zambia",
       "willscottzm412": "Will Scott ZM",
       "ucn-rwhwmjlawkl5xu9nbjsg": "Yo Maps",
+      "uc2agaiyrrh0_ozzcduyt0hg": "Shenky",
       "ucdowhu7jcnzec5mpd-bi08g": "Macky 2",
       "ucnm97p9hpabhc5zzne0yqfg": "Slapdee",
       "ucf3bbgozstbdhmgapnpn12w": "Roberto",
