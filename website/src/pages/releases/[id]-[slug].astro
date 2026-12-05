@@ -20,9 +20,10 @@ const image=typeof release.cover_url==='string'&&release.cover_url.startsWith('h
 const description='Discover '+release.title+' on HTE Universe, the official music platform of High-Tech Entertainment.';
 const spotify=typeof release.spotify_url==='string'&&/^https:\/\/open\.spotify\.com\/(album|track|playlist)\/[A-Za-z0-9]+/.test(release.spotify_url)?release.spotify_url:'';
 const schema={'@context':'https://schema.org','@type':'MusicAlbum','name':release.title,'image':image,'datePublished':release.release_date||undefined,'url':canonical,'track':tracks.map(track=>({'@type':'MusicRecording','name':track.title,'byArtist':track.artist?{'@type':'MusicGroup','name':track.artist}:undefined}))};
+const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 ---
 <SiteLayout title={release.title+' | HTE Universe Release'} description={description} canonical={canonical} image={image} imageAlt={release.title + " cover artwork"}>
-  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <script type="application/ld+json" set:html={schemaJson} />
   <main class="release">
     <header><a href={base}>← HTE Universe</a><a href={base+'#releases'}>All releases</a></header>
     <section class="hero"><img src={image} alt={release.title+' cover artwork'} loading="eager" /><div><p class="eyebrow">OFFICIAL HTE RELEASE</p><h1>{release.title}</h1><p>{release.release_date?'Release date: '+release.release_date:'Official release from High-Tech Entertainment.'}</p>{spotify?<a class="button" href={spotify} target="_blank" rel="noopener noreferrer">Listen on Spotify ↗</a>:<a class="button" href={base+'#music'}>Explore music catalogue ↗</a>}</div></section>
