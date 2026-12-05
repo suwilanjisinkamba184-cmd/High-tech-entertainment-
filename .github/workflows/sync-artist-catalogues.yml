@@ -45,11 +45,16 @@ jobs:
           print(json.dumps({"channel":os.environ["CHANNEL"],"page_token":os.environ.get("PAGE_TOKEN","")}))
           PY
               )
-              response=$(curl --fail-with-body --silent --show-error "$SUPABASE_URL/functions/v1/sync-artist-catalogue" \
+              response=$(curl --silent --show-error "$SUPABASE_URL/functions/v1/sync-artist-catalogue" \
                 -H "Content-Type: application/json" \
                 -H "x-supabase-access-token: $SUPABASE_ACCESS_TOKEN" \
                 -d "$payload")
               echo "$response"
+              success=$(printf '%s' "$response" | python -c 'import json,sys; print(str(json.load(sys.stdin).get("success",False)).lower())')
+              if [ "$success" != "true" ]; then
+                echo "Skipping unresolved or unavailable channel: $channel"
+                break
+              fi
               page_token=$(printf '%s' "$response" | python -c 'import json,sys; print(json.load(sys.stdin).get("nextPageToken") or "")')
               [ -n "$page_token" ] || break
             done
