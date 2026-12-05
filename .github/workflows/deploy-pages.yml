@@ -29,6 +29,7 @@ jobs:
           test -s hte-universe-logo.jpg
           test -s website/public/images/brand/high-tech-wordmark.svg
           grep -q 'images/brand/high-tech-wordmark.svg' website/src/pages/index.astro
+          grep -q 'high-tech-logo.svg' website/src/pages/index.astro
           grep -q 'HTE UNIVERSE' high-tech-logo.svg
           grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
           grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
