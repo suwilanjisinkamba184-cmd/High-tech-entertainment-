@@ -49,9 +49,13 @@ cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy
 node scripts/generate-public-sitemap.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
-grep -Fq 'id="hte-catalogue-search"' website/src/pages/index.astro || { echo "Homepage search controls are missing." >&2; exit 1; }
-grep -Fq 'id="hte-video-years"' website/src/pages/index.astro || { echo "Video archive filters are missing." >&2; exit 1; }
-grep -Fq 'class="video-card" data-video-year="2026"' website/src/pages/index.astro || { echo "Static video fallback cards are missing." >&2; exit 1; }
+grep -Fq 'href={base + "music/"}' website/src/pages/index.astro || { echo "Homepage music destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "videos/"}' website/src/pages/index.astro || { echo "Homepage video destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "services/"}' website/src/pages/index.astro || { echo "Homepage services destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "bookings/"}' website/src/pages/index.astro || { echo "Homepage booking destination is missing." >&2; exit 1; }
+! grep -Fq 'id="public-tracks"' website/src/pages/index.astro || { echo "Music catalogue must stay on its dedicated page." >&2; exit 1; }
+! grep -Fq 'id="public-videos"' website/src/pages/index.astro || { echo "Video catalogue must stay on its dedicated page." >&2; exit 1; }
+! grep -Fq 'id="booking-form"' website/src/pages/index.astro || { echo "Booking form must stay on its dedicated page." >&2; exit 1; }
 test -s assets/catalogue-experience.js || { echo "Catalogue search and archive controller is missing." >&2; exit 1; }
 test -s assets/catalogue-experience.css || { echo "Catalogue search and archive styles are missing." >&2; exit 1; }
 
@@ -104,14 +108,21 @@ required_homepage_markers = (
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
-    "assets/videos.js?v=",
-    "public-tracks",
+    "Choose your destination.",
+    "Music &amp; Artists",
+    "Watch videos",
+    "View services",
+    "Make a booking",
     "supabase-config.js",
     "_astro/",
 )
 missing_homepage = [marker for marker in required_homepage_markers if marker not in homepage]
 if missing_homepage:
     raise SystemExit("Published homepage is missing Astro UI markers: " + ", ".join(missing_homepage))
+
+video_page = (root / "videos" / "index.html").read_text(encoding="utf-8")
+if "assets/videos.js?v=" not in video_page:
+    raise SystemExit("Dedicated videos page is missing its video catalogue loader.")
 
 ET.parse(root / "sitemap.xml")
 missing = []

@@ -27,10 +27,10 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\
 <SiteLayout title={artist.name+' | HTE Universe Artist'} description={description} canonical={canonical} image={image} imageAlt={artist.name + " artist portrait"}>
   <script type="application/ld+json" set:html={schemaJson} />
   <main class="profile">
-    <header><a href={base}>← HTE Universe</a><a href={base+'#artists'}>All artists</a></header>
+    <header><a href={base}>← HTE Universe</a><a href={base+'music/'}>All artists</a></header>
     <section class="hero">
       <img src={image} alt={artist.name+' artist profile'} loading="eager" />
-      <div><p class="eyebrow">HTE UNIVERSE · ARTIST PROFILE</p><h1>{artist.name}</h1><p>{description}</p><a class="button" href={base+'#music'}>Explore HTE music ↗</a></div>
+      <div><p class="eyebrow">HTE UNIVERSE · ARTIST PROFILE</p><h1>{artist.name}</h1><p>{description}</p><a class="button" href={base+'music/'}>Explore HTE music ↗</a></div>
     </section>
     <section class="catalogue">
       <div class="section-heading"><p class="eyebrow">PUBLISHED CATALOGUE</p><h2>Music by {artist.name}</h2><p>Published tracks associated with this artist in the HTE catalogue.</p></div>
@@ -38,7 +38,7 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\
         <a class="track-cover" href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title, 'track')+'/'}><img src={typeof track.cover_url==='string'&&track.cover_url.startsWith('https://')?track.cover_url:base+'images/brand/high-tech-hero.svg'} alt={track.title+' cover artwork'} loading="lazy" /></a>
         <div><h3><a href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title, 'track')+'/'}>{track.title}</a></h3><p>{track.genre||'Music'}{track.duration_seconds? ' · '+Math.floor(track.duration_seconds/60)+':'+String(Math.floor(track.duration_seconds%60)).padStart(2,'0'):''}</p><a class="track-link" href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title, 'track')+'/'}>View track details ↗</a></div>
       </article>)}</div> : <p class="empty">No published tracks are currently linked to this artist. Check the main catalogue for new releases.</p>}
-      <a class="catalogue-link" href={base+'#music'}>Browse the full HTE music catalogue ↗</a>
+      <a class="catalogue-link" href={base+'music/'}>Browse the full HTE music catalogue ↗</a>
     </section>
     <footer>© {new Date().getFullYear()} High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>

@@ -53,13 +53,13 @@ const schema = {
   <main class="service-page">
     <header class="service-header">
       <a class="brand" href={base} aria-label="HTE Universe home"><img src={base + 'hte-universe-logo.jpg'} alt="" width="42" height="42" /> HTE UNIVERSE</a>
-      <nav aria-label="Main navigation"><a href={base}>Home</a><a href={base + 'services/'}>Services</a><a href={base + '#music'}>Music</a><a href={base + '#booking'}>Book a session</a></nav>
+      <nav aria-label="Main navigation"><a href={base}>Home</a><a href={base + 'services/'}>Services</a><a href={base + 'music/'}>Music</a><a href={base + 'bookings/'}>Book a session</a></nav>
     </header>
     <section class="service-hero">
       <p class="eyebrow">{eyebrow}</p>
       <h1>{title}</h1>
       <p class="intro">{intro}</p>
-      <div class="actions"><a class="button gold" href={base + '#booking'}>Discuss your project <span aria-hidden="true">↗</span></a><a class="button outline" href="https://wa.me/260766739286" target="_blank" rel="noopener noreferrer">WhatsApp HTE</a></div>
+      <div class="actions"><a class="button gold" href={base + 'bookings/'}>Discuss your project <span aria-hidden="true">↗</span></a><a class="button outline" href="https://wa.me/260766739286" target="_blank" rel="noopener noreferrer">WhatsApp HTE</a></div>
       <p class="location">Based in Kitwe, Zambia · Working with artists and clients worldwide</p>
     </section>
     <section class="service-content">
@@ -68,7 +68,7 @@ const schema = {
         <div><h2>{section.heading}</h2><p>{section.body}</p>{section.points?.length && <ul>{section.points.map(point=><li>{point}</li>)}</ul>}</div>
       </article>)}
     </section>
-    <section class="service-cta"><p class="eyebrow">LET'S BUILD SOMETHING</p><h2>Tell us what you're working on.</h2><p>Share your goals, timeline and the service you need. The team will review your enquiry and follow up with the next steps.</p><a class="button gold" href={base + '#booking'}>Start a booking enquiry ↗</a></section>
+    <section class="service-cta"><p class="eyebrow">LET'S BUILD SOMETHING</p><h2>Tell us what you're working on.</h2><p>Share your goals, timeline and the service you need. The team will review your enquiry and follow up with the next steps.</p><a class="button gold" href={base + 'bookings/'}>Start a booking enquiry ↗</a></section>
     <footer><span>© {new Date().getFullYear()} High-Tech Entertainment · HTE Universe</span><a href="https://www.youtube.com/channel/UChKCsHEsc4l7VS4HlwjbGXQ" target="_blank" rel="noopener noreferrer">YouTube</a><a href="https://www.facebook.com/1472065039316739" target="_blank" rel="noopener noreferrer">Facebook</a><a href={base + 'privacy-policy.html'}>Privacy</a><a href={base + 'terms-of-service.html'}>Terms</a></footer>
   </main>
 </SiteLayout>
