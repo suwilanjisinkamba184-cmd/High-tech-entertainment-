@@ -11,7 +11,7 @@
   "per_query_results": 10,
   "_channels_comment": "Channel handles (@name) or raw UC... ids. VERIFY these before relying on them - a wrong handle is skipped with a warning, it will not break the run. Add your favourite Zambian artists and labels here.",
   "channels": [
-    "@YoMaps",
+    "UCN-RwhWMjLaWKl5Xu9NbJSg",
     "@Chef187Official",
     "UCdoWhu7jCNzEC5Mpd-BI08g",
     "UCnm97p9hpaBhC5ZZne0YQfg",
@@ -33,5 +33,5 @@
     "Zambian artist official music video"
   ],
   "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
-  "catalogue_sync_revision": 4
+  "catalogue_sync_revision": 5
 }
