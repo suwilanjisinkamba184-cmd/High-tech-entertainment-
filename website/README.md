@@ -5,6 +5,8 @@ The public homepage is built from **Astro**, not the legacy root `index.html`.
 - Homepage markup and navigation: `website/src/pages/index.astro`
 - Homepage layout and Supabase config bootstrap: `website/src/layouts/SiteLayout.astro`
 - Homepage styling and responsive UI: `website/src/styles/global.css`
+- Shared navigation and focused media-page styling: `website/src/components/PublicPageNav.astro` and `website/src/styles/public-media-pages.css`
+- Dedicated media destinations: `website/src/pages/music/index.astro` (`/music/`) and `website/src/pages/videos/index.astro` (`/videos/`); these Astro routes are the production equivalents of separate `music.html` and `videos.html` files. Do not add legacy root HTML replacements.
 - Interactive public catalogue: `website/src/components/PublicCatalogue.tsx`
 - Public booking and feedback forms: `website/src/components/PublicBookingForm.tsx` and `PublicFeedbackForm.tsx`
 - Member account UI: `account/index.html` and `assets/account-experience.css`
