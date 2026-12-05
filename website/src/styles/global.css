@@ -379,3 +379,7 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
 .catalogue-detail-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--gold2);font-size:.76rem;font-weight:800;text-underline-offset:4px}
 .catalogue-detail-link:hover{text-decoration:underline;color:var(--gold)}
 .catalogue-detail-link:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
+
+/* Keep long imported YouTube titles readable in the public video catalogue. */
+.video-grid .video-card-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-height:2.6em;line-height:1.3;}
+.video-grid .video-card-description{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;}
