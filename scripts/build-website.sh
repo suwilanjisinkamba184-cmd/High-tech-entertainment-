@@ -108,14 +108,21 @@ required_homepage_markers = (
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
-    "assets/videos.js?v=",
-    "public-tracks",
+    "Choose your destination.",
+    "Music &amp; Artists",
+    "Watch videos",
+    "View services",
+    "Make a booking",
     "supabase-config.js",
     "_astro/",
 )
 missing_homepage = [marker for marker in required_homepage_markers if marker not in homepage]
 if missing_homepage:
     raise SystemExit("Published homepage is missing Astro UI markers: " + ", ".join(missing_homepage))
+
+video_page = (root / "videos" / "index.html").read_text(encoding="utf-8")
+if "assets/videos.js?v=" not in video_page:
+    raise SystemExit("Dedicated videos page is missing its video catalogue loader.")
 
 ET.parse(root / "sitemap.xml")
 missing = []
