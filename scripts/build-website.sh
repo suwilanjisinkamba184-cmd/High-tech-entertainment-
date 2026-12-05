@@ -288,4 +288,7 @@ done
 grep -Eq 'href="[^"]*account/"' dist/index.html || { echo "Homepage is missing the account navigation link." >&2; exit 1; }
 grep -Eq 'href="[^"]*admin/"' dist/index.html || { echo "Homepage is missing the Founder Studio navigation link." >&2; exit 1; }
 
+# Check every generated HTML page for broken local links/assets and missing image alt attributes.
+node scripts/validate-public-links.mjs
+
 echo "Astro + React website build output prepared in dist/"
