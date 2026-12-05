@@ -14,13 +14,13 @@ for (const artist of data.artists || []) {
   if (artist?.id && artist?.name && /^[A-Za-z0-9_-]{1,80}$/.test(String(artist.id))) urls.add(base + 'artists/' + encodeURIComponent(String(artist.id)) + '-' + slugify(artist.name) + '/');
 }
 for (const release of data.releases || []) {
-  if (release?.id && release?.title && /^[A-Za-z0-9_-]{1,80}$/.test(String(release.id))) urls.add(base + 'releases/' + encodeURIComponent(String(release.id)) + '-' + slugify(release.title) + '/');
+  if (release?.id && release?.title && /^[A-Za-z0-9_-]{1,80}$/.test(String(release.id))) urls.add(base + 'releases/' + encodeURIComponent(String(release.id)) + '-' + slugify(release.title, 'release') + '/');
 }
 for (const track of data.tracks || []) {
   if (track?.id && track?.title && /^[A-Za-z0-9_-]{1,80}$/.test(String(track.id))) urls.add(base + 'tracks/' + encodeURIComponent(String(track.id)) + '-' + slugify(track.title, 'track') + '/');
 }
 for (const video of data.videos || []) {
-  if (video?.id && video?.title && /^[A-Za-z0-9_-]{1,80}$/.test(String(video.id))) urls.add(base + 'videos/' + encodeURIComponent(String(video.id)) + '-' + slugify(video.title) + '/');
+  if (video?.id && video?.title && /^[A-Za-z0-9_-]{1,80}$/.test(String(video.id))) urls.add(base + 'videos/' + encodeURIComponent(String(video.id)) + '-' + slugify(video.title, 'video') + '/');
 }
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
   [...urls].sort().map(url => '  <url><loc>' + url.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') + '</loc></url>').join('\n') +
