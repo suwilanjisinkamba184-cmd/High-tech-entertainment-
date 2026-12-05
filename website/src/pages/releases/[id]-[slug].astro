@@ -25,12 +25,12 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\
 <SiteLayout title={release.title+' | HTE Universe Release'} description={description} canonical={canonical} image={image} imageAlt={release.title + " cover artwork"}>
   <script type="application/ld+json" set:html={schemaJson} />
   <main class="release">
-    <header><a href={base}>← HTE Universe</a><a href={base+'#releases'}>All releases</a></header>
-    <section class="hero"><img src={image} alt={release.title+' cover artwork'} loading="eager" /><div><p class="eyebrow">OFFICIAL HTE RELEASE</p><h1>{release.title}</h1><p>{release.release_date?'Release date: '+release.release_date:'Official release from High-Tech Entertainment.'}</p>{spotify?<a class="button" href={spotify} target="_blank" rel="noopener noreferrer">Listen on Spotify ↗</a>:<a class="button" href={base+'#music'}>Explore music catalogue ↗</a>}</div></section>
+    <header><a href={base}>← HTE Universe</a><a href={base+'music/'}>All releases</a></header>
+    <section class="hero"><img src={image} alt={release.title+' cover artwork'} loading="eager" /><div><p class="eyebrow">OFFICIAL HTE RELEASE</p><h1>{release.title}</h1><p>{release.release_date?'Release date: '+release.release_date:'Official release from High-Tech Entertainment.'}</p>{spotify?<a class="button" href={spotify} target="_blank" rel="noopener noreferrer">Listen on Spotify ↗</a>:<a class="button" href={base+'music/'}>Explore music catalogue ↗</a>}</div></section>
     <section class="track-list"><p class="eyebrow">RELEASE TRACKLIST</p><h2>Music on this release</h2>
       {tracks.length ? <div class="tracks">{tracks.map((track,index)=><article class="track-row"><span class="track-number">{String(index+1).padStart(2,'0')}</span><div><h3><a href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title, 'track')+'/'}>{track.title}</a></h3><p>{track.artist||'High-Tech Entertainment'}{track.genre?' · '+track.genre:''}</p></div><a class="track-open" href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title, 'track')+'/'}>Track details ↗</a></article>)}</div> : <p class="empty">No published tracks are currently linked to this release.</p>}
     </section>
-    <section class="more"><h2>More from HTE Universe</h2><p>Explore more music, artist profiles and visual releases from High-Tech Entertainment.</p><a href={base+'#music'}>Browse music catalogue ↗</a></section>
+    <section class="more"><h2>More from HTE Universe</h2><p>Explore more music, artist profiles and visual releases from High-Tech Entertainment.</p><a href={base+'music/'}>Browse music catalogue ↗</a></section>
     <footer>© {new Date().getFullYear()} High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>
 </SiteLayout>
