@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 type Track = { id:string; title:string; artist?:string|null; genre?:string|null; audio_url?:string|null; source_url?:string|null; source_platform?:string|null; rights_status?:string|null; download_allowed?:boolean|null; branded_audio_url?:string|null; download_branding_status?:string|null; cover_url?:string|null };
 type Artist = { id:string; name:string; bio?:string|null; image_url?:string|null };
 type Release = { id:string; title:string; release_date?:string|null; cover_url?:string|null; spotify_url?:string|null };
-type Video = { id:string; title:string; artist?:string|null; description?:string|null; video_url:string; thumbnail_url?:string|null; download_url?:string|null };
+type Video = { id:string; title:string; artist?:string|null; description?:string|null; video_url:string; thumbnail_url?:string|null; download_url?:string|null; source_platform?:string|null };
 type Data = { tracks:Track[]; artists:Artist[]; releases:Release[]; videos:Video[] };
 
 const empty:Data = { tracks:[], artists:[], releases:[], videos:[] };
@@ -54,17 +54,17 @@ function safeStorageDownload(value?:string|null,allowedBuckets:string[]=['hte-au
 
 function spotifyEmbed(value?:string|null) {
   const raw = String(value || '').trim();
-  const uriMatch = raw.match(/^spotify:(track|album|playlist):([A-Za-z0-9]+)$/);
+  const uriMatch = raw.match(/^spotify:(track|album|playlist|artist|show|episode):([A-Za-z0-9]+)$/i);
   if (uriMatch) return 'https://open.spotify.com/embed/' + uriMatch[1] + '/' + uriMatch[2] + '?theme=0';
   const safe = safeHttps(raw);
   if (!safe) return '';
   try {
     const url = new URL(safe);
-    if (url.hostname !== 'open.spotify.com') return '';
-    const parts = url.pathname.split('/').filter(Boolean);
+    if (url.hostname.replace(/^www\./i,'').toLowerCase() !== 'open.spotify.com') return '';
+    const parts = url.pathname.split('/').filter(Boolean).filter(part=>!/^intl-[a-z]{2}$/i.test(part));
     const offset = parts[0] === 'embed' ? 1 : 0;
     const type = parts[offset], id = parts[offset + 1];
-    if (!['track','album','playlist'].includes(type) || !/^[A-Za-z0-9]+$/.test(id || '')) return '';
+    if (!['track','album','playlist','artist','show','episode'].includes(type) || !/^[A-Za-z0-9]+$/.test(id || '')) return '';
     return 'https://open.spotify.com/embed/' + type + '/' + id + '?theme=0';
   } catch { return ''; }
 }
@@ -146,9 +146,9 @@ function Spotify({url,title}:{url:string;title:string}) {
   const embed = spotifyEmbed(url);
   const safe = safeHttps(url);
   if (!embed) return safe ? <a className="text-link" href={safe} target="_blank" rel="noopener noreferrer">Open on Spotify ↗</a> : <p className="muted small">Spotify link unavailable.</p>;
-  const height = embed.includes('/track/') ? 152 : 352;
-  const openUrl = safe ? safe.replace('/embed/','/') : '';
-  return <div className="hte-spotify-shell"><iframe title={'Listen to ' + title + ' on Spotify'} src={embed} width="100%" height={height} loading="lazy" allow="autoplay; encrypted-media; clipboard-write; fullscreen; picture-in-picture" /><a className="text-link spotify-open-link" href={openUrl || safe} target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a></div>;
+  const height = embed.includes('/track/') || embed.includes('/episode/') ? 152 : 352;
+  const openUrl = safe ? safe.replace('/embed/','/') : embed.replace('/embed/','/');
+  return <div className="hte-spotify-shell"><iframe title={'Listen to ' + title + ' on Spotify'} src={embed} width="100%" height={height} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" allowFullScreen /><a className="text-link spotify-open-link" href={openUrl} target="_blank" rel="noopener noreferrer">Open in Spotify ↗</a><p className="spotify-playback-note">Full-track playback is provided by Spotify. If your browser only plays a preview, open the track in Spotify.</p></div>;
 }
 
 function videoPoster(value?:string|null) {
@@ -167,7 +167,7 @@ function videoPoster(value?:string|null) {
   } catch { return ''; }
 }
 
-function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?:string|null;logoSrc:string}) {
+function VideoPlayer({url,title,poster,logoSrc,watermark=false}:{url:string;title:string;poster?:string|null;logoSrc:string;watermark?:boolean}) {
   const safe = safeHttps(url);
   const embed = videoEmbed(url);
   const safePoster = videoPoster(poster);
@@ -190,8 +190,8 @@ function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?
   const toggleMute = () => { const video=videoRef.current; if(!video)return; video.muted=!video.muted; setMuted(video.muted); };
   const fullscreen = () => { const video=videoRef.current; if(video?.requestFullscreen) void video.requestFullscreen(); };
 
-  if (embed) return <div className="video-player-shell video-embed-shell"><div className="hte-video-brand-row"><img src={logoSrc} alt="HTE Universe"/><span>HTE Universe</span></div><iframe className="video-embed" title={'Watch ' + title} src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /><a className="text-link" href={safe || url} target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>;
-  if (direct && safe) return <div className="video-player-shell"><div className="hte-video-brand-row"><img src={logoSrc} alt="HTE Universe"/><span>HTE Universe</span></div>
+  if (embed) return <div className="video-player-shell video-embed-shell"><iframe className="video-embed" title={'Watch ' + title} src={embed} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen /><a className="text-link" href={safe || url} target="_blank" rel="noopener noreferrer">Open original video ↗</a></div>;
+  if (direct && safe) return <div className="video-player-shell hte-direct-video-shell">
     {failed ? <div className="video-load-error" role="alert">{safePoster && <img className="video-fallback-poster" src={safePoster} alt={title + ' video preview'} loading="lazy" decoding="async" />}<p>{failureReason || "This video could not be played in the embedded player."}</p><div className="video-error-actions"><button type="button" className="video-retry-button" onClick={()=>{setFailed(false);setFailureReason('');setMetadataLoaded(false);setDuration(0);setAttempt(value=>value+1)}}>Retry video ↻</button><a className="text-link" href={safe} target="_blank" rel="noopener noreferrer">Open video directly ↗</a></div></div> : <>
       <video key={attempt} ref={videoRef} className="video-direct" preload="none" playsInline poster={safePoster || undefined}
         onLoadedMetadata={event=>{setDuration(event.currentTarget.duration || 0);setMetadataLoaded(true);}}
@@ -203,6 +203,7 @@ function VideoPlayer({url,title,poster,logoSrc}:{url:string;title:string;poster?
         onCanPlay={()=>{setFailed(false);setFailureReason('');setMetadataLoaded(true);}}>
         <source src={safe} type={videoMimeType(safe) || undefined} />
       </video>
+      {watermark && <img className="hte-video-watermark" src={logoSrc} alt="" aria-hidden="true" />}
       <div className="hte-video-controls">
         <button type="button" className="hte-player-play" onClick={()=>void togglePlayback()} aria-label={playing ? "Pause " + title : "Play " + title}>{playing ? "Ⅱ" : "▶"}</button>
         <span className="hte-player-time" aria-live="polite">{metadataLoaded ? formatMediaTime(current) : "Ready"}</span>
@@ -291,7 +292,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
         withTimeout(db.from('tracks').select('id,title,artist,genre,audio_url,source_url,source_platform,rights_status,download_allowed,branded_audio_url,download_branding_status,cover_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('artists').select('id,name,bio,image_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('releases').select('id,title,release_date,cover_url,spotify_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
-        withTimeout(db.from('videos').select('id,title,artist,description,video_url,thumbnail_url,download_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(40),12000)
+        withTimeout(db.from('videos').select('id,title,artist,description,video_url,thumbnail_url,download_url,source_platform,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(40),12000)
       ]);
       if (!active) return;
       const names = ['tracks','artists','releases','videos'];
@@ -452,7 +453,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
       {syncNotice && <p className="catalogue-sync-note" role="status">{syncNotice}</p>}
       {filteredTracks.length ? <div className="card-grid">{filteredTracks.map(track=>{
         const platform = String(track.source_platform || 'direct').toLowerCase();
-        const source = safeHttps(track.audio_url);
+        const source = safeHttps(track.audio_url) || (platform === 'direct' || platform === 'upload' ? safeHttps(track.source_url) : '');
         const externalSource = safeHttps(track.source_url);
         const spotifyUrl = platform === 'spotify' ? externalSource : track.audio_url;
         const spotify = spotifyEmbed(spotifyUrl);
@@ -460,7 +461,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
         const placeholderTitle = !!spotify && /^spotify track(?:\s+[a-z0-9]{22})?$/i.test(track.title.trim());
         const placeholderArtist = !!spotify && (!track.artist?.trim() || /^(artist details pending|unknown artist|tba|to be announced)$/i.test(track.artist.trim()));
         const isStorageAudio = !!safeStorageDownload(source,['hte-audio','ht storage']);
-        const isAudioFile = platform === 'direct' && !!source && (isStorageAudio || /\.(mp3|mp4|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(new URL(source).pathname));
+        const isAudioFile = (platform === 'direct' || platform === 'upload') && !!source && (isStorageAudio || /\.(mp3|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(new URL(source).pathname));
         const canDownload = platform === 'direct' && isStorageAudio && track.download_allowed === true && track.rights_status === 'owned_or_licensed';
         const downloadPage = (location.pathname.startsWith('/High-tech-entertainment-/') ? '/High-tech-entertainment-/' : '/') + 'download/?track=' + encodeURIComponent(track.id);
         const downloadUrl = canDownload ? downloadPage : '';
@@ -477,7 +478,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
       })}</div> : !loading && <p className="empty">{data.tracks.length ? 'No tracks match these filters.' : 'New music is on the way. Check back soon.'}</p>}
     </section>
     <section className="catalogue-section" id="artists"><div className="section-heading"><div><span className="eyebrow">THE ROSTER</span><h2>Meet the artists.</h2></div><span className="section-count">{data.artists.length} artists</span></div>
-      {data.artists.length ? <div className="card-grid artist-grid">{data.artists.map(artist=><article className="media-card artist-card" key={artist.id}><Cover src={artist.image_url} alt={artist.name + ' portrait'} /><div className="card-copy"><h3>{artist.name}</h3><p className="muted">{artist.bio||'Artist · High-Tech Entertainment'}</p></div></article>)}</div>:!loading && <p className="empty">{errors.includes('artists') ? 'Artist profiles could not be loaded. Retry above.' : 'Artist profiles will appear here soon.'}</p>}
+      {data.artists.length ? <div className="card-grid artist-grid">{data.artists.map(artist=><article className="media-card artist-card" key={artist.id}><Cover src={artist.image_url} alt={artist.name + ' portrait'} /><div className="card-copy"><h3><a className="catalogue-item-detail" href={base + 'artists/' + encodeURIComponent(artist.id) + '-' + slugify(artist.name,'artist') + '/'}>{artist.name}</a></h3><p className="muted">{artist.bio||'Artist · HTE Universe'}</p><a className="text-link artist-profile-link" href={base + 'artists/' + encodeURIComponent(artist.id) + '-' + slugify(artist.name,'artist') + '/'}>View artist profile ↗</a></div></article>)}</div>:!loading && <p className="empty">{errors.includes('artists') ? 'Artist profiles could not be loaded. Retry above.' : 'Artist profiles will appear here soon.'}</p>}
     </section>
     <section className="catalogue-section" id="releases"><div className="section-heading"><div><span className="eyebrow">OFFICIAL DROPS</span><h2>Projects & releases.</h2></div><span className="section-count">{data.releases.length} releases</span></div>
       {data.releases.length ? <div className="card-grid release-grid">{data.releases.map(release=><article className="media-card" key={release.id}><Cover src={release.cover_url} alt={release.title + ' cover'} /><div className="card-copy"><h3>{release.title}</h3><p className="muted">{release.release_date||'Official release'}</p>{release.spotify_url&&<Spotify url={release.spotify_url} title={release.title}/>}</div></article>)}</div>:!loading && <p className="empty">{errors.includes('releases') ? 'Official releases could not be loaded. Retry above.' : 'Official releases will appear here soon.'}</p>}
@@ -485,7 +486,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
     <section className="catalogue-section" id="videos"><div className="section-heading"><div><span className="eyebrow">WATCH & EXPERIENCE</span><h2>Visual releases.</h2></div><span className="section-count">{data.videos.length} videos</span></div>
       {data.videos.length ? <div className="card-grid video-grid">{data.videos.map(video=>{
         const downloadableVideo = safeStorageDownload(video.download_url || video.video_url,['hte-video','hte-videos']);
-        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'}>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}><a className="catalogue-item-detail" href={base + 'videos/' + encodeURIComponent(video.id) + '-' + slugify(video.title,'video') + '/'}>{video.title}</a></h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
+        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} watermark={video.source_platform === 'upload'} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'}>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}><a className="catalogue-item-detail" href={base + 'videos/' + encodeURIComponent(video.id) + '-' + slugify(video.title,'video') + '/'}>{video.title}</a></h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
       })}</div>:!loading && <p className="empty">{errors.includes('videos') ? 'Official videos could not be loaded. Retry above.' : 'Official videos will appear here soon.'}</p>}
     </section>
   </div>;

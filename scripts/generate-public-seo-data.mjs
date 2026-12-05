@@ -30,7 +30,7 @@ async function fetchPublic(table, select) {
     if (!Array.isArray(rows)) return [];
     return rows.filter(row => row && row.id != null).map(row => {
       const clean = {};
-      for (const field of ['id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
+      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
         if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
       }
       clean.id = String(row.id);
@@ -45,7 +45,7 @@ async function fetchPublic(table, select) {
 const data = {
   artists: await fetchPublic('artists', 'id,name,bio,image_url,created_at'),
   releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at'),
-  tracks: await fetchPublic('tracks', 'id,title,artist,genre,cover_url,source_url,source_platform,release_id,duration_seconds,created_at'),
+  tracks: await fetchPublic('tracks', 'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'),
   videos: await fetchPublic('videos', 'id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
 };
 await writeFile(outputPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
