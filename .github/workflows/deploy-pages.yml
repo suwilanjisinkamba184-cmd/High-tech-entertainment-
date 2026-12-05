@@ -82,7 +82,9 @@ jobs:
           test -s website/src/pages/videos/index.astro
           grep -q 'id="video-search-input"' website/src/pages/videos/index.astro
           grep -q 'data-video-source-filter="hte"' website/src/pages/videos/index.astro
-          grep -q 'assets/videos.js?v=11' website/src/pages/videos/index.astro
+          grep -q 'assets/videos.js?v=12' website/src/pages/videos/index.astro
+          grep -q 'video-card-title' assets/videos.js
+          grep -q 'line-clamp:2' assets/zambian-music.css
           grep -q 'Browse all videos' website/src/pages/index.astro
           grep -q 'href={base + "videos/"}' website/src/pages/index.astro
           grep -q 'data-video-source' assets/videos.js
