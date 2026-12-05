@@ -26,6 +26,9 @@ jobs:
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
+          test -s hte-universe-logo.jpg
+          grep -q 'hte-universe-logo.jpg' website/src/pages/index.astro
+          grep -q 'hte-universe-logo.jpg' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/high-tech-hero.svg
           grep -q 'hero-photo' website/src/pages/index.astro
           python -c "import xml.etree.ElementTree as ET; ET.parse('website/public/images/brand/high-tech-hero.svg')"
