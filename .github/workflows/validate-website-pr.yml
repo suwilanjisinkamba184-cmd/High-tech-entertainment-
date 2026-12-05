@@ -17,7 +17,8 @@ on:
       - 'account/**'
       - 'admin/**'
       - 'assets/**'
-      - 'scripts/build-website.sh'
+      - 'hte-universe-logo.jpg'
+      - 'high-tech-logo.svg'
       - '.github/workflows/validate-website-pr.yml'
   workflow_dispatch:
 
