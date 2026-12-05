@@ -14,12 +14,12 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
 const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
 
 function cleanTrackTitle(value: string) {
-  const normalized = value.replace(/_/g, " ").replace(/\\s+/g, " ").trim();
-  const parts = normalized.split(/\\s+[-–—]\\s+/);
+  const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const parts = normalized.split(/\s+[-–—]\s+/);
   const candidate = parts.length > 1 ? parts[parts.length - 1] : normalized;
   return candidate
-    .replace(/\\s*\\((?:official\\s+)?(?:music\\s+)?(?:video|audio|lyric\\s+video|visualizer)\\)\\s*/ig, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s*\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\)\s*/ig, " ")
+    .replace(/\s+/g, " ")
     .trim() || normalized;
 }
 
