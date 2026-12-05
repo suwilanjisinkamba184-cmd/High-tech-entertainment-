@@ -23,7 +23,9 @@
     "@vinchenzombale",
     "@dopeboyszambia7995",
     "@willscottzm412",
-    "UCLsKiqnJEketzQrXtMz9iAA"
+    "UCLsKiqnJEketzQrXtMz9iAA",
+    "UC2AgAiyRrH0_ozzCDUYT0hg",
+    "https://www.youtube.com/watch?v=UEX4kHizTdo"
   ],
   "_queries_comment": "Keyword discovery. Each query costs 100 of the 10,000 daily quota units, so keep this list to about 5 or fewer.",
   "queries": [
@@ -33,5 +35,5 @@
     "Zambian artist official music video"
   ],
   "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
-  "catalogue_sync_revision": 5
+  "catalogue_sync_revision": 6
 }
