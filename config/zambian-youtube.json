@@ -32,5 +32,6 @@
     "Zed music new release",
     "Zambian artist official music video"
   ],
-  "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos."
+  "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
+  "catalogue_sync_revision": 2
 }
