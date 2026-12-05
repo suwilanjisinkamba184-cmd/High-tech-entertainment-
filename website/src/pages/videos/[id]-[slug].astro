@@ -1,0 +1,102 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import rawSeo from '../../data/public-seo.json';
+import { slugify } from '../../lib/slugify';
+
+type VideoRecord = {
+  id:string;
+  title:string;
+  artist?:string;
+  video_url?:string;
+  source_platform?:string;
+  youtube_id?:string;
+  thumbnail_url?:string;
+  description?:string;
+  published_at?:string;
+};
+const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
+const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
+export function getStaticPaths(){
+  const publicSeo=rawSeo as unknown as {videos:VideoRecord[]};
+  return (publicSeo.videos||[])
+    .filter(video=>video?.id&&video?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(video.id)))
+    .map(video=>({params:{id:String(video.id),slug:slugify(video.title,'video')},props:{video}}));
+}
+
+const {video}=Astro.props as {video:VideoRecord};
+const canonical=site+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
+const safeUrl=(value:string|undefined)=>{
+  try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}
+  catch{return ''}
+};
+const source=safeUrl(video.video_url);
+const videoMimeType=(()=>{try{const extension=new URL(source).pathname.split('.').pop()?.toLowerCase()||'';const types:Record<string,string>={mp4:'video/mp4',m4v:'video/mp4',webm:'video/webm',mov:'video/quicktime'};return types[extension]||'';}catch{return '';}})();
+const extractYoutubeId=(value:string)=>{
+  try{
+    const url=new URL(value);
+    const host=url.hostname.replace(/^www\./,'').toLowerCase();
+    const parts=url.pathname.split('/').filter(Boolean);
+    if(host==='youtu.be')return parts[0]||'';
+    if(['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))
+      return url.searchParams.get('v')||( ['embed','shorts','live'].includes(parts[0])?parts[1]||'':'');
+  }catch{}
+  return '';
+};
+const rawYoutubeId=String(video.youtube_id||'')||extractYoutubeId(source);
+const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(rawYoutubeId)?rawYoutubeId:'';
+const isYoutube=String(video.source_platform||'').toLowerCase()==='youtube'||!!youtubeId;
+const embedUrl=youtubeId?'https://www.youtube-nocookie.com/embed/'+youtubeId+'?rel=0&playsinline=1':'';
+const directVideo=!!source&&!isYoutube&&(new URL(source).pathname.includes('/storage/v1/object/')||/\.(mp4|webm|mov|m4v)$/i.test(new URL(source).pathname));
+const image=safeUrl(video.thumbnail_url)||site+'images/brand/high-tech-hero.svg';
+const publishedDate=video.published_at&&Number.isFinite(Date.parse(video.published_at))?new Date(video.published_at).toISOString():undefined;
+const description=String(video.description||('Watch '+video.title+(video.artist?' by '+video.artist:'')+' on HTE Universe, the official video catalogue from High-Tech Entertainment.')).slice(0,320);
+const schema={'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':description,'thumbnailUrl':[image],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}};
+const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+---
+<SiteLayout title={video.title+' | HTE Universe Video'} description={description} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
+  <script type="application/ld+json" set:html={schemaJson} />
+  <main class="video-detail">
+    <header><a href={base}>← HTE Universe</a><a href={base+'videos/'}>All videos</a></header>
+    <section class="hero">
+      <div class="player-column">
+        {embedUrl?<iframe class="video-player" src={embedUrl} title={video.title} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        :directVideo?<><div class="hte-video-frame"><video class="video-player" controls playsinline preload="metadata" poster={image}><source src={source} type={videoMimeType||undefined}/>Your browser does not support HTML video.</video>{video.source_platform==='upload'&&<img class="hte-video-watermark" src={base+'hte-universe-logo.jpg'} alt="" aria-hidden="true"/>}</div><a class="video-source-link" href={source} target="_blank" rel="noopener noreferrer">Open original video ↗</a></>
+        :<div class="video-unavailable"><p>This video is not currently playable here.</p>{source&&<a href={source} target="_blank" rel="noopener noreferrer">Open the original source ↗</a>}<a href={base+'videos/'}>Browse the video library ↗</a></div>}
+      </div>
+      <div class="video-copy">
+        <p class="eyebrow">HTE UNIVERSE · OFFICIAL VIDEO</p>
+        <h1>{video.title}</h1>
+        <p class="artist">{video.artist||'High-Tech Entertainment'}</p>
+        {description&&<p class="description">{description}</p>}
+        {publishedDate&&<p class="published">Published {new Date(publishedDate).toLocaleDateString('en-ZM')}</p>}
+        {isYoutube&&source&&<a class="button" href={source} target="_blank" rel="noopener noreferrer">Open original on YouTube ↗</a>}
+        <a class="related" href={base+'music/'}>Discover the music catalogue ↗</a>
+      </div>
+    </section>
+    <section class="more"><p class="eyebrow">KEEP EXPLORING</p><h2>More from HTE Universe.</h2><p>Explore more official music, videos and releases from High-Tech Entertainment.</p><a href={base+'videos/'}>Browse all videos ↗</a><a href={base+'music/'}>Browse music ↗</a></section>
+    <footer>© {new Date().getFullYear()} HTE Universe · High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
+  </main>
+</SiteLayout>
+<style>
+.video-detail{min-height:100vh;background:#090909;color:#f8f6ef;padding:0 clamp(20px,7vw,100px);font-family:Inter,system-ui,sans-serif}
+.video-detail header{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5a45a38;color:#d4b56f;font-size:.8rem}
+.hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:clamp(28px,5vw,70px);align-items:start;padding:clamp(42px,7vw,88px) 0}
+.player-column{min-width:0}
+.video-player{display:block;width:100%;height:100%;aspect-ratio:16/9;border:1px solid #c5a45a55;border-radius:14px;background:#05070a;object-fit:contain}.hte-video-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#05070a}.hte-video-watermark{position:absolute;top:11px;right:11px;width:24px;height:24px;object-fit:contain;opacity:.82;pointer-events:none;filter:drop-shadow(0 1px 4px #000)}
+.video-copy{padding-top:10px}
+.eyebrow{color:#d4b56f;font-size:.68rem;letter-spacing:.18em;font-weight:800}
+.video-copy h1{font-size:clamp(2.3rem,5.5vw,4.8rem);letter-spacing:-.06em;line-height:1.02;margin:15px 0}
+.artist{font-size:1.1rem;color:#c6c2b8}
+.description{color:#aaa79f;line-height:1.8}
+.published{color:#888;font-size:.78rem}
+.button{display:inline-flex;align-items:center;min-height:46px;margin:12px 10px 0 0;padding:13px 20px;background:linear-gradient(110deg,#c5a45a,#cfd0d1);color:#111;font-weight:800;font-size:.78rem}
+.related,.more a{display:inline-block;margin:15px 14px 0 0;color:#d4b56f;font-size:.8rem;font-weight:800}
+.video-source-link{display:inline-flex;align-items:center;margin-top:10px;color:#d4b56f;font-size:.84rem;font-weight:750;text-underline-offset:4px}.video-source-link:hover{text-decoration:underline}
+.video-unavailable{display:grid;place-items:start;gap:10px;min-height:180px;padding:24px;border:1px solid #c5a45a55;border-radius:14px;background:#101010;color:#aaa79f}
+.more{max-width:800px;border-top:1px solid #ffffff1b;padding:35px 0 70px}
+.more h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:10px 0}
+.more p:not(.eyebrow){color:#aaa79f;line-height:1.8}
+footer{border-top:1px solid #ffffff1b;padding:24px 0;color:#888;font-size:.75rem}
+footer a{color:#d4b56f}
+@media(max-width:800px){.hero{grid-template-columns:1fr}.video-copy{padding-top:0}}
+</style>

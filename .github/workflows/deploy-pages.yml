@@ -26,6 +26,9 @@ jobs:
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
+          test -s hte-universe-logo.jpg
+          grep -q 'hte-universe-logo.jpg' website/src/pages/index.astro
+          grep -q 'hte-universe-logo.jpg' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/high-tech-hero.svg
           grep -q 'hero-photo' website/src/pages/index.astro
           python -c "import xml.etree.ElementTree as ET; ET.parse('website/public/images/brand/high-tech-hero.svg')"
@@ -54,6 +57,49 @@ jobs:
           test -s assets/app.js
           test -s assets/site.css
           test -s assets/videos.js
+          test -s assets/hte-player.js
+          test -s assets/hte-player.css
+          test -s assets/hte-universe-full-ui.css
+          test -s assets/founder-studio-full-ui.css
+          test -s assets/account-full-ui.css
+          test -s assets/founder-media-preview.js
+          test -s assets/founder-studio-operations.js
+          test -s assets/founder-studio-operations.css
+          grep -q 'assets/founder-studio-operations.js' admin/index.html
+          grep -q 'assets/founder-studio-operations.css' admin/index.html
+          grep -q 'URL.createObjectURL(file)' assets/founder-media-preview.js
+          grep -q "parsedUrl.protocol!=='blob:'" assets/founder-media-preview.js
+          grep -q "document.createElement('audio')" assets/founder-media-preview.js
+          grep -q "document.createElement('video')" assets/founder-media-preview.js
+          grep -q 'application/octet-stream' assets/founder-media-preview.js
+          grep -q 'video/mp4' assets/founder-media-preview.js
+          grep -q '!audio.paused && !audio.ended' assets/hte-player.js
+          grep -q 'grid-template-areas:"toggle info close" "progress progress progress"' assets/hte-universe-full-ui.css
+          grep -q 'assets/hte-player.js' website/src/layouts/SiteLayout.astro
+          grep -q 'assets/hte-player.js' account/index.html
+          grep -q 'assets/founder-media-preview.js' admin/index.html
+          grep -q 'aria-label="Search and filter music"' website/src/components/PublicCatalogue.tsx
+          test -s website/src/pages/videos/index.astro
+          test -s website/src/pages/videos/'[id]-[slug].astro'
+          grep -q "videos: await fetchPublic('videos'" scripts/generate-public-seo-data.mjs
+          grep -q 'data.videos' scripts/generate-public-sitemap.mjs
+          grep -q 'id="video-search-input"' website/src/pages/videos/index.astro
+          grep -q 'data-video-source-filter="hte"' website/src/pages/videos/index.astro
+          grep -Eq 'assets/videos.js\?v=[0-9]+' website/src/pages/videos/index.astro
+          grep -q 'video-card-title' assets/videos.js
+          grep -q 'line-clamp:2' assets/zambian-music.css
+          grep -q 'video-card h3.video-card-title' website/src/styles/global.css
+          grep -q 'Watch videos' website/src/pages/index.astro
+          grep -q 'href={base + "videos/"}' website/src/pages/index.astro
+          grep -q 'data-video-source' assets/videos.js
+          grep -Fq 'aria-label=\"Play video:' assets/videos.js
+          grep -Fq 'youtu\.be' assets/videos.js
+          grep -q 'display:grid;grid-template-columns' website/src/pages/videos/index.astro
+          grep -q "siteBasePath=window.location.pathname.startsWith('/High-tech-entertainment-/')" assets/videos.js
+          grep -q "el.dataset.hteVideoLoaded='true'" assets/videos.js
+          grep -q 'aria-live' assets/admin-upload.js
+          grep -q 'aria-live' assets/admin-video.js
+          grep -q 'hte-channel-fieldset' admin/index.html
           node --check assets/app.js
           node --check assets/videos.js
           test -s assets/booking-confirmation.aac
@@ -68,7 +114,7 @@ jobs:
           grep -q '@2.119.0' account/index.html
           grep -q 'DEFAULT_COVER' website/src/components/PublicCatalogue.tsx
           grep -q 'high-tech-hero.svg' assets/app.js
-          grep -Fq '/\.(mp4' website/src/components/PublicCatalogue.tsx
+          grep -Eq 'isAudioFile.*mp4' website/src/components/PublicCatalogue.tsx
           grep -q 'AudioPlayer' website/src/components/PublicCatalogue.tsx
           grep -q 'hte-video-controls' website/src/components/PublicCatalogue.tsx
           grep -q 'id="booking-form"' account/index.html
@@ -85,7 +131,7 @@ jobs:
           grep -q 'async function profileLoad' assets/app.js
           grep -q 'profiles.*insert' assets/app.js
           grep -Eq 'assets/app.js\?v=[0-9]+' website/src/pages/index.astro
-          grep -Eq 'assets/videos.js\?v=[0-9]+' website/src/pages/index.astro
+          grep -Eq 'assets/videos.js\?v=[0-9]+' website/src/pages/videos/index.astro
           grep -q 'The music catalogue is taking too long to respond' assets/app.js
           grep -Fq "\$\$('[data-start-form],#contact-form,#booking-form,#feedback-form')" assets/app.js
           grep -q 'function withTimeout(promise,ms,message)' assets/app.js
@@ -94,7 +140,7 @@ jobs:
           grep -q 'id="primary-navigation"' website/src/pages/index.astro
           grep -q 'class="menu-toggle"' website/src/pages/index.astro
           grep -Eq 'assets/app.js\?v=[0-9]+' admin/index.html
-          grep -q 'assets/admin-upload.js?v=20261116-catalogue1' admin/index.html
+          grep -Eq 'assets/admin-upload.js\?v=[0-9]+' admin/index.html
           grep -q 'authNext' website/src/pages/index.astro
           grep -q 'callbackParams.delete' website/src/pages/index.astro
           grep -q 'loadAccountDownloads' assets/app.js
@@ -119,6 +165,30 @@ jobs:
           ! grep -R -n '2\.2\.10' website/src
           python -m json.tool package.json >/dev/null
           python -m json.tool website/package.json >/dev/null
+      - name: Validate Founder Studio form label relationships
+        run: |
+          python - <<'PY'
+          import re
+          html = open('admin/index.html', encoding='utf-8').read()
+          ids = [a or b for a,b in re.findall(r"\bid=(?:\"([^\"]+)\"|'([^']+)')", html)]
+          if len(ids) != len(set(ids)):
+              raise SystemExit('Founder Studio contains duplicate control IDs')
+          id_set = set(ids)
+          refs = [a or b for a,b in re.findall(r"<label\b[^>]*\bfor=(?:\"([^\"]+)\"|'([^']+)')", html, re.I)]
+          missing = [ref for ref in refs if ref not in id_set]
+          if missing:
+              raise SystemExit('Founder Studio labels reference missing controls: ' + ', '.join(missing))
+          labels = re.findall(r'<label\b([^>]*)>([\s\S]*?)</label>', html, re.I)
+          wrapped = [attrs for attrs, body in labels if re.search(r'<input\b', body, re.I)]
+          if any(re.search(r'\bfor=', attrs, re.I) for attrs in wrapped):
+              raise SystemExit('A wrapping checkbox label must not point to a different control')
+          unassociated = [attrs for attrs, body in labels if not re.search(r'\bfor=', attrs, re.I)]
+          if len(unassociated) != len(wrapped):
+              raise SystemExit('Every unassociated Founder Studio label must wrap its control')
+          if '<fieldset class="field full hte-channel-fieldset"><legend>Target channels</legend>' not in html:
+              raise SystemExit('Campaign channel options need a semantic fieldset/legend')
+          print(f'Founder Studio labels valid: {len(refs)} explicit, {len(wrapped)} implicit, {len(ids)} unique IDs')
+          PY
       - name: Check legacy JavaScript syntax
         run: find assets admin account -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
       - name: Validate sitemap XML

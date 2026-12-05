@@ -7,44 +7,61 @@ const outputPath = resolve(root, 'website/src/data/public-seo.json');
 const source = await readFile(configPath, 'utf8');
 const url = source.match(/url:\s*['"]([^'"]+)['"]/)?.[1];
 const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
-const empty = { artists: [], releases: [] };
 
 async function fetchPublic(table, select) {
   if (!url || !key) return [];
-  const endpoint = new URL('/rest/v1/' + table, url);
-  endpoint.search = new URLSearchParams({
-    select,
-    order: 'created_at.desc',
-    limit: '100'
-  }).toString();
+  const pageSize = 100;
+  const maxRows = 10000;
+  const allRows = [];
   try {
-    const response = await fetch(endpoint, {
-      headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) {
-      console.warn(`HTE SEO data: ${table} returned HTTP ${response.status}; dynamic pages will be skipped for this build.`);
-      return [];
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const endpoint = new URL('/rest/v1/' + table, url);
+      endpoint.search = new URLSearchParams({
+        select,
+        order: 'created_at.desc',
+        limit: String(pageSize),
+        offset: String(offset),
+        is_published: 'eq.true'
+      }).toString();
+      const response = await fetch(endpoint, {
+        headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) {
+        console.warn(`HTE SEO data: ${table} returned HTTP ${response.status} at offset ${offset}; keeping ${allRows.length} rows already fetched.`);
+        break;
+      }
+      const rows = await response.json();
+      if (!Array.isArray(rows) || rows.length === 0) break;
+      allRows.push(...rows.filter(row => row && row.id != null));
+      if (rows.length < pageSize) break;
     }
-    const rows = await response.json();
-    if (!Array.isArray(rows)) return [];
-    return rows.filter(row => row && row.id != null).map(row => {
+    return allRows.map(row => {
       const clean = {};
-      for (const field of ['id','name','title','bio','image_url','cover_url','release_date','spotify_url']) {
+      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
         if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
       }
       clean.id = String(row.id);
       return clean;
     });
   } catch (error) {
-    console.warn(`HTE SEO data: could not fetch ${table}; dynamic pages will be skipped for this build: ${error.message}`);
-    return [];
+    console.warn(`HTE SEO data: could not finish fetching ${table}; keeping ${allRows.length} rows already fetched: ${error.message}`);
+    return allRows.filter(row => row && row.id != null).map(row => {
+      const clean = {};
+      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
+        if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
+      }
+      clean.id = String(row.id);
+      return clean;
+    });
   }
 }
 
 const data = {
   artists: await fetchPublic('artists', 'id,name,bio,image_url,created_at'),
-  releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at')
+  releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at'),
+  tracks: await fetchPublic('tracks', 'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'),
+  videos: await fetchPublic('videos', 'id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
 };
 await writeFile(outputPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
-console.log(`HTE SEO data prepared: ${data.artists.length} public artist profiles and ${data.releases.length} public releases.`);
+console.log(`HTE SEO data prepared: ${data.artists.length} published artists, ${data.releases.length} published releases and ${data.tracks.length} published tracks and ${data.videos.length} published videos.`);

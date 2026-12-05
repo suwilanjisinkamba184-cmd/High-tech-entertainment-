@@ -20,3 +20,9 @@ verify_jwt = false
 
 [functions.sync-zambian-music]
 verify_jwt = false
+
+[functions.backfill-will-scott]
+verify_jwt = false
+
+[functions.sync-artist-catalogue]
+verify_jwt = false

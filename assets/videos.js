@@ -1,7 +1,9 @@
 (()=>{'use strict';
 const el=document.getElementById('public-videos');if(!el)return;
 const cfg=window.HTE_SUPABASE_CONFIG||{};
+const siteBasePath=window.location.pathname.startsWith('/High-tech-entertainment-/')?'/High-tech-entertainment-/':'/';
 const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const slugify=value=>String(value||'video').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,70)||'video';
 const safeHttps=value=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}};
 function videoPoster(value){const candidate=safeHttps(value);if(!candidate)return '';try{const host=new URL(candidate).hostname.toLowerCase();return host==='youtube.com'||host.endsWith('.youtube.com')||host==='youtu.be'||host.endsWith('.youtu.be')?'':candidate}catch{return ''}}
 function videoEmbed(value){
@@ -26,33 +28,42 @@ const featured=[
 let db=null;if(window.supabase&&cfg.url&&cfg.publishableKey){db=window.supabase.createClient(cfg.url,cfg.publishableKey,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}})}
 function videoCard(video){
  const src=safeHttps(video.video_url),embed=videoEmbed(src),title=esc(video.title||'High-Tech Entertainment video'),artist=video.artist?esc(video.artist)+' · ':'',description=esc(video.description||'Official video from High-Tech Entertainment');
- if(video.search_url){const href=safeHttps(video.search_url);if(!href)return '';return '<article class="video-card video-discovery-card"><div class="video-discovery-art" aria-hidden="true"><span>🇿🇲</span><small>NEW ZAMBIAN MUSIC</small></div><div class="video-card-copy"><span class="video-card-kicker">Fresh release</span><h3>'+title+'</h3><p>'+artist+description+'</p><a class="btn ghost" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Find official upload ↗</a></div></article>'}
+ if(video.search_url){const href=safeHttps(video.search_url);if(!href)return '';return '<article class="video-card video-discovery-card" data-video-source="external"><div class="video-discovery-art" aria-hidden="true"><span>🇿🇲</span><small>NEW ZAMBIAN MUSIC</small></div><div class="video-card-copy"><span class="video-card-kicker">Fresh release</span><h3 class="video-card-title" title="'+title+'">'+title+'</h3><p>'+artist+description+'</p><a class="btn ghost" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer">Find official upload for '+title+' ↗</a></div></article>'}
  if(!src)return '';
- const path=new URL(src).pathname.toLowerCase(),direct=path.includes('/storage/v1/object/')||/\.(mp4|webm|mov|m4v)$/i.test(path);let player='';
+ const path=new URL(src).pathname.toLowerCase(),direct=path.includes('/storage/v1/object/')||/\.(mp4|webm|mov|m4v)$/i.test(path);let player='';const videoSource=video.source_platform==='upload'||path.includes('/storage/v1/object/')?'hte':(embed&&/(youtube|youtu\.be)/i.test(new URL(src).hostname))?'youtube':'external';
  if(embed){
   let poster='';
   if(embed.includes('youtube-nocookie.com/embed/')){const match=embed.match(/\/embed\/([A-Za-z0-9_-]{11})/);if(match)poster='https://i.ytimg.com/vi/'+match[1]+'/hqdefault.jpg'}
   else{const candidate=safeHttps(video.thumbnail_url);if(candidate&&!/youtube|youtu\.be/i.test(new URL(candidate).hostname))poster=candidate}
-  player='<button class="video-preview" type="button" data-video-play data-embed="'+esc(embed)+'" data-title="'+title+'" aria-label="Play '+title+'">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy">':'')+'<span class="video-preview-play" aria-hidden="true">▶</span><span class="sr-only">Play video</span></button>';
- }else if(direct){const poster=videoPoster(video.thumbnail_url);player='<video controls preload="none"'+(poster?' poster="'+esc(poster)+'"':'')+' src="'+esc(src)+'"></video>'}
- else{player='<a class="video-external" href="'+esc(src)+'" target="_blank" rel="noopener noreferrer">Watch video ↗</a>'}
+  player='<button class="video-preview" type="button" data-video-play data-embed="'+esc(embed)+'" data-source="'+esc(src)+'" data-title="'+title+'" aria-label="Play '+title+'">'+(poster?'<img src="'+esc(poster)+'" alt="" loading="lazy">':'')+'<span class="video-preview-play" aria-hidden="true">▶</span><span class="sr-only">Play video</span></button>';
+  }else if(direct){const poster=videoPoster(video.thumbnail_url),extension=path.split('.').pop(),mime=extension==='webm'?'video/webm':extension==='mov'?'video/quicktime':'video/mp4',watermark=videoSource==='hte'?'<img class=\"hte-video-watermark\" src=\"'+esc(siteBasePath+'hte-universe-logo.jpg')+'\" alt=\"\" aria-hidden=\"true\">':'';player='<div class=\"hte-video-frame\"><video controls playsinline preload=\"metadata\" aria-label=\"Play video: '+title+'\" data-hte-video'+(poster?' poster=\"'+esc(poster)+'\"':'')+'><source src=\"'+esc(src)+'\" type=\"'+mime+'\">Your browser does not support HTML video.</video>'+watermark+'</div>'}
+ else{player='<a class="video-external" href="'+esc(src)+'" target="_blank" rel="noopener noreferrer">Watch '+title+' ↗</a>'}
  let download='';
  const original=safeHttps(video.download_url);
- if(original&&cfg.url){try{const origin=new URL(cfg.url).origin,downloadUrl=new URL(original);if(downloadUrl.origin===origin&&downloadUrl.pathname.includes('/storage/v1/object/public/hte-video/'))download='<a class="btn ghost video-download-original" href="'+esc(original)+'" download rel="noopener noreferrer">Download original ↓</a>'}catch{}}
- return '<article class="video-card'+(video.featured?' is-featured':'')+'">'+(video.featured?'<span class="video-card-kicker">Featured Zambian release</span>':'')+player+'<h3>'+title+'</h3><p>'+artist+description+'</p>'+download+'</article>';
+ if(embed&&embed.includes('youtube-nocookie.com/embed/'))download='<a class=\"btn ghost video-download-youtube\" href=\"'+esc(src)+'\" target=\"_blank\" rel=\"noopener noreferrer\" aria-label=\"Open YouTube download options for '+title+'\">YouTube download options ↗</a>'; 
+ if(original&&cfg.url){try{const origin=new URL(cfg.url).origin,downloadUrl=new URL(original);if(downloadUrl.origin===origin&&(/^\/storage\/v1\/object\/public\/hte-videos?\//).test(downloadUrl.pathname)){const href=original+(original.includes('?')?'&':'?')+'download';download='<a class="btn ghost video-download-original" href="'+esc(href)+'" download rel="noopener noreferrer">Download original ↓</a>'}}catch{}}
+ const videoYear=String(video.published_at||video.created_at||'').slice(0,4);const detailUrl=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(video.id||''))?siteBasePath+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title)+'/':'';const titleMarkup=detailUrl?'<a class="video-card-detail-title" href="'+esc(detailUrl)+'">'+title+'</a>':title;return '<article class="video-card'+(video.featured?' is-featured':'')+'" data-video-source="'+videoSource+'" data-video-year="'+esc(videoYear)+'">'+(video.featured?'<span class="video-card-kicker">Featured Zambian release</span>':'')+player+'<h3 class="video-card-title" title="'+title+'">'+titleMarkup+'</h3><p>'+artist+description+'</p>'+(detailUrl?'<a class="video-card-detail" href="'+esc(detailUrl)+'">View video page ↗</a>':'')+download+'</article>';
 }
 async function load(){
+ el.dataset.hteVideoLoaded='false';
  el.innerHTML='<div class="empty" role="status">Loading official videos…</div>';
  let own=[],sourceError=false,timeoutId;
  if(db){
   try{
-   const request=db.from('videos').select('id,title,artist,description,video_url,thumbnail_url,download_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60);
-   const {data,error}=await Promise.race([
+   const columns='id,title,artist,description,video_url,thumbnail_url,download_url,created_at,published_at,source_platform';
+   const request=Promise.all([
+    db.from('videos').select(columns).eq('is_published',true).order('created_at',{ascending:false}).limit(200),
+    db.from('videos').select(columns).eq('is_published',true).eq('source_platform','upload').order('created_at',{ascending:false}).limit(200)
+   ]);
+   const [recentResult,uploadedResult]=await Promise.race([
     request,
     new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error('HTE video catalogue request timed out after 12 seconds.')),12000)})
    ]);
-   if(error)throw error;
-   own=data||[];
+   if(recentResult.error)throw recentResult.error;
+   if(uploadedResult.error)throw uploadedResult.error;
+   const merged=new Map();
+   [...(recentResult.data||[]),...(uploadedResult.data||[])].forEach(video=>merged.set(video.id,video));
+   own=[...merged.values()].sort((a,b)=>Date.parse(b.created_at||'')-Date.parse(a.created_at||''));
   }catch(error){
    sourceError=true;
    console.warn('HTE public video catalogue unavailable; showing curated YouTube releases.',error);
@@ -66,6 +77,7 @@ async function load(){
  const curated=featured.filter(v=>{const id=videoEmbed(v.video_url).split('/embed/')[1]?.split('?')[0];return (!id||!ids.has(id))&&!ownKeys.has(key(v))});
  const cards=[...own.map(v=>videoCard(v)).filter(Boolean),...curated.map(v=>videoCard(v)).filter(Boolean)];
  el.innerHTML=cards.length?cards.join(''):'<div class="empty" role="status">New videos will appear here soon.</div>';
+ el.dataset.hteVideoLoaded='true';
  if(sourceError)el.insertAdjacentHTML('beforeend','<p class="video-source-note" role="status">Showing selected YouTube releases while the HTE video catalogue reconnects. <button class="btn ghost" type="button" data-video-retry>Retry HTE videos</button></p>');
 }
 function mountArtistSubmission(){
@@ -75,14 +87,14 @@ function mountArtistSubmission(){
  panel.className='panel artist-video-submit';
  panel.style.marginTop='24px';
  panel.setAttribute('aria-labelledby','artist-video-submit-title');
- panel.innerHTML='<div class="eyebrow">FOUNDER VIDEO PUBLISHING</div><h3 id="artist-video-submit-title">Add a YouTube video.</h3><p>Only the verified HTE founder account can add and publish YouTube videos to the shared website and Android catalogue.</p><div id="artist-video-signin" class="status">Sign in to your HTE account before submitting a video. <a href="account/">Sign in or create an account ↗</a></div><form id="artist-video-submit-form" hidden><div class="field"><label for="artist-video-url">Public YouTube video URL</label><input id="artist-video-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." required maxlength="500"></div><label class="artist-video-rights" style="display:flex;gap:10px;align-items:flex-start;margin:14px 0"><input name="rights_confirmed" type="checkbox" required style="margin-top:4px"><span>I own this video or have permission from the rights holder to submit and share it on HTE.</span></label><button class="btn gold" type="submit">Submit video</button><div id="artist-video-submit-status" class="status" role="status" aria-live="polite"></div></form>';
+ panel.innerHTML='<div class="eyebrow">FOUNDER VIDEO PUBLISHING</div><h3 id="artist-video-submit-title">Add a YouTube video.</h3><p>Only the verified HTE founder account can add and publish YouTube videos to the shared website and Android catalogue.</p><div id="artist-video-signin" class="status">Sign in to your HTE account before submitting a video. <a href="'+siteBasePath+'account/">Sign in or create an account ↗</a></div><form id="artist-video-submit-form" hidden><div class="field"><label for="artist-video-url">Public YouTube video URL</label><input id="artist-video-url" name="url" type="url" inputmode="url" autocomplete="url" placeholder="https://www.youtube.com/watch?v=..." required maxlength="500"></div><label class="artist-video-rights" style="display:flex;gap:10px;align-items:flex-start;margin:14px 0"><input name="rights_confirmed" type="checkbox" required style="margin-top:4px"><span>I own this video or have permission from the rights holder to submit and share it on HTE.</span></label><button class="btn gold" type="submit">Submit video</button><div id="artist-video-submit-status" class="status" role="status" aria-live="polite"></div></form>';
  el.insertAdjacentElement('afterend',panel);
  const form=panel.querySelector('#artist-video-submit-form'),signin=panel.querySelector('#artist-video-signin'),status=panel.querySelector('#artist-video-submit-status');
  const say=(message,kind='')=>{status.textContent=message;status.className='status '+kind};
  async function updateAuth(){
   try{
    const {data,error}=await authDb.auth.getSession();if(error)throw error;
-   if(!data?.session){form.hidden=true;signin.hidden=false;signin.innerHTML='Sign in to your HTE founder account before publishing a video. <a href="account/">Open My Account ↗</a>';return}
+   if(!data?.session){form.hidden=true;signin.hidden=false;signin.innerHTML='Sign in to your HTE founder account before publishing a video. <a href="'+siteBasePath+'account/">Open My Account ↗</a>';return}
    const {data:role,error:roleError}=await authDb.rpc('hte_my_role');if(roleError)throw roleError;
    const owner=String(role||'').trim().toLowerCase()==='owner';
    form.hidden=!owner;signin.hidden=owner;
@@ -116,7 +128,7 @@ el.addEventListener('click',event=>{
  const frame=document.createElement('iframe');frame.className='video-embed';
  frame.title=button.dataset.title||'High-Tech Entertainment video';frame.src=url.href;
  frame.loading='eager';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
- frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';button.replaceWith(frame)
+ frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';button.replaceWith(frame);const fallback=document.createElement('a');fallback.className='video-external';fallback.href=safeHttps(button.dataset.source);fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='If playback is unavailable, open the official video ↗';if(fallback.href)frame.insertAdjacentElement('afterend',fallback)
 });
 let videoCatalogueChannel=null;
 if(db){

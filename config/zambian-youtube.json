@@ -1,39 +1,41 @@
 {
   "_comment": "Controls scripts/youtube_zambian_sync.py. Edit freely; no code changes needed.",
-
   "supabase_url": "https://wqrxacjbsldbnoekbkbf.supabase.co",
-
   "publish_immediately": true,
-  "max_posts_per_run": 8,
-  "lookback_days": 21,
+  "max_posts_per_run": 20,
+  "lookback_days": 45,
   "region_code": "ZM",
-
   "min_duration_seconds": 60,
   "max_duration_seconds": 900,
-
   "per_channel_results": 10,
   "per_query_results": 10,
-
   "_channels_comment": "Channel handles (@name) or raw UC... ids. VERIFY these before relying on them - a wrong handle is skipped with a warning, it will not break the run. Add your favourite Zambian artists and labels here.",
   "channels": [
-    "@YoMaps",
+    "UCN-RwhWMjLaWKl5Xu9NbJSg",
     "@Chef187Official",
-    "@Macky2Official",
-    "@SlapdeeOfficial",
+    "UCdoWhu7jCNzEC5Mpd-BI08g",
+    "UCnm97p9hpaBhC5ZZne0YQfg",
     "@ChileOneMrZambia",
-    "@RobertoZambia",
+    "UCf3BbgoZSTbdhMgaPnPn12w",
     "@Kupakontra",
     "@simpledealer-s3z",
     "@spoonmwaba",
     "@vinchenzombale",
-    "@dopeboyszambia7995"
+    "@dopeboyszambia7995",
+    "@willscottzm412",
+    "UCLsKiqnJEketzQrXtMz9iAA",
+    "UC2AgAiyRrH0_ozzCDUYT0hg",
+    "https://www.youtube.com/watch?v=UEX4kHizTdo",
+    "UCp6Myu7k7yPeXhCgKLDaelA",
+    "@lighteningrv"
   ],
-
   "_queries_comment": "Keyword discovery. Each query costs 100 of the 10,000 daily quota units, so keep this list to about 5 or fewer.",
   "queries": [
     "Zambian music official video",
     "Zambia new song official audio",
     "Zed music new release",
     "Zambian artist official music video"
-  ]
+  ],
+  "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
+  "catalogue_sync_revision": 7
 }

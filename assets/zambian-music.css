@@ -6,6 +6,8 @@
 .video-card{min-width:0;overflow:hidden;border:1px solid rgba(212,179,109,.22);border-radius:3px;background:linear-gradient(145deg,#171716,#101112);padding:0 0 18px}
 .video-card h3{margin:14px 16px 6px;font-family:Georgia,'Times New Roman',serif;font-size:1.25rem;font-weight:500;line-height:1.2}
 .video-card p{margin:0 16px;color:#aaa69d;font-size:.82rem;line-height:1.65}
+.video-card h3.video-card-title{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere;min-height:2.4em}
+.video-card p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .video-embed{display:block;width:100%;aspect-ratio:16/9;height:auto;border:0;background:#050505}
 .video-card-kicker{display:inline-block;margin:13px 16px 0;color:#f5e7bf;font-size:.61rem;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
 .video-card.is-featured .video-card-kicker+.video-embed{margin-top:10px}

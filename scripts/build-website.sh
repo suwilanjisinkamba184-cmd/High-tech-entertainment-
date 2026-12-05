@@ -8,9 +8,10 @@ cd "$ROOT"
 # Founder Studio, and legacy Supabase modules are copied alongside it.
 mkdir -p website/public
 cp high-tech-logo.svg website/public/high-tech-logo.svg
+cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
 
-# Pre-render public artist profiles (including draft profiles) and published releases for search-engine discovery.
+# Pre-render published artist, release, track and video detail pages for search and discovery.
 node scripts/generate-public-seo-data.mjs
 
 npm --prefix website install --no-audit --no-fund
@@ -44,8 +45,23 @@ fi
 rm -f dist/assets/booking-confirmation.aac
 test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be published" >&2; exit 1; }
 
-cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg music-spotlight.html dist/
+cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg hte-universe-logo.jpg music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
+
+# Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
+grep -Fq 'href={base + "music/"}' website/src/pages/index.astro || { echo "Homepage music destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "videos/"}' website/src/pages/index.astro || { echo "Homepage video destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "services/"}' website/src/pages/index.astro || { echo "Homepage services destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "bookings/"}' website/src/pages/index.astro || { echo "Homepage booking destination is missing." >&2; exit 1; }
+! grep -Fq 'id="public-tracks"' website/src/pages/index.astro || { echo "Music catalogue must stay on its dedicated page." >&2; exit 1; }
+! grep -Fq 'id="public-videos"' website/src/pages/index.astro || { echo "Video catalogue must stay on its dedicated page." >&2; exit 1; }
+! grep -Fq 'id="booking-form"' website/src/pages/index.astro || { echo "Booking form must stay on its dedicated page." >&2; exit 1; }
+test -s assets/catalogue-experience.js || { echo "Catalogue search and archive controller is missing." >&2; exit 1; }
+test -s assets/catalogue-experience.css || { echo "Catalogue search and archive styles are missing." >&2; exit 1; }
+
+# Ensure the public video catalogue retains recent YouTube posts and older HTE uploads with real download links.
+grep -Fq "eq('source_platform','upload')" assets/videos.js || { echo "Public video catalogue must include uploaded HTE videos outside the recent-feed window." >&2; exit 1; }
+grep -Fq "video-download-original" assets/videos.js || { echo "Public uploaded-video download control is missing." >&2; exit 1; }
 
 for file in terms-of-service.html; do
   if [ ! -s "$file" ]; then
@@ -55,18 +71,20 @@ for file in terms-of-service.html; do
   install -D -m 0644 "$file" "dist/$file"
 done
 
+node scripts/validate-public-seo.mjs
+
 for file in google31fdb4754075f7bd.html googled2aa97c2eb951371.html; do
   if [ -s "$file" ]; then cp "$file" dist/; fi
 done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg; do
+for file in index.html app-download.html robots.txt sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
 done
-for file in services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html; do
+for file in services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html; do
   test -s "dist/$file" || { echo "Missing published SEO service page: $file" >&2; exit 1; }
 done
 if [ ! -s dist/assets/booking-confirmation.mp3 ]; then
@@ -85,19 +103,26 @@ import xml.etree.ElementTree as ET
 root = Path("dist")
 homepage = (root / "index.html").read_text(encoding="utf-8")
 required_homepage_markers = (
-    "Welcome to",
-    "HTE Universe.",
+    "Music production and artist promotion",
+    "in Zambia.",
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
-    "assets/videos.js?v=",
-    "public-tracks",
+    "Choose your destination.",
+    "Music &amp; Artists",
+    "Watch videos",
+    "View services",
+    "Make a booking",
     "supabase-config.js",
     "_astro/",
 )
 missing_homepage = [marker for marker in required_homepage_markers if marker not in homepage]
 if missing_homepage:
     raise SystemExit("Published homepage is missing Astro UI markers: " + ", ".join(missing_homepage))
+
+video_page = (root / "videos" / "index.html").read_text(encoding="utf-8")
+if "assets/videos.js?v=" not in video_page:
+    raise SystemExit("Dedicated videos page is missing its video catalogue loader.")
 
 ET.parse(root / "sitemap.xml")
 missing = []
@@ -274,5 +299,8 @@ for route in account admin; do
 done
 grep -Eq 'href="[^"]*account/"' dist/index.html || { echo "Homepage is missing the account navigation link." >&2; exit 1; }
 grep -Eq 'href="[^"]*admin/"' dist/index.html || { echo "Homepage is missing the Founder Studio navigation link." >&2; exit 1; }
+
+# Check every generated HTML page for broken local links/assets and missing image alt attributes.
+node scripts/validate-public-links.mjs
 
 echo "Astro + React website build output prepared in dist/"

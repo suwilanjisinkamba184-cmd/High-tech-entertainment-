@@ -1,5 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
-import type { FormEvent } from 'react';
+import type { SyntheticEvent } from 'react';
 import { useEffect, useRef, useState } from 'react';
 
 type FormStatus = { kind: 'success' | 'error'; message: string };
@@ -30,7 +30,7 @@ export default function PublicFeedbackForm() {
     if (formRef.current) formRef.current.dataset.startedAt = String(Date.now());
   }, []);
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
     const form = event.currentTarget;

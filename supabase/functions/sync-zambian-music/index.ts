@@ -11,7 +11,24 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   status,
   headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
+const blocked = /\b(live stream|live performance|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
+const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "artist";
+const knownNames: Record<string,string> = { "ucdowhu7jcnzec5mpd-bi08g": "Macky 2", "ucnm97p9hpabhc5zzne0yqfg": "Slapdee", "ucf3bbgozstbdhmgapnpn12w": "Roberto", "ucn-rwhwmjlawkl5xu9nbjsg": "Yo Maps", "uc2agaiyrrh0_ozzcduyt0hg": "Shenky", "ucracfmxcx9zqjwstctqgalg": "Kupa Kontra",
+  "ucgrak2xfjldlovqhummvy5w": "Simple Dealer", "ucxis59pradzwvf-em02u4qw": "Briness Aka. Spoon Mwaba",
+  "ucy1enimykyqfsyvuv0brmww": "Vinchenzo M'bale", "ucv3n9i7pvi33s8a1adbyljg": "Dope Boys Zambia",
+  "uc4ynjqxekk98ip5rmeq9agg": "Will Scott ZM", "uc3ngm_xhnqzjtpfkmxme95a": "Chile One Mr Zambia",
+  "uclskiqnjeketzqrxtmz9iaa": "Lightening R V Lighters International.", "ucb9qmgolojzy0snohiqbola": "Chef 187",
+  "uc2rlbtemf88vnsheyadwduw": "Ace Trap", "ucp6myu7k7ypexhcgkldaela": "Riskey Chimo" };
+
+function cleanTrackTitle(value: string) {
+  const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  const parts = normalized.split(/\s+[-–—]\s+/);
+  const candidate = parts.length > 1 ? parts[parts.length - 1] : normalized;
+  return candidate
+    .replace(/\s*\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\)\s*/ig, " ")
+    .replace(/\s+/g, " ")
+    .trim() || normalized;
+}
 
 function durationSeconds(value: string) {
   const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
@@ -62,7 +79,9 @@ Deno.serve(async (req) => {
   try {
     const channelResults = await Promise.all(channels.map(async (handle: string) => {
       try {
-        const resolved = await youtube(youtubeKey, "channels", { part: "snippet,contentDetails", forHandle: handle.replace(/^@/, "") });
+        const channelIdentifier = handle.replace(/^@/, "");
+        const channelQuery: Record<string, string> = /^UC[A-Za-z0-9_-]{20,}$/.test(channelIdentifier) ? { id: channelIdentifier } : { forHandle: channelIdentifier };
+        const resolved = await youtube(youtubeKey, "channels", { part: "snippet,contentDetails", ...channelQuery });
         const channel = resolved.items?.[0];
         if (!channel?.id || !channel.contentDetails?.relatedPlaylists?.uploads) return null;
         return { id: channel.id, name: channel.snippet?.title || handle, uploads: channel.contentDetails.relatedPlaylists.uploads };
@@ -71,7 +90,16 @@ Deno.serve(async (req) => {
         return null;
       }
     }));
-    const approved = channelResults.filter(Boolean) as {id:string;name:string;uploads:string}[];
+    const approved = channelResults.filter(Boolean) as {id:string;name:string;uploads:string;artistId?:string}[];
+    for (const channel of approved) {
+      channel.name = knownNames[channel.id.toLowerCase()] || channel.name;
+      const slug = slugify(channel.name);
+      const { data: artistRow, error: upsertError } = await admin.from("artists").upsert({
+        name: channel.name, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.", is_published: true,
+      }, { onConflict: "slug" }).select("id").single();
+      if (upsertError) throw upsertError;
+      channel.artistId = artistRow.id;
+    }
     const playlistResults = await Promise.all(approved.map(async channel => {
       try {
         const result = await youtube(youtubeKey, "playlistItems", {
@@ -81,6 +109,7 @@ Deno.serve(async (req) => {
           id: item.contentDetails?.videoId,
           channelId: channel.id,
           channelName: channel.name,
+          artistId: channel.artistId,
           publishedAt: item.snippet?.publishedAt || item.contentDetails?.videoPublishedAt || "",
         })).filter((item: any) => item.id && Date.parse(item.publishedAt) >= cutoff);
       } catch (error) {
@@ -136,9 +165,81 @@ Deno.serve(async (req) => {
       const { error: insertError } = await admin.from("videos").insert(rows);
       if (insertError) throw insertError;
     }
+
+    // The Music catalogue uses tracks; keep YouTube releases discoverable there too.
+    // These remain external links: never copy the YouTube media or enable downloads.
+    const candidateTracks = eligible.map(video => {
+      const candidate = candidateById.get(video.id);
+      const thumbs = video.snippet?.thumbnails || {};
+      const thumbnail = thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || "";
+      const rawTitle = String(video.snippet?.title || "Untitled track").slice(0, 240);
+      const normalizedRawTitle = rawTitle.replace(/_/g, " ");
+      const priority = /\bofficial\s+(?:music\s+)?audio\b/i.test(normalizedRawTitle)
+        ? 0
+        : /\bofficial\s+(?:music\s+)?video\b/i.test(normalizedRawTitle)
+        ? 1
+        : 2;
+      return {
+        priority,
+        track: {
+          title: cleanTrackTitle(rawTitle),
+          artist: String(candidate?.channelName || video.snippet?.channelTitle || "Unknown artist").slice(0, 160),
+          artist_id: candidate?.artistId || null,
+          source_url: "https://www.youtube.com/watch?v=" + video.id,
+          source_platform: "youtube",
+          cover_url: thumbnail,
+          genre: "Music",
+          duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
+          is_published: true,
+          rights_status: "external_link",
+          download_allowed: false,
+          download_branding_status: "not_applicable",
+        },
+      };
+    }).filter(item => !!item.track.title && !!item.track.source_url);
+
+    // Prefer official audio over a matching official music video and prevent
+    // duplicate title/artist entries when a channel uploads both versions.
+    const preferredByKey = new Map<string, typeof candidateTracks[number]>();
+    for (const candidate of candidateTracks) {
+      const key = candidate.track.title.trim().toLowerCase() + "|" + candidate.track.artist.trim().toLowerCase();
+      const current = preferredByKey.get(key);
+      if (!current || candidate.priority < current.priority) preferredByKey.set(key, candidate);
+    }
+    const trackCandidates = Array.from(preferredByKey.values()).map(item => item.track);
+
+    let importedTracks = 0;
+    if (trackCandidates.length) {
+      const trackUrls = trackCandidates.map(track => track.source_url);
+      const uniqueArtists = [...new Set(trackCandidates.map(track => track.artist))];
+      const uniqueTitles = [...new Set(trackCandidates.map(track => track.title))];
+      const { data: existingTracks, error: trackLookupError } = await admin
+        .from("tracks")
+        .select("id,source_url,artist_id")
+        .in("source_url", trackUrls);
+      if (trackLookupError) throw trackLookupError;
+      const existingTrackUrls = new Set((existingTracks || []).map((track: any) => track.source_url));
+      for (const existingTrack of existingTracks || []) {
+        if (!existingTrack.artist_id) {
+          const candidate = trackCandidates.find(track => track.source_url === existingTrack.source_url);
+          if (candidate?.artist_id) {
+            const { error: linkError } = await admin.from("tracks").update({ artist_id: candidate.artist_id }).eq("id", existingTrack.id).is("artist_id", null);
+            if (linkError) throw linkError;
+          }
+        }
+      }
+      const newTracks = trackCandidates.filter(track => !existingTrackUrls.has(track.source_url));
+      if (newTracks.length) {
+        const { error: trackInsertError } = await admin.from("tracks").insert(newTracks);
+        if (trackInsertError) throw trackInsertError;
+        importedTracks = newTracks.length;
+      }
+    }
+
     return reply({
       success: true,
       imported: rows.length,
+      importedTracks,
       skippedDuplicates: eligible.length - rows.length,
       scannedChannels: approved.length,
       titles: rows.map(row => row.title),

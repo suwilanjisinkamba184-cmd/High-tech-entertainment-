@@ -1,0 +1,28 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PublicCatalogue from '../../components/PublicCatalogue';
+import PublicPageNav from '../../components/PublicPageNav.astro';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/music/';
+---
+<SiteLayout title="Discover Music & Artists | HTE Universe" description="Discover the HTE Universe music catalogue: official tracks, artist profiles, releases and full-track playback options from High-Tech Entertainment." canonical={canonical} needsSupabase={true} loadFonts={true}>
+  <PublicPageNav base={base} active="music" />
+  <main class="focused-route music-route">
+    <header class="focused-route-hero">
+      <p class="eyebrow">HTE UNIVERSE · LISTEN & DISCOVER</p>
+      <h1>Find your next <span>sound.</span></h1>
+      <p>Browse official tracks, artist profiles and releases in one dedicated listening space. Search by title or artist, filter by genre, save favourites and open full artist profiles.</p>
+      <div class="focused-route-actions"><a class="btn ghost" href={base}>← Home</a><a class="btn gold" href={base + 'videos/'}>Explore videos ↗</a></div>
+    </header>
+    <PublicCatalogue client:load base={base} logoSrc={base + "hte-universe-logo.jpg"} />
+  </main>
+</SiteLayout>
+<style>
+  .focused-route{width:min(1280px,calc(100% - 36px));margin:0 auto;padding:clamp(36px,7vw,86px) 0 72px}
+  .focused-route-hero{max-width:900px;margin:0 auto 28px}
+  .focused-route-hero h1{font-size:clamp(2.8rem,8vw,6rem);line-height:.98;letter-spacing:-.07em;margin:18px 0}
+  .focused-route-hero h1 span{background:linear-gradient(120deg,#f0d99e,#bfc3c7);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .focused-route-hero>p:not(.eyebrow){max-width:62ch;color:#aaa;line-height:1.8}
+  .focused-route-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+  @media(max-width:560px){.focused-route{width:calc(100% - 24px)}}
+</style>

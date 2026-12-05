@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
-const { title = 'HTE Universe — Music. Beats. Production. Beyond.', description = 'Discover music, artists, videos and creative services from HTE Universe, the official digital entertainment platform of High-Tech Entertainment.', canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/', image = 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?fit=crop&w=1200&h=630&q=85&fm=jpg', needsSupabase = false, loadFonts = false, imageAlt = 'High-Tech Entertainment music production and creative services' } = Astro.props;
+import '../styles/public-media-pages.css';
+const { title = 'HTE Universe — Music. Beats. Production. Beyond.', description = 'Discover music, artists, videos and creative services from HTE Universe, the official digital entertainment platform of High-Tech Entertainment.', canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/', image = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/hte-universe-logo.jpg', needsSupabase = false, loadFonts = false, imageAlt = 'HTE Universe logo with a metallic gold-and-silver HTE monogram and globe' } = Astro.props;
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
 ---
 <!doctype html>
@@ -40,9 +41,16 @@ const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL :
     </>}
     <link rel="stylesheet" href={`${base}assets/emil-interaction-polish.css?v=1`} />
     <link rel="stylesheet" href={`${base}assets/hte-universe-2026.css?v=1`} />
+    <link rel="stylesheet" href={`${base}assets/hte-player.css?v=20261125-1`} />
+    <link rel="stylesheet" href={`${base}assets/hte-universe-full-ui.css?v=20261125-1`} />
+    <link rel="stylesheet" href={`${base}assets/catalogue-experience.css?v=2`} />
     <title>{title}</title>
+    <link rel="stylesheet" href={base + "assets/hte-responsive-refinement.css?v=20261205-1"} />
+    <link rel="stylesheet" href={`${base}assets/hte-universe-design-system.css?v=20261205-1`} />
   </head>
   <body>
     <slot />
+    <script is:inline defer src={`${base}assets/catalogue-experience.js?v=2`}></script>
+    <script is:inline defer src={`${base}assets/hte-player.js?v=20261125-1`}></script>
   </body>
 </html>
