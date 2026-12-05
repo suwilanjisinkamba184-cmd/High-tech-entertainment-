@@ -89,16 +89,11 @@ Deno.serve(async (req) => {
     for (const channel of approved) {
       channel.name = knownNames[channel.id.toLowerCase()] || channel.name;
       const slug = slugify(channel.name);
-      const { data: found, error: findError } = await admin.from("artists").select("id").eq("slug", slug).maybeSingle();
-      if (findError) throw findError;
-      if (found?.id) channel.artistId = found.id;
-      else {
-        const { data: created, error: createError } = await admin.from("artists").insert({
-          name: channel.name, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.", is_published: true,
-        }).select("id").single();
-        if (createError) throw createError;
-        channel.artistId = created.id;
-      }
+      const { data: artistRow, error: upsertError } = await admin.from("artists").upsert({
+        name: channel.name, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.", is_published: true,
+      }, { onConflict: "slug" }).select("id").single();
+      if (upsertError) throw upsertError;
+      channel.artistId = artistRow.id;
     }
     const playlistResults = await Promise.all(approved.map(async channel => {
       try {
