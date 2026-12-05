@@ -76,6 +76,16 @@ Deno.serve(async (req) => {
       "ucdowhu7jcnzec5mpd-bi08g": "Macky 2",
       "ucnm97p9hpabhc5zzne0yqfg": "Slapdee",
       "ucf3bbgozstbdhmgapnpn12w": "Roberto",
+      "ucracfmxcx9zqjwstctqgalg": "Kupa Kontra",
+      "ucgrak2xfjldlovqhummvy5w": "Simple Dealer",
+      "ucxis59pradzwvf-em02u4qw": "Briness Aka. Spoon Mwaba",
+      "ucy1enimykyqfsyvuv0brmww": "Vinchenzo M'bale",
+      "ucv3n9i7pvi33s8a1adbyljg": "Dope Boys Zambia",
+      "uc4ynjqxekk98ip5rmeq9agg": "Will Scott ZM",
+      "uc3ngm_xhnqzjtpfkmxme95a": "Chile One Mr Zambia",
+      "uclskiqnjeketzqrxtmz9iaa": "Lightening R V Lighters International.",
+      "ucb9qmgolojzy0snohiqbola": "Chef 187",
+      "uc2rlbtemf88vnsheyadwduw": "Ace Trap"
     };
     const artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
     const slug = slugify(artistName);
