@@ -271,11 +271,11 @@ h1,h2,h3,.brand-wordmark{font-family:"Montserrat",system-ui,sans-serif}
 
 (function(){var y=document.getElementById('year');if(y)y.textContent=new Date().getFullYear();
 var b=document.querySelector('.menu-toggle'),n=document.getElementById('primary-navigation');
-if(b&&n){b.addEventListener('click',function(){var o=n.classList.toggle('open');b.setAttribute('aria-expanded',o)});n.addEventListener('click',function(e){if(e.target.tagName==='A'){n.classList.remove('open');b.setAttribute('aria-expanded','false')}})}
+if(b&&n){var setMenu=function(open){n.classList.toggle('open',open);b.setAttribute('aria-expanded',String(open));b.setAttribute('aria-label',open?'Close navigation menu':'Open navigation menu')};setMenu(false);b.addEventListener('click',function(){setMenu(b.getAttribute('aria-expanded')!=='true')});n.addEventListener('click',function(e){if(e.target instanceof Element&&e.target.closest('a'))setMenu(false)});document.addEventListener('click',function(e){if(!b.contains(e.target)&&!n.contains(e.target))setMenu(false)});window.addEventListener('resize',function(){if(window.innerWidth>1100)setMenu(false)})}
 
 // YouTube preview and playback are handled once by assets/videos.js.
 var links=[].slice.call(document.querySelectorAll('.navlinks a[href^="#"]'));if('IntersectionObserver'in window){var so=new IntersectionObserver(function(a){a.forEach(function(e){if(e.isIntersecting){links.forEach(function(l){l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id)})}})},{rootMargin:'-45% 0px -50% 0px'});links.forEach(function(l){var t=document.querySelector(l.getAttribute('href'));if(t)so.observe(t)})}
-addEventListener('keydown',function(e){if(e.key==='Escape'&&n){n.classList.remove('open');b&&b.setAttribute('aria-expanded','false')}});
+addEventListener('keydown',function(e){if(e.key==='Escape'&&n&&n.classList.contains('open')){setMenu(false);b&&b.focus()}});
 document.querySelectorAll('.reveal').forEach(function(e){e.classList.add('in')})})();
 
   </script>
