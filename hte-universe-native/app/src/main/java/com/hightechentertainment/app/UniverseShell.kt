@@ -636,7 +636,9 @@ fun UniverseShell() {
                     onDownloadTrack = { track -> startDownload(if (track.downloadAllowed && track.downloadBrandingStatus == "ready") track.brandedAudioUrl else null, track.title, "audio", track.id, track.sourcePlatform, track.sourceUrl ?: track.audioUrl, track.downloadAllowed, track.rightsStatus) },
                     favouriteTrackIds = favouriteTrackIds, onToggleFavourite = ::toggleFavourite,
                     onDownloadVideo = { startDownload(it.downloadUrl, it.title, "video") },
-                    onRefresh = ::refreshCatalogue
+                    onRefresh = ::refreshCatalogue,
+                    recentlyPlayedTracks = recentlyPlayedTrackIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } },
+                    catalogueError = catalogueError
                 )
                 UniverseTab.DISCOVER -> DiscoverScreen(
                     tracks = tracks, artists = artists, isLoading = isLoading, error = catalogueError,
@@ -906,7 +908,8 @@ private fun HomeScreen(
     onExplore: () -> Unit, onLibrary: () -> Unit, onVideos: () -> Unit, onVoice: () -> Unit, onProfile: () -> Unit, onSettings: () -> Unit, onArtistClick: (ArtistDto) -> Unit,
     onPlayTrack: (TrackDto) -> Unit, onPlayPlaylist: (PlaylistDto) -> Unit, onPlayVideo: (VideoDto) -> Unit,
     onDownloadTrack: (TrackDto) -> Unit, onDownloadVideo: (VideoDto) -> Unit,
-    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit
+    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit,
+    recentlyPlayedTracks: List<TrackDto> = emptyList(), catalogueError: String? = null
 ) {
     MusicHomeScreen(
         tracks = tracks, artists = artists, releases = releases, videos = videos, playlists = playlists, playlistTracks = playlistTracks,
@@ -915,7 +918,7 @@ private fun HomeScreen(
         onPlayTrack = onPlayTrack, onPlayPlaylist = onPlayPlaylist, onPlayVideo = onPlayVideo,
         onDownloadTrack = onDownloadTrack, onDownloadVideo = onDownloadVideo,
         favouriteTrackIds = favouriteTrackIds, onToggleFavourite = onToggleFavourite,
-        onRefresh = onRefresh
+        onRefresh = onRefresh, recentlyPlayedTracks = recentlyPlayedTracks, catalogueError = catalogueError
     )
 }
 
@@ -1460,18 +1463,6 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    LaunchedEffect(player, quality) {
-        val maxVideoSize = when (quality) {
-            "LOW" -> 640 to 360
-            "MEDIUM" -> 854 to 480
-            "HIGH" -> 1920 to 1080
-            else -> Int.MAX_VALUE to Int.MAX_VALUE
-        }
-        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-            .setMaxVideoSize(maxVideoSize.first, maxVideoSize.second)
-            .build()
-    }
-
     var playbackError by remember { mutableStateOf<String?>(null) }
     var isBuffering by remember { mutableStateOf(false) }
     var videoPlaying by remember { mutableStateOf(false) }
@@ -1480,7 +1471,23 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
     var videoDuration by remember { mutableLongStateOf(0L) }
     var isSeeking by remember { mutableStateOf(false) }
     var seekFraction by remember { mutableStateOf(0f) }
+    var videoVolume by remember(player) { mutableFloatStateOf(player.volume) }
+    var lastVideoVolume by remember(player) { mutableFloatStateOf(player.volume.takeIf { it > 0f } ?: 1f) }
+    var captionsEnabled by remember(player) { mutableStateOf(false) }
     val isSeekingNow by rememberUpdatedState(isSeeking)
+
+    LaunchedEffect(player, quality, captionsEnabled) {
+        val maxVideoSize = when (quality) {
+            "LOW" -> 640 to 360
+            "MEDIUM" -> 854 to 480
+            "HIGH" -> 1920 to 1080
+            else -> Int.MAX_VALUE to Int.MAX_VALUE
+        }
+        player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+            .setMaxVideoSize(maxVideoSize.first, maxVideoSize.second)
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !captionsEnabled)
+            .build()
+    }
 
     fun toggleVideoPlayback() {
         if (player.isPlaying) {
@@ -1490,6 +1497,20 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
             if (player.playbackState == Player.STATE_ENDED) player.seekTo(0L)
             player.play()
         }
+    }
+
+    fun toggleVideoMute() {
+        if (videoVolume > 0.001f) {
+            lastVideoVolume = videoVolume
+            videoVolume = 0f
+        } else {
+            videoVolume = lastVideoVolume.coerceIn(0.1f, 1f)
+        }
+        player.volume = videoVolume
+    }
+
+    fun toggleVideoCaptions() {
+        captionsEnabled = !captionsEnabled
     }
 
     LaunchedEffect(player) {
@@ -1709,6 +1730,47 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
                                 }
                                 Text(formatVideoTime(videoDuration), color = ShellMuted, fontSize = 10.sp)
                             }
+                        }
+                    }
+                    if (validUrl) {
+                        Row(
+                            Modifier.fillMaxWidth().background(ShellPanel, RoundedCornerShape(14.dp)).padding(horizontal = 8.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            IconButton(onClick = ::toggleVideoMute, modifier = Modifier.size(40.dp)) {
+                                Icon(
+                                    if (videoVolume <= 0.001f) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
+                                    if (videoVolume <= 0.001f) "Unmute video" else "Mute video",
+                                    tint = ShellGold
+                                )
+                            }
+                            Slider(
+                                value = videoVolume,
+                                onValueChange = { nextVolume ->
+                                    videoVolume = nextVolume
+                                    if (nextVolume > 0.001f) lastVideoVolume = nextVolume
+                                    player.volume = nextVolume
+                                },
+                                valueRange = 0f..1f,
+                                modifier = Modifier.weight(1f),
+                                colors = SliderDefaults.colors(
+                                    thumbColor = ShellGold,
+                                    activeTrackColor = ShellGold,
+                                    inactiveTrackColor = ShellSilver.copy(alpha = .24f)
+                                )
+                            )
+                            FilterChip(
+                                selected = captionsEnabled,
+                                onClick = ::toggleVideoCaptions,
+                                label = { Text("CC", fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                colors = FilterChipDefaults.filterChipColors(
+                                    selectedContainerColor = ShellGold.copy(alpha = .16f),
+                                    selectedLabelColor = ShellGold,
+                                    containerColor = ShellPanel,
+                                    labelColor = ShellSilver
+                                )
+                            )
                         }
                     }
                     if (isBuffering) LinearProgressIndicator(Modifier.fillMaxWidth(), color = ShellGold)

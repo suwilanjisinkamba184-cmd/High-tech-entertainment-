@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.hightechentertainment.app.media.spotifyAppUri
+import com.hightechentertainment.app.ui.design.ErrorState
 
 private val U26Black = com.hightechentertainment.app.ui.design.HteColors.Obsidian
 private val U26Panel = com.hightechentertainment.app.ui.design.HteColors.Panel
@@ -62,7 +63,8 @@ fun MusicHomeScreen(
     onExplore: () -> Unit, onLibrary: () -> Unit, onVideos: () -> Unit, onVoice: () -> Unit, onProfile: () -> Unit, onSettings: () -> Unit, onArtistClick: (ArtistDto) -> Unit,
     onPlayTrack: (TrackDto) -> Unit, onPlayPlaylist: (PlaylistDto) -> Unit, onPlayVideo: (VideoDto) -> Unit,
     onDownloadTrack: (TrackDto) -> Unit, onDownloadVideo: (VideoDto) -> Unit,
-    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit
+    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit,
+    recentlyPlayedTracks: List<TrackDto> = emptyList(), catalogueError: String? = null
 ) {
     var selectedCategory by remember { mutableStateOf("All") }
     val genres = tracks.mapNotNull { it.genre?.takeIf(String::isNotBlank) }.distinct().sorted()
@@ -114,12 +116,31 @@ fun MusicHomeScreen(
                         Icon(Icons.Outlined.GraphicEq, contentDescription = "Open HTE AI Voice Assistant", tint = U26Gold)
                     }
                     IconButton(onClick = onProfile) {
-                        Icon(Icons.Outlined.Person, contentDescription = "Open account", tint = U26Silver)
+                        if (!profileAvatarUrl.isNullOrBlank()) {
+                            AsyncImage(
+                                model = profileAvatarUrl,
+                                contentDescription = "Open account",
+                                modifier = Modifier.size(32.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop
+                            )
+                        } else {
+                            Icon(Icons.Outlined.Person, contentDescription = "Open account", tint = U26Silver)
+                        }
                     }
                     IconButton(onClick = onSettings) {
                         Icon(Icons.Outlined.Settings, contentDescription = "Open settings", tint = U26Silver)
                     }
                 }
+            }
+
+            if (catalogueError != null) item {
+                ErrorState(
+                    title = "Catalogue update needed",
+                    message = catalogueError,
+                    modifier = Modifier.fillMaxWidth(),
+                    actionLabel = "Retry",
+                    onAction = onRefresh
+                )
             }
 
             if (artists.isNotEmpty()) item {
@@ -158,9 +179,28 @@ fun MusicHomeScreen(
                 }
             }
 
+            if (recentlyPlayedTracks.isNotEmpty()) item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    U26SectionHeading("RECENTLY PLAYED", "OPEN LIBRARY", onLibrary)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(recentlyPlayedTracks.distinctBy { it.id }.take(8), key = { it.id }) { track ->
+                            U26ReleaseCard(
+                                track = track,
+                                wide = wide,
+                                isFavourite = track.id in favouriteTrackIds,
+                                onPlay = { onPlayTrack(track) },
+                                onFavourite = { onToggleFavourite(track) },
+                                onDownload = { onDownloadTrack(track) }
+                            )
+                        }
+                    }
+                }
+            }
+
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
                     Text("BROWSE YOUR SOUND", color = U26Muted, fontSize = 9.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
+                    Text("Filters apply to the track shelves below.", color = U26Muted, fontSize = 11.sp)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                         items(categories, key = { it }) { category ->
                             FilterChip(
@@ -193,7 +233,7 @@ fun MusicHomeScreen(
                             }
                         }
                     }
-                } else {
+                } else if (catalogueError == null) {
                     U26EmptyFeature(isLoading, onRefresh)
                 }
             }
@@ -224,7 +264,7 @@ fun MusicHomeScreen(
             }
 
             item {
-                U26SectionHeading("FRESH FROM HTE", "EXPLORE ALL", onExplore)
+                U26SectionHeading("FROM THE HTE CATALOGUE", "EXPLORE ALL", onExplore)
                 if (visibleTracks.isEmpty()) {
                     U26EmptyState(if (isLoading) "Loading new releases…" else "New releases will appear here.", isLoading, onRefresh)
                 } else {
@@ -244,7 +284,7 @@ fun MusicHomeScreen(
             }
 
             item {
-                U26SectionHeading("TRENDING IN THE UNIVERSE", "FULL CATALOGUE", onExplore)
+                U26SectionHeading("MORE TO EXPLORE", "FULL CATALOGUE", onExplore)
                 if (visibleTracks.isNotEmpty()) {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         visibleTracks.take(5).forEachIndexed { index, track ->
@@ -622,10 +662,12 @@ fun Universe2026Home(
     onExplore: () -> Unit, onLibrary: () -> Unit, onVideos: () -> Unit, onVoice: () -> Unit, onProfile: () -> Unit, onSettings: () -> Unit, onArtistClick: (ArtistDto) -> Unit,
     onPlayTrack: (TrackDto) -> Unit, onPlayPlaylist: (PlaylistDto) -> Unit, onPlayVideo: (VideoDto) -> Unit,
     onDownloadTrack: (TrackDto) -> Unit, onDownloadVideo: (VideoDto) -> Unit,
-    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit
+    favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit,
+    recentlyPlayedTracks: List<TrackDto> = emptyList(), catalogueError: String? = null
 ) = MusicHomeScreen(
     tracks, artists, releases, videos, playlists, playlistTracks, profileName, profileAvatarUrl, isLoading,
     onExplore, onLibrary, onVideos, onVoice, onProfile, onSettings, onArtistClick,
-    onPlayTrack, onPlayPlaylist, onPlayVideo, onDownloadTrack, onDownloadVideo, favouriteTrackIds, onToggleFavourite, onRefresh
+    onPlayTrack, onPlayPlaylist, onPlayVideo, onDownloadTrack, onDownloadVideo, favouriteTrackIds, onToggleFavourite, onRefresh,
+    recentlyPlayedTracks, catalogueError
 )
 

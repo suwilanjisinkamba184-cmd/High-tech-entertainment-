@@ -16,15 +16,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 object HteColors {
-    val Obsidian = Color(0xFF090909)
-    val Panel = Color(0xFF151515)
-    val PanelRaised = Color(0xFF202020)
-    val Hairline = Color(0xFF393939)
-    val Gold = Color(0xFFE5C158)
-    val Silver = Color(0xFFC4CAD2)
-    val Muted = Color(0xFF8B929D)
+    val Obsidian = Color(0xFF08090B)
+    val Panel = Color(0xFF14171B)
+    val PanelRaised = Color(0xFF1E2228)
+    val Hairline = Color(0xFF343A42)
+    val Gold = Color(0xFFC5A45A)
+    val Silver = Color(0xFFBFC3C7)
+    val Muted = Color(0xFF9299A3)
     val Cyan = Color(0xFF4FD1E8)
-    val NeonLime = Color(0xFFD7F36A)
+    val NeonLime = Color(0xFFC5A45A)
     val Violet = Color(0xFF9B5DE5)
     val Magenta = Color(0xFFE45BBF)
     val PinkGlow = Color(0xFFFF75CF)
