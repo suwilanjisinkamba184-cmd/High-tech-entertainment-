@@ -10,25 +10,33 @@ const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
 
 async function fetchPublic(table, select) {
   if (!url || !key) return [];
-  const endpoint = new URL('/rest/v1/' + table, url);
-  endpoint.search = new URLSearchParams({
-    select,
-    order: 'created_at.desc',
-    limit: '100',
-    is_published: 'eq.true'
-  }).toString();
+  const pageSize = 100;
+  const maxRows = 10000;
+  const allRows = [];
   try {
-    const response = await fetch(endpoint, {
-      headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
-      signal: AbortSignal.timeout(12000)
-    });
-    if (!response.ok) {
-      console.warn(`HTE SEO data: ${table} returned HTTP ${response.status}; dynamic pages will be skipped for this build.`);
-      return [];
+    for (let offset = 0; offset < maxRows; offset += pageSize) {
+      const endpoint = new URL('/rest/v1/' + table, url);
+      endpoint.search = new URLSearchParams({
+        select,
+        order: 'created_at.desc',
+        limit: String(pageSize),
+        offset: String(offset),
+        is_published: 'eq.true'
+      }).toString();
+      const response = await fetch(endpoint, {
+        headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!response.ok) {
+        console.warn(`HTE SEO data: ${table} returned HTTP ${response.status} at offset ${offset}; keeping ${allRows.length} rows already fetched.`);
+        break;
+      }
+      const rows = await response.json();
+      if (!Array.isArray(rows) || rows.length === 0) break;
+      allRows.push(...rows.filter(row => row && row.id != null));
+      if (rows.length < pageSize) break;
     }
-    const rows = await response.json();
-    if (!Array.isArray(rows)) return [];
-    return rows.filter(row => row && row.id != null).map(row => {
+    return allRows.map(row => {
       const clean = {};
       for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
         if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
@@ -37,8 +45,15 @@ async function fetchPublic(table, select) {
       return clean;
     });
   } catch (error) {
-    console.warn(`HTE SEO data: could not fetch ${table}; dynamic pages will be skipped for this build: ${error.message}`);
-    return [];
+    console.warn(`HTE SEO data: could not finish fetching ${table}; keeping ${allRows.length} rows already fetched: ${error.message}`);
+    return allRows.filter(row => row && row.id != null).map(row => {
+      const clean = {};
+      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
+        if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
+      }
+      clean.id = String(row.id);
+      return clean;
+    });
   }
 }
 
