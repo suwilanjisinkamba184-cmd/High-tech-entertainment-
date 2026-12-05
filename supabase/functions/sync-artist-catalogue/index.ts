@@ -64,6 +64,9 @@ Deno.serve(async (req) => {
       "simpledealer-s3z": "Simple Dealer", "spoonmwaba": "Briness Aka. Spoon Mwaba",
       "vinchenzombale": "Vinchenzo M'bale", "dopeboyszambia7995": "Dope Boys Zambia",
       "willscottzm412": "Will Scott ZM",
+      "UCdoWhu7jCNzEC5Mpd-BI08g": "Macky 2",
+      "UCnm97p9hpaBhC5ZZne0YQfg": "Slapdee",
+      "UCf3BbgoZSTbdhMgaPnPn12w": "Roberto",
     };
     const artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
     const slug = slugify(artistName);
