@@ -11,7 +11,9 @@ const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body)
   status,
   headers: { ...cors, "Content-Type": "application/json", "Cache-Control": "no-store" },
 });
-const blocked = /\b(live stream|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
+const blocked = /\b(live stream|live performance|full concert|podcast|interview|reaction|behind the scenes|vlog|news bulletin)\b/i;
+const slugify = (value: string) => value.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 70) || "artist";
+const knownNames: Record<string,string> = { "ucdowhu7jcnzec5mpd-bi08g": "Macky 2", "ucnm97p9hpabhc5zzne0yqfg": "Slapdee", "ucf3bbgozstbdhmgapnpn12w": "Roberto", "ucn-rwhwmjlawkl5xu9nbjsg": "Yo Maps", "uc2agaiyrrh0_ozzcduyt0hg": "Shenky" };
 
 function cleanTrackTitle(value: string) {
   const normalized = value.replace(/_/g, " ").replace(/\s+/g, " ").trim();
@@ -83,7 +85,21 @@ Deno.serve(async (req) => {
         return null;
       }
     }));
-    const approved = channelResults.filter(Boolean) as {id:string;name:string;uploads:string}[];
+    const approved = channelResults.filter(Boolean) as {id:string;name:string;uploads:string;artistId?:string}[];
+    for (const channel of approved) {
+      channel.name = knownNames[channel.id.toLowerCase()] || channel.name;
+      const slug = slugify(channel.name);
+      const { data: found, error: findError } = await admin.from("artists").select("id").eq("slug", slug).maybeSingle();
+      if (findError) throw findError;
+      if (found?.id) channel.artistId = found.id;
+      else {
+        const { data: created, error: createError } = await admin.from("artists").insert({
+          name: channel.name, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.", is_published: true,
+        }).select("id").single();
+        if (createError) throw createError;
+        channel.artistId = created.id;
+      }
+    }
     const playlistResults = await Promise.all(approved.map(async channel => {
       try {
         const result = await youtube(youtubeKey, "playlistItems", {
@@ -93,6 +109,7 @@ Deno.serve(async (req) => {
           id: item.contentDetails?.videoId,
           channelId: channel.id,
           channelName: channel.name,
+          artistId: channel.artistId,
           publishedAt: item.snippet?.publishedAt || item.contentDetails?.videoPublishedAt || "",
         })).filter((item: any) => item.id && Date.parse(item.publishedAt) >= cutoff);
       } catch (error) {
@@ -167,6 +184,7 @@ Deno.serve(async (req) => {
         track: {
           title: cleanTrackTitle(rawTitle),
           artist: String(candidate?.channelName || video.snippet?.channelTitle || "Unknown artist").slice(0, 160),
+          artist_id: candidate?.artistId || null,
           source_url: "https://www.youtube.com/watch?v=" + video.id,
           source_platform: "youtube",
           cover_url: thumbnail,
@@ -197,18 +215,20 @@ Deno.serve(async (req) => {
       const uniqueTitles = [...new Set(trackCandidates.map(track => track.title))];
       const { data: existingTracks, error: trackLookupError } = await admin
         .from("tracks")
-        .select("source_url,title,artist")
-        .in("artist", uniqueArtists)
-        .in("title", uniqueTitles);
+        .select("id,source_url,artist_id")
+        .in("source_url", trackUrls);
       if (trackLookupError) throw trackLookupError;
       const existingTrackUrls = new Set((existingTracks || []).map((track: any) => track.source_url));
-      const existingTrackKeys = new Set((existingTracks || []).map((track: any) =>
-        String(track.title || "").trim().toLowerCase() + "|" + String(track.artist || "").trim().toLowerCase()
-      ));
-      const newTracks = trackCandidates.filter(track => {
-        const key = track.title.trim().toLowerCase() + "|" + track.artist.trim().toLowerCase();
-        return !existingTrackUrls.has(track.source_url) && !existingTrackKeys.has(key);
-      });
+      for (const existingTrack of existingTracks || []) {
+        if (!existingTrack.artist_id) {
+          const candidate = trackCandidates.find(track => track.source_url === existingTrack.source_url);
+          if (candidate?.artist_id) {
+            const { error: linkError } = await admin.from("tracks").update({ artist_id: candidate.artist_id }).eq("id", existingTrack.id).is("artist_id", null);
+            if (linkError) throw linkError;
+          }
+        }
+      }
+      const newTracks = trackCandidates.filter(track => !existingTrackUrls.has(track.source_url));
       if (newTracks.length) {
         const { error: trackInsertError } = await admin.from("tracks").insert(newTracks);
         if (trackInsertError) throw trackInsertError;
