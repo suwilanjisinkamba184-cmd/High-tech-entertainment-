@@ -7,7 +7,6 @@ const outputPath = resolve(root, 'website/src/data/public-seo.json');
 const source = await readFile(configPath, 'utf8');
 const url = source.match(/url:\s*['"]([^'"]+)['"]/)?.[1];
 const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
-const empty = { artists: [], releases: [] };
 
 async function fetchPublic(table, select) {
   if (!url || !key) return [];
@@ -15,7 +14,8 @@ async function fetchPublic(table, select) {
   endpoint.search = new URLSearchParams({
     select,
     order: 'created_at.desc',
-    limit: '100'
+    limit: '100',
+    is_published: 'eq.true'
   }).toString();
   try {
     const response = await fetch(endpoint, {
@@ -30,7 +30,7 @@ async function fetchPublic(table, select) {
     if (!Array.isArray(rows)) return [];
     return rows.filter(row => row && row.id != null).map(row => {
       const clean = {};
-      for (const field of ['id','name','title','bio','image_url','cover_url','release_date','spotify_url']) {
+      for (const field of ['id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','release_id','duration_seconds']) {
         if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
       }
       clean.id = String(row.id);
@@ -44,7 +44,8 @@ async function fetchPublic(table, select) {
 
 const data = {
   artists: await fetchPublic('artists', 'id,name,bio,image_url,created_at'),
-  releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at')
+  releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at'),
+  tracks: await fetchPublic('tracks', 'id,title,artist,genre,cover_url,source_url,source_platform,release_id,duration_seconds,created_at')
 };
 await writeFile(outputPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
-console.log(`HTE SEO data prepared: ${data.artists.length} public artist profiles and ${data.releases.length} public releases.`);
+console.log(`HTE SEO data prepared: ${data.artists.length} published artists, ${data.releases.length} published releases and ${data.tracks.length} published tracks.`);

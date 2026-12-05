@@ -350,7 +350,7 @@ export default function PublicCatalogue() {
       if (active) setUserId(id);
       if (id) void syncFavorites(id);
       else if (active) setSavedIds(readSavedIds(GUEST_SAVED_KEY));
-    }).catch(e => console.warn('HTE account state could not be refreshed.'));
+    }).catch(() => console.warn('HTE account state could not be refreshed.'));
 
     return () => { active = false; subscription.unsubscribe(); };
   },[]);

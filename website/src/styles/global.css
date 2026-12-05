@@ -357,3 +357,25 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
   .marquee div,.aurora i,.eq i,.grad,.gold-text{animation:none!important}
   .btn,.button,.cards>*,.experience-card,.b,.team-card,.service-card{transition:none!important}
 }
+
+/* Prevent the shared homepage hero sizing from forcing excess vertical space on editorial detail pages. */
+.profile .hero,
+.release .hero,
+.services .hero{min-height:0}
+
+/* Keep mobile media controls usable on narrow devices without horizontal overflow. */
+@media(max-width:560px){
+  .hte-video-controls{grid-template-columns:38px auto minmax(0,1fr) auto;gap:6px;padding:9px}
+  .hte-video-controls .hte-player-time{font-size:.6rem}
+  .hte-video-controls .hte-player-utility{min-height:36px;padding:6px 7px;white-space:nowrap}
+  .hte-audio-controls{min-width:0}
+  .hte-player-seek{min-width:0}
+}
+
+/* Clear, keyboard-visible entry point to each generated public track page. */
+.track-detail-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--gold2);font-size:.76rem;font-weight:800;text-underline-offset:4px}
+.track-detail-link:hover{text-decoration:underline;color:var(--gold)}
+.track-detail-link:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}
+.catalogue-detail-link{display:inline-flex;align-items:center;min-height:40px;margin-top:10px;color:var(--gold2);font-size:.76rem;font-weight:800;text-underline-offset:4px}
+.catalogue-detail-link:hover{text-decoration:underline;color:var(--gold)}
+.catalogue-detail-link:focus-visible{outline:2px solid var(--gold2);outline-offset:3px;border-radius:4px}

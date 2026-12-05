@@ -10,7 +10,7 @@ mkdir -p website/public
 cp high-tech-logo.svg website/public/high-tech-logo.svg
 cp supabase-config.js website/public/supabase-config.js
 
-# Pre-render public artist profiles (including draft profiles) and published releases for search-engine discovery.
+# Pre-render only published artist profiles and published releases for search-engine discovery.
 node scripts/generate-public-seo-data.mjs
 
 npm --prefix website install --no-audit --no-fund
@@ -66,6 +66,8 @@ for file in terms-of-service.html; do
   install -D -m 0644 "$file" "dist/$file"
 done
 
+node scripts/validate-public-seo.mjs
+
 for file in google31fdb4754075f7bd.html googled2aa97c2eb951371.html; do
   if [ -s "$file" ]; then cp "$file" dist/; fi
 done
@@ -96,8 +98,8 @@ import xml.etree.ElementTree as ET
 root = Path("dist")
 homepage = (root / "index.html").read_text(encoding="utf-8")
 required_homepage_markers = (
-    "Welcome to",
-    "HTE Universe.",
+    "Music production and artist promotion",
+    "in Zambia.",
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
@@ -285,5 +287,8 @@ for route in account admin; do
 done
 grep -Eq 'href="[^"]*account/"' dist/index.html || { echo "Homepage is missing the account navigation link." >&2; exit 1; }
 grep -Eq 'href="[^"]*admin/"' dist/index.html || { echo "Homepage is missing the Founder Studio navigation link." >&2; exit 1; }
+
+# Check every generated HTML page for broken local links/assets and missing image alt attributes.
+node scripts/validate-public-links.mjs
 
 echo "Astro + React website build output prepared in dist/"
