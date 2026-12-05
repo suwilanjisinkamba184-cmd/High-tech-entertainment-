@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { slugify } from '../lib/slugify';
 
 type Track = { id:string; title:string; artist?:string|null; cover_url?:string|null; created_at?:string|null };
 type Video = { id:string; title:string; artist?:string|null; thumbnail_url?:string|null; published_at?:string|null; created_at?:string|null };
@@ -45,7 +46,10 @@ export default function PublicDiscoveryHighlights({base}:Props) {
         const image = kind === 'music' ? (item as Track).cover_url : (item as Video).thumbnail_url;
         const title = item.title || (kind === 'music' ? 'New release' : 'New video');
         const artist = item.artist || 'HTE Universe';
-        return <a className="hte-discovery-card" href={base + (kind === 'music' ? 'music/' : 'videos/')} aria-label={kind === 'music' ? 'Explore music: ' + title : 'Watch videos: ' + title} key={item.id}>
+        const detailPath = kind === 'music'
+          ? 'tracks/' + encodeURIComponent(item.id) + '-' + slugify(title,'track') + '/'
+          : 'videos/' + encodeURIComponent(item.id) + '-' + slugify(title,'video') + '/';
+        return <a className="hte-discovery-card" href={base + detailPath} aria-label={kind === 'music' ? 'Open track page: ' + title : 'Open video page: ' + title} key={item.id}>
           <img src={image || fallback} alt={title + ' artwork'} loading="lazy" decoding="async" onError={(event) => { event.currentTarget.src = fallback; }} />
           <span className="hte-discovery-card-copy">
             <small>{kind === 'music' ? 'Latest music' : 'Latest video'}</small>
