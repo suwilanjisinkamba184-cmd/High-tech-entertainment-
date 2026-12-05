@@ -57,7 +57,15 @@ Deno.serve(async (req) => {
     const channel = resolved.items?.[0];
     if (!channel?.id || !channel.contentDetails?.relatedPlaylists?.uploads) return reply({ error: "Channel not found or uploads playlist unavailable.", channel: raw }, 404);
     const channelId = channel.id as string;
-    const artistName = String(channel.snippet?.title || raw).trim().slice(0,160);
+    const knownNames: Record<string,string> = {
+      "yomaps": "Yo Maps", "chef187official": "Chef 187", "macky2official": "Macky 2",
+      "slapdeeofficial": "Slapdee", "chileonemrzambia": "Chile One Mr Zambia",
+      "robertozambia": "Roberto", "kupakontra": "Kupa Kontra",
+      "simpledealer-s3z": "Simple Dealer", "spoonmwaba": "Briness Aka. Spoon Mwaba",
+      "vinchenzombale": "Vinchenzo M'bale", "dopeboyszambia7995": "Dope Boys Zambia",
+      "willscottzm412": "Will Scott ZM",
+    };
+    const artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
     const slug = slugify(artistName);
     let artist: any = null;
     const { data: bySlug, error: findError } = await admin.from("artists").select("id,name,slug").eq("slug", slug).maybeSingle();
