@@ -18,7 +18,12 @@ async function walk(directory) {
 
 function pageUrlFor(file) {
   const route = relative(dist, file).split(sep).join('/');
-  return new URL(route.replace(/(^|\\/)index\\.html$/i, '$1'), base);
+  return new URL(route.replace(/(^|\/)index\.html$/i, '$1'), base);
+}
+
+function getAttribute(markup, name) {
+  const match = markup.match(new RegExp(\`\\\\b\${name}\\\\s*=\\\\s*(?:"([^"]*)"|'([^']*)')\`, 'i'));
+  return match?.[1] ?? match?.[2] ?? '';
 }
 
 async function resolvePublishedFile(url) {
@@ -45,13 +50,13 @@ let checkedLinks = 0;
 for (const file of pages) {
   const html = await readFile(file, 'utf8');
   const pageUrl = pageUrlFor(file);
-  const elements = html.matchAll(/<(a|img|script|link|source|video|iframe|audio)\\b[^>]*>/gi);
+  const elements = html.matchAll(/<(a|img|script|link|source|video|iframe|audio)\b[^>]*>/gi);
   for (const match of elements) {
     const tag = match[1].toLowerCase();
     const markup = match[0];
     const attribute = tag === 'a' || tag === 'link' ? 'href' : 'src';
-    const value = markup.match(new RegExp('\\\\b' + attribute + '=["\\\\']([^"\\\\']+)["\\\\']', 'i'))?.[1];
-    if (tag === 'img' && !/\\balt=["\\\\'][^"\\\\']*["\\\\']/i.test(markup)) {
+    const value = getAttribute(markup, attribute);
+    if (tag === 'img' && !/\balt\s*=/i.test(markup)) {
       throw new Error('Image is missing an alt attribute in ' + relative(dist, file));
     }
     if (!value || /^(?:#|mailto:|tel:|javascript:|data:|blob:)/i.test(value)) continue;
@@ -63,8 +68,8 @@ for (const file of pages) {
       let htmlForTarget = pageCache.get(targetFile);
       if (!htmlForTarget) { htmlForTarget = await readFile(targetFile, 'utf8'); pageCache.set(targetFile, htmlForTarget); }
       const id = decodeURIComponent(target.hash.slice(1));
-      const escaped = id.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-      if (!new RegExp('\\\\bid=["\\\\']' + escaped + '["\\\\']|\\\\bname=["\\\\']' + escaped + '["\\\\']', 'i').test(htmlForTarget)) {
+      const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
+      if (!new RegExp(\`\\\\b(?:id|name)=["']\${escaped}["']\`, 'i').test(htmlForTarget)) {
         throw new Error('Broken in-page anchor #' + id + ' in ' + relative(dist, file));
       }
     }
