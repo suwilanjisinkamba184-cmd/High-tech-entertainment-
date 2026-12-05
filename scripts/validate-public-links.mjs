@@ -22,8 +22,9 @@ function pageUrlFor(file) {
 }
 
 function getAttribute(markup, name) {
-  const match = markup.match(new RegExp(\`\\\\b\${name}\\\\s*=\\\\s*(?:"([^"]*)"|'([^']*)')\`, 'i'));
-  return match?.[1] ?? match?.[2] ?? '';
+  const doubleQuoted = markup.match(new RegExp('\\b' + name + '\\s*=\\s*"([^"]*)"', 'i'));
+  const singleQuoted = markup.match(new RegExp("\\b" + name + "\\s*=\\s*'([^']*)'", 'i'));
+  return doubleQuoted?.[1] ?? singleQuoted?.[1] ?? '';
 }
 
 async function resolvePublishedFile(url) {
@@ -68,8 +69,8 @@ for (const file of pages) {
       let htmlForTarget = pageCache.get(targetFile);
       if (!htmlForTarget) { htmlForTarget = await readFile(targetFile, 'utf8'); pageCache.set(targetFile, htmlForTarget); }
       const id = decodeURIComponent(target.hash.slice(1));
-      const escaped = id.replace(/[.*+?^\${}()|[\]\\]/g, '\\$&');
-      if (!new RegExp(\`\\\\b(?:id|name)=["']\${escaped}["']\`, 'i').test(htmlForTarget)) {
+      const escaped = Array.from(id).map(character => /[.*+?^$()|[\]\\]/.test(character) ? '\\' + character : character).join('');
+      if (!new RegExp("\\b(?:id|name)=[\"']" + escaped + "[\"']", 'i').test(htmlForTarget)) {
         throw new Error('Broken in-page anchor #' + id + ' in ' + relative(dist, file));
       }
     }
