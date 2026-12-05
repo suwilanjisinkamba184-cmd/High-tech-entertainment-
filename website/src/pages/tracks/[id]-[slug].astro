@@ -27,9 +27,10 @@ const duration=Number(track.duration_seconds);
 const durationLabel=Number.isFinite(duration)&&duration>0?Math.floor(duration/60)+':'+String(Math.floor(duration%60)).padStart(2,'0'):'';
 const durationIso=Number.isFinite(duration)&&duration>0?'PT'+Math.floor(duration/60)+'M'+Math.floor(duration%60)+'S':undefined;
 const schema={'@context':'https://schema.org','@type':'MusicRecording','name':track.title,'byArtist':track.artist?{'@type':'MusicGroup','name':track.artist}:undefined,'genre':track.genre||undefined,'image':image,'url':canonical,'duration':durationIso,'inAlbum':release?{'@type':'MusicAlbum','name':release.title,'url':releaseHref}:undefined};
+const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 ---
 <SiteLayout title={track.title+' | HTE Universe Track'} description={description} canonical={canonical} image={image} imageAlt={track.title+' cover artwork'}>
-  <script type="application/ld+json" set:html={JSON.stringify(schema)} />
+  <script type="application/ld+json" set:html={schemaJson} />
   <main class="track-detail">
     <header><a href={base}>← HTE Universe</a><a href={base+'#music'}>Full music catalogue</a></header>
     <section class="hero">
