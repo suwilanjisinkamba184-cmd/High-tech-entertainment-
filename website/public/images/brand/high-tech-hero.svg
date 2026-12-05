@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
-<title id="title">High-Tech Entertainment — Quality Sound, Global Vibes</title>
-<desc id="desc">Original cinematic black, metallic gold and silver sound artwork with a headphone-wearing performer silhouette, studio microphone, luminous audio rings and equalizer bars.</desc>
+<title id="title">HTE Universe — Music. Creativity. Connection.</title>
+<desc id="desc">Original HTE Universe cinematic black, metallic gold and silver sound artwork with a headphone-wearing performer silhouette, studio microphone, luminous audio rings and equalizer bars.</desc>
 <defs>
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08090b"/><stop offset=".52" stop-color="#15130f"/><stop offset="1" stop-color="#050607"/></linearGradient>
  <radialGradient id="halo"><stop stop-color="#d7a84c" stop-opacity=".34"/><stop offset=".5" stop-color="#a87527" stop-opacity=".12"/><stop offset="1" stop-color="#08090b" stop-opacity="0"/></radialGradient>
@@ -48,11 +48,11 @@
  <circle cx="78" cy="78" r="57" fill="none" stroke="#d7b66c" stroke-opacity=".45" stroke-width="2"/>
  <path d="M34 105V49h19l25 30 25-30h19v56h-21V80L78 106 55 80v25z" fill="url(#gold)"/>
  <path d="M58 38h40" stroke="url(#silver)" stroke-width="4" stroke-linecap="round"/>
- <text x="0" y="205" fill="#f3f0e8" font-family="Arial,sans-serif" font-size="45" font-weight="900" letter-spacing="3">HIGH-TECH</text>
- <text x="0" y="250" fill="url(#gold)" font-family="Arial,sans-serif" font-size="35" font-weight="800" letter-spacing="7">ENTERTAINMENT</text>
+ <text x="0" y="205" fill="#f3f0e8" font-family="Arial,sans-serif" font-size="45" font-weight="900" letter-spacing="3">HTE</text>
+ <text x="0" y="250" fill="url(#gold)" font-family="Arial,sans-serif" font-size="35" font-weight="800" letter-spacing="7">UNIVERSE</text>
  <text x="0" y="305" fill="#c8c5bd" font-family="Arial,sans-serif" font-size="21" letter-spacing="2">QUALITY SOUND, GLOBAL VIBES</text>
  <path d="M0 340H420" stroke="url(#gold)" stroke-width="2" opacity=".7"/>
- <text x="0" y="395" fill="#e6c77d" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="3">MUSIC · BEATS · PRODUCTION · BEYOND</text>
+ <text x="0" y="395" fill="#e6c77d" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="3">MUSIC · CREATIVITY · CONNECTION</text>
 </g>
 <g transform="translate(95 785)" fill="#e5c77e" font-family="Arial,sans-serif" font-size="17" letter-spacing="3">
  <text y="0">STREAM</text><text x="140" y="0">DISCOVER</text><text x="315" y="0">CREATE</text><text x="450" y="0">CONNECT</text>
