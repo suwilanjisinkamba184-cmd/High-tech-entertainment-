@@ -26,6 +26,9 @@ jobs:
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
+          test -s hte-universe-logo.jpg
+          grep -q 'hte-universe-logo.jpg' website/src/pages/index.astro
+          grep -q 'hte-universe-logo.jpg' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/high-tech-hero.svg
           grep -q 'hero-photo' website/src/pages/index.astro
           python -c "import xml.etree.ElementTree as ET; ET.parse('website/public/images/brand/high-tech-hero.svg')"
@@ -79,7 +82,10 @@ jobs:
           test -s website/src/pages/videos/index.astro
           grep -q 'id="video-search-input"' website/src/pages/videos/index.astro
           grep -q 'data-video-source-filter="hte"' website/src/pages/videos/index.astro
-          grep -q 'assets/videos.js?v=11' website/src/pages/videos/index.astro
+          grep -q 'assets/videos.js?v=12' website/src/pages/videos/index.astro
+          grep -q 'video-card-title' assets/videos.js
+          grep -q 'line-clamp:2' assets/zambian-music.css
+          grep -q 'video-card h3.video-card-title' website/src/styles/global.css
           grep -q 'Browse all videos' website/src/pages/index.astro
           grep -q 'href={base + "videos/"}' website/src/pages/index.astro
           grep -q 'data-video-source' assets/videos.js
