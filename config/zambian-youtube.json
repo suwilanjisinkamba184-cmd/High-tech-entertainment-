@@ -13,10 +13,10 @@
   "channels": [
     "@YoMaps",
     "@Chef187Official",
-    "@Macky2Official",
-    "@SlapdeeOfficial",
+    "UCdoWhu7jCNzEC5Mpd-BI08g",
+    "UCnm97p9hpaBhC5ZZne0YQfg",
     "@ChileOneMrZambia",
-    "@RobertoZambia",
+    "UCf3BbgoZSTbdhMgaPnPn12w",
     "@Kupakontra",
     "@simpledealer-s3z",
     "@spoonmwaba",
@@ -33,5 +33,5 @@
     "Zambian artist official music video"
   ],
   "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
-  "catalogue_sync_revision": 2
+  "catalogue_sync_revision": 3
 }
