@@ -27,7 +27,9 @@ jobs:
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
           test -s hte-universe-logo.jpg
-          grep -q 'hte-universe-logo.jpg' website/src/pages/index.astro
+          test -s website/public/images/brand/high-tech-wordmark.svg
+          grep -q 'images/brand/high-tech-wordmark.svg' website/src/pages/index.astro
+          grep -q 'HTE Universe' high-tech-logo.svg
           grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
           grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/hte-social-preview.png
