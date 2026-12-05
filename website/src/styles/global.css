@@ -357,3 +357,17 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
   .marquee div,.aurora i,.eq i,.grad,.gold-text{animation:none!important}
   .btn,.button,.cards>*,.experience-card,.b,.team-card,.service-card{transition:none!important}
 }
+
+/* Prevent the shared homepage hero sizing from forcing excess vertical space on editorial detail pages. */
+.profile .hero,
+.release .hero,
+.services .hero{min-height:0}
+
+/* Keep mobile media controls usable on narrow devices without horizontal overflow. */
+@media(max-width:560px){
+  .hte-video-controls{grid-template-columns:38px auto minmax(0,1fr) auto;gap:6px;padding:9px}
+  .hte-video-controls .hte-player-time{font-size:.6rem}
+  .hte-video-controls .hte-player-utility{min-height:36px;padding:6px 7px;white-space:nowrap}
+  .hte-audio-controls{min-width:0}
+  .hte-player-seek{min-width:0}
+}
