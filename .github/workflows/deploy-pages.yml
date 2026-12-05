@@ -28,7 +28,12 @@ jobs:
           test -s website/src/pages/index.astro
           test -s hte-universe-logo.jpg
           grep -q 'hte-universe-logo.jpg' website/src/pages/index.astro
-          grep -q 'hte-universe-logo.jpg' website/src/layouts/SiteLayout.astro
+          grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
+          grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
+          test -s website/public/images/brand/hte-social-preview.png
+          test -s website/public/images/brand/apple-touch-icon.png
+          grep -q 'images/brand/high-tech-hero.svg' website/src/pages/index.astro
+          test -s website/public/images/brand/high-tech-hero.svg
           test -s website/public/images/brand/high-tech-hero.svg
           grep -q 'hero-photo' website/src/pages/index.astro
           python -c "import xml.etree.ElementTree as ET; ET.parse('website/public/images/brand/high-tech-hero.svg')"
