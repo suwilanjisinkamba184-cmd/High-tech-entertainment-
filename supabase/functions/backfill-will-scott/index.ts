@@ -89,7 +89,7 @@ Deno.serve(async (req) => {
       });
       details.push(...(result.items || []));
     }
-    const candidateById = new Map(candidates.map((item: any) => [item.id, item]));
+    const candidateById = new Map<string, any>(candidates.map((item: any) => [item.id, item] as [string, any]));
     const eligible = details.filter(video => {
       const candidate = candidateById.get(video.id);
       if (!candidate || video.status?.privacyStatus !== "public" || video.status?.embeddable === false) return false;
