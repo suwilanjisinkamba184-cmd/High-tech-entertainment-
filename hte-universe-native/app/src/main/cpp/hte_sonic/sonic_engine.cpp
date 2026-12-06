@@ -60,7 +60,9 @@ Engine::Engine(int sampleRate, int channels, const Parameters& parameters) noexc
       channels_(channels),
       parameters_(parameters),
       bassShelf_(lowShelf(static_cast<float>(sampleRate), 110.0F,
-                          std::clamp(parameters.bassDb, -6.0F, 9.0F))) {
+                          std::clamp(parameters.bassDb, -6.0F, 9.0F))),
+      attackCoefficient_(std::exp(-1.0F / (0.010F * static_cast<float>(sampleRate)))),
+      releaseCoefficient_(std::exp(-1.0F / (0.120F * static_cast<float>(sampleRate)))) {
     for (std::size_t i = 0; i < kBandCount; ++i) {
         bands_[i] = peaking(static_cast<float>(sampleRate_), kFrequencies[i],
                             std::clamp(parameters_.equalizerDb[i], -12.0F, 12.0F));
@@ -73,8 +75,6 @@ bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
                           std::size_t sampleCount) noexcept {
     if (input == nullptr || output == nullptr || channels_ < 1 || channels_ > 2 ||
         sampleCount % static_cast<std::size_t>(channels_) != 0) return false;
-    const float attack = std::exp(-1.0F / (0.010F * static_cast<float>(sampleRate_)));
-    const float release = std::exp(-1.0F / (0.120F * static_cast<float>(sampleRate_)));
     for (std::size_t frame = 0; frame < sampleCount / static_cast<std::size_t>(channels_); ++frame) {
         float frameSamples[2]{};
         for (int channel = 0; channel < channels_; ++channel) {
@@ -84,7 +84,7 @@ bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
             for (auto& band : bands_) value = band.process(value, static_cast<std::size_t>(channel));
 
             const float magnitude = std::abs(value);
-            const float coefficient = magnitude > envelope_[static_cast<std::size_t>(channel)] ? attack : release;
+            const float coefficient = magnitude > envelope_[static_cast<std::size_t>(channel)] ? attackCoefficient_ : releaseCoefficient_;
             envelope_[static_cast<std::size_t>(channel)] =
                 coefficient * envelope_[static_cast<std::size_t>(channel)] + (1.0F - coefficient) * magnitude;
 
