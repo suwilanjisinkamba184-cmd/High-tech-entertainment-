@@ -39,6 +39,29 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
         );
       }
     }
+    final queue = <HteMediaItem>[];
+    final rawQueue = value['queue'];
+    if (rawQueue is List) {
+      for (final raw in rawQueue) {
+        if (raw is! Map) continue;
+        final map = Map<Object?, Object?>.from(raw);
+        final queueId = map['id'] as String? ?? '';
+        final queueUrl = map['sourceUrl'] as String? ?? '';
+        if (queueId.isEmpty || queueUrl.isEmpty) continue;
+        queue.add(HteMediaItem(
+          id: queueId,
+          title: map['title'] as String? ?? '',
+          artist: map['artist'] as String? ?? '',
+          sourceUrl: queueUrl,
+          artworkUrl: map['artworkUrl'] as String?,
+        ));
+      }
+    }
+    final repeatMode = switch (value['repeatMode']) {
+      'all' => 'all',
+      'one' => 'one',
+      _ => 'off',
+    };
     return HtePlaybackSnapshot(
       currentItem: item,
       isPlaying: value['isPlaying'] as bool? ?? false,
@@ -46,6 +69,10 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
       position: Duration(milliseconds: (value['positionMs'] as num?)?.toInt() ?? 0),
       duration: Duration(milliseconds: (value['durationMs'] as num?)?.toInt() ?? 0),
       errorCode: value['errorCode'] as String?,
+      shuffleEnabled: value['shuffleEnabled'] as bool? ?? false,
+      repeatMode: repeatMode,
+      queue: queue,
+      currentQueueIndex: (value['currentQueueIndex'] as num?)?.toInt() ?? -1,
     );
   }
 
