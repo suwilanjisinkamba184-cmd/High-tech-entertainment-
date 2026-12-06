@@ -57,8 +57,8 @@ bool process(JNIEnv* env, jlong handle, jobject input, jint inputPosition,
 extern "C" JNIEXPORT jlong JNICALL
 Java_com_hightechentertainment_app_media_HteSonicNative_nativeCreate(
     JNIEnv* env, jobject, jint sampleRate, jint channels, jintArray gains,
-    jfloat bassDb, jfloat stereoWidth, jfloat compressorAmount) {
-    return createEngine(env, sampleRate, channels, gains, bassDb, stereoWidth, compressorAmount);
+    jboolean equalizerEnabled, jfloat bassDb, jfloat stereoWidth, jfloat compressorAmount) {
+    return createEngine(env, sampleRate, channels, gains, equalizerEnabled, bassDb, stereoWidth, compressorAmount);
 }
 
 extern "C" JNIEXPORT jboolean JNICALL
