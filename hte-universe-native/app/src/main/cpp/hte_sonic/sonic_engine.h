@@ -10,6 +10,7 @@ constexpr std::size_t kBandCount = 10;
 
 struct Parameters {
     std::array<float, kBandCount> equalizerDb{};
+    bool equalizerEnabled = true;
     float bassDb = 0.0F;
     float stereoWidth = 1.0F;
     float compressorAmount = 0.0F;
