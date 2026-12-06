@@ -27,6 +27,7 @@ int main() {
     std::array<std::int16_t, 9600> flatOutput{};
     std::array<std::int16_t, 9600> eqOutput{};
     std::array<std::int16_t, 9600> compressedOutput{};
+    std::array<std::int16_t, 9600> uncompressed12Output{};
     std::array<std::int16_t, 9600> hotInput{};
     std::array<std::int16_t, 9600> limitedOutput{};
 
@@ -57,13 +58,19 @@ int main() {
     assert(eqEngine.processPcm16(input.data(), eqOutput.data(), input.size()));
     assert(rms(eqOutput) > rms(flatOutput) * 1.15F);
 
+    Parameters uncompressed12{};
+    uncompressed12.equalizerDb[5] = 12.0F;
+    Engine uncompressed12Engine(sampleRate, channels, uncompressed12);
+    assert(uncompressed12Engine.processPcm16(input.data(), uncompressed12Output.data(), input.size()));
+
     Parameters compressed{};
     compressed.equalizerDb[5] = 12.0F;
     compressed.compressorAmount = 1.0F;
     Engine compressorEngine(sampleRate, channels, compressed);
     assert(compressorEngine.processPcm16(input.data(), compressedOutput.data(), input.size()));
+    assert(rms(compressedOutput) < rms(uncompressed12Output));
     for (const auto sample : compressedOutput) {
-        assert(sample <= 32734 && sample >= -32734);
+        assert(sample <= 31653 && sample >= -31653);
     }
 
     assert(flatEngine.processPcm16(hotInput.data(), limitedOutput.data(), hotInput.size()));
