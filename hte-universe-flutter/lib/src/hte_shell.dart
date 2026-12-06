@@ -606,7 +606,7 @@ class _HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Container(
-            height: 224,
+            constraints: const BoxConstraints(minHeight: 224),
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
