@@ -42,6 +42,8 @@ private:
     std::array<Biquad, kBandCount> bands_{};
     Biquad bassShelf_{};
     std::array<float, 2> envelope_{};
+    float attackCoefficient_ = 0.0F;
+    float releaseCoefficient_ = 0.0F;
 };
 
 }  // namespace hte::sonic
