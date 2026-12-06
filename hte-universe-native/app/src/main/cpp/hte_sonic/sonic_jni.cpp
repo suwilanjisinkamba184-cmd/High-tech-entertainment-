@@ -44,13 +44,7 @@ bool process(JNIEnv* env, jlong handle, jobject input, jobject output, jint byte
         outputCapacity < byteCount) return false;
     auto* engine = reinterpret_cast<Engine*>(static_cast<std::uintptr_t>(handle));
     const auto sampleCount = static_cast<std::size_t>(byteCount) / sizeof(std::int16_t);
-    // A frame contains one sample per channel; reject partial frames rather than emit stale data.
-    if (sampleCount % 2U != 0U && byteCount > 2) {
-        // Mono buffers may contain any sample count; stereo frame validation is performed by
-        // the configured engine below and its frame counter.
-    }
-    engine->processPcm16(source, destination, sampleCount);
-    return true;
+    return engine->processPcm16(source, destination, sampleCount);
 }
 }
 
