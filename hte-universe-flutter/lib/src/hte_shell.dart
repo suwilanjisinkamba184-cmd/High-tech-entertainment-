@@ -196,6 +196,7 @@ class _HteShellState extends State<HteShell> {
         onVideos: () => _selectDestination(2),
         onRetry: _refreshCatalogue,
         onPlayTrack: (track, queue) => _playTrack(track, queue),
+        onPlayVideo: _playVideo,
       ),
       _CataloguePage(
         title: 'Discover music',
@@ -527,6 +528,7 @@ class _HomePage extends StatelessWidget {
     required this.onVideos,
     required this.onRetry,
     required this.onPlayTrack,
+    required this.onPlayVideo,
   });
 
   final Future<HteCatalogue> catalogueFuture;
@@ -535,6 +537,7 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onVideos;
   final VoidCallback onRetry;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  final ValueChanged<HteVideo> onPlayVideo;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<HteCatalogue>(
@@ -755,7 +758,7 @@ class _HomePage extends StatelessWidget {
                   final video = catalogue.videos[index];
                   final poster = HteMediaUrlPolicy.parseSecureUri(video.thumbnailUrl);
                   return SizedBox(width: 220, child: InkWell(
-                    onTap: onVideos, borderRadius: BorderRadius.circular(16),
+                    onTap: () => onPlayVideo(video), borderRadius: BorderRadius.circular(16),
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(16),
                         child: Stack(fit: StackFit.expand, children: [
@@ -988,12 +991,6 @@ class _CataloguePageState extends State<_CataloguePage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                if (resolveHteVideoDownloadUri(video) != null)
-                                  IconButton(
-                                    tooltip: 'Download ${video.title}',
-                                    onPressed: () => widget.onDownloadVideo(video),
-                                    icon: const Icon(Icons.download_outlined, color: HteColors.gold),
-                                  ),
                                 const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
                               ],
                             ),
