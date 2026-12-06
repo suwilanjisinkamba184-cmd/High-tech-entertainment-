@@ -1758,8 +1758,21 @@ class _AccountPageState extends State<_AccountPage> {
   }
 }
 
-class _AccountNotifications extends StatelessWidget {
+class _AccountNotifications extends StatefulWidget {
   const _AccountNotifications();
+
+  @override
+  State<_AccountNotifications> createState() => _AccountNotificationsState();
+}
+
+class _AccountNotificationsState extends State<_AccountNotifications> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
 
   Future<List<Map<String, dynamic>>> _load() async {
     final rows = await Supabase.instance.client
@@ -1770,9 +1783,11 @@ class _AccountNotifications extends StatelessWidget {
     return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList(growable: false);
   }
 
+  void _refresh() => setState(() => _future = _load());
+
   @override
   Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
-    future: _load(),
+    future: _future,
     builder: (context, snapshot) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1783,7 +1798,7 @@ class _AccountNotifications extends StatelessWidget {
             Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.titleMedium)),
             IconButton(
               tooltip: 'Refresh notifications',
-              onPressed: () => (context as Element).markNeedsBuild(),
+              onPressed: _refresh,
               icon: const Icon(Icons.refresh_rounded, size: 19),
             ),
           ]),
