@@ -13,6 +13,7 @@ import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
 import 'media/media_models.dart';
+import 'media/media_ports.dart';
 import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 
@@ -549,6 +550,12 @@ class _ExpandedPlayer extends StatelessWidget {
                     ]),
                     const SizedBox(height: 10),
                     Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                      IconButton(
+                        tooltip: snapshot?.shuffleEnabled == true ? 'Turn shuffle off' : 'Turn shuffle on',
+                        onPressed: () => port.setShuffle(!(snapshot?.shuffleEnabled ?? false)),
+                        icon: Icon(Icons.shuffle_rounded,
+                          color: snapshot?.shuffleEnabled == true ? HteColors.gold : HteColors.secondaryText),
+                      ),
                       IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
                         icon: const Icon(Icons.skip_previous_rounded, color: HteColors.primaryText, size: 34)),
                       Container(
@@ -563,7 +570,73 @@ class _ExpandedPlayer extends StatelessWidget {
                       ),
                       IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
                         icon: const Icon(Icons.skip_next_rounded, color: HteColors.primaryText, size: 34)),
+                      IconButton(
+                        tooltip: switch (snapshot?.repeatMode) {
+                          'all' => 'Repeat all',
+                          'one' => 'Repeat one',
+                          _ => 'Repeat off',
+                        },
+                        onPressed: () => port.setRepeatMode(switch (snapshot?.repeatMode) {
+                          'off' => HteRepeatMode.all,
+                          'all' => HteRepeatMode.one,
+                          _ => HteRepeatMode.off,
+                        }),
+                        icon: Icon(
+                          snapshot?.repeatMode == 'one' ? Icons.repeat_one_rounded : Icons.repeat_rounded,
+                          color: snapshot?.repeatMode != null && snapshot?.repeatMode != 'off'
+                              ? HteColors.gold : HteColors.secondaryText,
+                        ),
+                      ),
                     ]),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: snapshot?.queue.isNotEmpty == true
+                            ? () => showModalBottomSheet<void>(
+                                context: context,
+                                showDragHandle: true,
+                                backgroundColor: HteColors.obsidian,
+                                builder: (sheetContext) => SafeArea(
+                                  child: SizedBox(
+                                    height: math.min(MediaQuery.sizeOf(sheetContext).height * .58, 440).toDouble(),
+                                    child: Column(
+                                      children: [
+                                        const ListTile(
+                                          title: Text('Up next', style: TextStyle(
+                                            color: HteColors.primaryText, fontWeight: FontWeight.w800)),
+                                        ),
+                                        Expanded(
+                                          child: ListView.separated(
+                                            itemCount: snapshot!.queue.length,
+                                            separatorBuilder: (_, _) => const Divider(height: 1, color: HteColors.divider),
+                                            itemBuilder: (context, index) {
+                                              final queued = snapshot.queue[index];
+                                              final selected = index == snapshot.currentQueueIndex;
+                                              return ListTile(
+                                                selected: selected,
+                                                leading: Icon(selected ? Icons.graphic_eq_rounded : Icons.music_note_rounded,
+                                                  color: selected ? HteColors.gold : HteColors.secondaryText),
+                                                title: Text(queued.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                                                  style: TextStyle(color: selected ? HteColors.gold : HteColors.primaryText)),
+                                                subtitle: Text(queued.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                onTap: () {
+                                                  port.setQueue(snapshot.queue, startIndex: index);
+                                                  Navigator.of(sheetContext).pop();
+                                                },
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              )
+                            : null,
+                        icon: const Icon(Icons.queue_music_rounded),
+                        label: Text('Queue · \${snapshot?.queue.length ?? 0}'),
+                      ),
+                    ),
                   ],
                 ),
               ),
