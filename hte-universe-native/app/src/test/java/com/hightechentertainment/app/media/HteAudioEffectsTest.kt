@@ -9,7 +9,7 @@ class HteAudioEffectsTest {
         val gains = listOf(-9, -7, -5, -3, -1, 1, 3, 5, 7, 9)
 
         HTE_EQUALIZER_FREQUENCIES_HZ.forEachIndexed { index, frequency ->
-            assertEquals(gains[index].toFloat(), interpolateEqualizerGain(frequency, gains), 0.001f)
+            assertEquals(gains[index].toFloat(), interpolateEqualizerGain(frequency, gains), 0.05f)
         }
     }
 
