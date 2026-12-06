@@ -13,6 +13,7 @@ import java.nio.ByteOrder
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal class HteSonicAudioProcessor(
     private val equalizerDb: IntArray,
+    private val equalizerEnabled: Boolean,
     private val bassDb: Float,
     private val stereoWidth: Float,
     private val compressorAmount: Float,
@@ -42,6 +43,7 @@ internal class HteSonicAudioProcessor(
                     inputAudioFormat.sampleRate,
                     inputAudioFormat.channelCount,
                     equalizerDb,
+                    equalizerEnabled,
                     bassDb,
                     stereoWidth,
                     compressorAmount,
