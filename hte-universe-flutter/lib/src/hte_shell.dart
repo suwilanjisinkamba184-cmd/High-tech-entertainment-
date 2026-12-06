@@ -338,73 +338,203 @@ class _MiniPlayer extends StatelessWidget {
         if (item == null) return const SizedBox.shrink();
         final artwork = HteMediaUrlPolicy.parseSecureUri(item.artworkUrl);
 
-        return Container(
-          decoration: BoxDecoration(
-            color: HteColors.surface,
-            border: Border(
-              top: BorderSide(color: HteColors.gold.withValues(alpha: .58), width: 1),
-            ),
-            boxShadow: [
-              BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, -5)),
-            ],
+        return InkWell(
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            backgroundColor: HteColors.obsidian,
+            builder: (_) => _ExpandedPlayer(port: port, snapshots: snapshots),
           ),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(9),
-                  child: SizedBox(
-                    width: 43,
-                    height: 43,
-                    child: artwork == null
-                      ? const ColoredBox(color: HteColors.surfaceRaised,
-                          child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))
-                      : Image.network(artwork.toString(), fit: BoxFit.cover,
-                          errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
-                            child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))),
-                  ),
-                ),
-                const SizedBox(width: 11),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
-                      const SizedBox(height: 2),
-                      Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Previous track',
-                  onPressed: () => port.skipPrevious(),
-                  icon: const Icon(Icons.skip_previous_rounded, color: HteColors.silver),
-                ),
-                Container(
-                  decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
-                  child: IconButton(
-                    tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
-                    onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
-                    icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                      color: HteColors.obsidian),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Next track',
-                  onPressed: () => port.skipNext(),
-                  icon: const Icon(Icons.skip_next_rounded, color: HteColors.silver),
-                ),
+          child: Container(
+            decoration: BoxDecoration(
+              color: HteColors.surface,
+              border: Border(
+                top: BorderSide(color: HteColors.gold.withValues(alpha: .58), width: 1),
+              ),
+              boxShadow: [
+                BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, -5)),
               ],
+            ),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
+              child: Row(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(9),
+                    child: SizedBox(
+                      width: 43,
+                      height: 43,
+                      child: artwork == null
+                        ? const ColoredBox(color: HteColors.surfaceRaised,
+                            child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))
+                        : Image.network(artwork.toString(), fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
+                              child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))),
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                        const SizedBox(height: 2),
+                        Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
+                      ],
+                    ),
+                  ),
+                  IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
+                    icon: const Icon(Icons.skip_previous_rounded, color: HteColors.silver)),
+                  Container(
+                    decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
+                    child: IconButton(
+                      tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
+                      onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
+                      icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                        color: HteColors.obsidian),
+                    ),
+                  ),
+                  IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
+                    icon: const Icon(Icons.skip_next_rounded, color: HteColors.silver)),
+                ],
+              ),
             ),
           ),
         );
       },
     );
   }
+}
+
+class _ExpandedPlayer extends StatelessWidget {
+  const _ExpandedPlayer({required this.port, required this.snapshots});
+
+  final HteAndroidAudioPlaybackPort port;
+  final Stream<HtePlaybackSnapshot> snapshots;
+
+  @override
+  Widget build(BuildContext context) => SafeArea(
+    child: StreamBuilder<HtePlaybackSnapshot>(
+      stream: snapshots,
+      builder: (context, state) {
+        final snapshot = state.data;
+        final item = snapshot?.currentItem;
+        if (item == null) {
+          return const SizedBox(height: 260, child: Center(
+            child: Text('Nothing is playing', style: TextStyle(color: HteColors.secondaryText))));
+        }
+        final artwork = HteMediaUrlPolicy.parseSecureUri(item.artworkUrl);
+        final durationMs = snapshot?.duration.inMilliseconds ?? 0;
+        final positionMs = snapshot?.position.inMilliseconds ?? 0;
+        final max = durationMs > 0 ? durationMs.toDouble() : 1.0;
+        final value = positionMs.toDouble().clamp(0.0, max);
+
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(children: [
+                IconButton(onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.keyboard_arrow_down_rounded, color: HteColors.silver, size: 30)),
+                const Expanded(child: Text('NOW PLAYING', textAlign: TextAlign.center,
+                  style: TextStyle(color: HteColors.goldHighlight, fontSize: 10,
+                    letterSpacing: 2, fontWeight: FontWeight.w800))),
+                const SizedBox(width: 48),
+              ]),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(22),
+                  border: Border.all(color: HteColors.gold.withValues(alpha: .6)),
+                  boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .14), blurRadius: 26)],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(19),
+                  child: SizedBox(
+                    width: 280, height: 280,
+                    child: artwork == null
+                      ? const ColoredBox(color: HteColors.surfaceRaised,
+                          child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 80))
+                      : Image.network(artwork.toString(), fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
+                            child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 80))),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 26),
+              Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: HteColors.primaryText, fontSize: 22, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 5),
+              Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: HteColors.secondaryText, fontSize: 14)),
+              const SizedBox(height: 22),
+              Slider(
+                value: value,
+                max: max,
+                onChanged: durationMs > 0
+                  ? (next) => port.seek(Duration(milliseconds: next.round()))
+                  : null,
+                activeColor: HteColors.gold,
+                inactiveColor: HteColors.divider,
+              ),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                Text(_formatPlayerTime(snapshot?.position ?? Duration.zero),
+                  style: const TextStyle(color: HteColors.secondaryText, fontSize: 11)),
+                Text(_formatPlayerTime(snapshot?.duration ?? Duration.zero),
+                  style: const TextStyle(color: HteColors.secondaryText, fontSize: 11)),
+              ]),
+              const SizedBox(height: 14),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+                IconButton(tooltip: 'Shuffle', onPressed: null,
+                  icon: const Icon(Icons.shuffle_rounded, color: HteColors.secondaryText)),
+                IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
+                  icon: const Icon(Icons.skip_previous_rounded, color: HteColors.primaryText, size: 34)),
+                Container(
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
+                  child: IconButton(
+                    iconSize: 34,
+                    tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
+                    onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
+                    icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: HteColors.obsidian),
+                  ),
+                ),
+                IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
+                  icon: const Icon(Icons.skip_next_rounded, color: HteColors.primaryText, size: 34)),
+                IconButton(tooltip: 'Repeat', onPressed: null,
+                  icon: const Icon(Icons.repeat_rounded, color: HteColors.secondaryText)),
+              ]),
+              const SizedBox(height: 18),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+                decoration: BoxDecoration(color: HteColors.surfaceRaised,
+                  borderRadius: BorderRadius.circular(15), border: Border.all(color: HteColors.divider)),
+                child: const Row(children: [
+                  Icon(Icons.queue_music_rounded, color: HteColors.gold),
+                  SizedBox(width: 10),
+                  Text('Playback queue', style: TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w600)),
+                  Spacer(),
+                  Icon(Icons.chevron_right_rounded, color: HteColors.secondaryText),
+                ]),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+}
+
+String _formatPlayerTime(Duration value) {
+  final minutes = value.inMinutes.remainder(60).toString().padLeft(1, '0');
+  final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
+  return '$minutes:$seconds';
 }
 class _HomePage extends StatelessWidget {
   const _HomePage({
