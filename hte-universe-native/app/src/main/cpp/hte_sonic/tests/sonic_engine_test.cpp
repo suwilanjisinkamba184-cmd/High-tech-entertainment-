@@ -26,6 +26,7 @@ int main() {
     std::array<std::int16_t, 9600> input{};
     std::array<std::int16_t, 9600> flatOutput{};
     std::array<std::int16_t, 9600> eqOutput{};
+    std::array<std::int16_t, 9600> eqDisabledOutput{};
     std::array<std::int16_t, 9600> compressedOutput{};
     std::array<std::int16_t, 9600> uncompressed12Output{};
     std::array<std::int16_t, 9600> hotInput{};
@@ -57,6 +58,13 @@ int main() {
     Engine eqEngine(sampleRate, channels, boosted);
     assert(eqEngine.processPcm16(input.data(), eqOutput.data(), input.size()));
     assert(rms(eqOutput) > rms(flatOutput) * 1.15F);
+
+    Parameters eqDisabled{};
+    eqDisabled.equalizerEnabled = false;
+    eqDisabled.equalizerDb[5] = 12.0F;
+    Engine eqDisabledEngine(sampleRate, channels, eqDisabled);
+    assert(eqDisabledEngine.processPcm16(input.data(), eqDisabledOutput.data(), input.size()));
+    assert(std::abs(rms(eqDisabledOutput) - rms(flatOutput)) < 0.005F);
 
     Parameters uncompressed12{};
     uncompressed12.equalizerDb[5] = 12.0F;
