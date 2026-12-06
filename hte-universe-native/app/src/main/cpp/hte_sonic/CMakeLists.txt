@@ -17,6 +17,7 @@ if(HTE_SONIC_BUILD_TESTS AND NOT ANDROID)
         tests/sonic_engine_test.cpp
         sonic_engine.cpp
     )
+    target_include_directories(hte_sonic_native_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     target_compile_features(hte_sonic_native_tests PRIVATE cxx_std_17)
     target_compile_options(hte_sonic_native_tests PRIVATE -Wall -Wextra -Werror)
     add_test(NAME hte_sonic_native_tests COMMAND hte_sonic_native_tests)
