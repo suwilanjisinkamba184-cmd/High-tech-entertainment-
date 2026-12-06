@@ -1676,6 +1676,8 @@ class _AccountPageState extends State<_AccountPage> {
                       title: 'Signed in',
                       detail: 'Founder Studio access is still enforced by Supabase roles and row-level security.',
                     ),
+                    const SizedBox(height: 18),
+                    const _AccountNotifications(),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
                       onPressed: _busy ? null : () => _run(HteAuthRepository.signOut),
@@ -1754,6 +1756,99 @@ class _AccountPageState extends State<_AccountPage> {
       },
     );
   }
+}
+
+class _AccountNotifications extends StatelessWidget {
+  const _AccountNotifications();
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final rows = await Supabase.instance.client
+        .from('app_notifications')
+        .select('id,title,body,category,created_at')
+        .order('created_at', ascending: false)
+        .limit(50);
+    return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList(growable: false);
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _load(),
+    builder: (context, snapshot) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Icon(Icons.notifications_active_outlined, color: HteColors.gold, size: 19),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(
+              tooltip: 'Refresh notifications',
+              onPressed: () => (context as Element).markNeedsBuild(),
+              icon: const Icon(Icons.refresh_rounded, size: 19),
+            ),
+          ]),
+          if (snapshot.hasError)
+            const _StatusPanel(
+              icon: Icons.cloud_off_outlined,
+              title: 'Notifications unavailable',
+              detail: 'Your notifications could not be loaded. Check your connection and try again.',
+            )
+          else if (!snapshot.hasData)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(color: HteColors.gold)),
+            )
+          else if (snapshot.data!.isEmpty)
+            const _EmptyPanel(
+              title: 'You are all caught up',
+              detail: 'HTE announcements and account updates will appear here.',
+            )
+          else
+            for (final notification in snapshot.data!.take(8))
+              Card(
+                color: HteColors.surface,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  leading: CircleAvatar(
+                    backgroundColor: HteColors.surfaceRaised,
+                    child: Icon(
+                      switch (notification['category']?.toString()) {
+                        'release' => Icons.new_releases_outlined,
+                        'account' => Icons.person_outline_rounded,
+                        _ => Icons.campaign_outlined,
+                      },
+                      color: HteColors.gold,
+                      size: 19,
+                    ),
+                  ),
+                  title: Text(
+                    notification['title']?.toString() ?? 'HTE Universe',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(notification['body']?.toString() ?? '',
+                        maxLines: 4, overflow: TextOverflow.ellipsis),
+                      if (DateTime.tryParse(notification['created_at']?.toString() ?? '') case final date?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Text(
+                            date.toLocal().toString().substring(0, 16),
+                            style: const TextStyle(color: HteColors.secondaryText, fontSize: 10),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
 }
 
 class _HtePoster extends StatefulWidget {
