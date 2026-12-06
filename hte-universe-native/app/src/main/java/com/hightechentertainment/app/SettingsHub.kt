@@ -218,7 +218,13 @@ fun HteSettingsScreen(
                         autoplay = it; settingsStore.autoplayNext = it; onSettingsChanged()
                     }
                     SettingsDivider()
-                    SettingsSwitch("Equalizer", "Apply sound processing to HTE music playback", eqEnabled) {
+                    SettingsSwitch(
+                        "Equalizer",
+                        if (sonicEnabled || HtePlaybackService.isSonicEngineActive) "The Sonic Engine uses this saved curve; Android Equalizer is bypassed."
+                        else "Apply Android sound processing to HTE music playback.",
+                        eqEnabled,
+                        enabled = !sonicEnabled && !HtePlaybackService.isSonicEngineActive,
+                    ) {
                         eqEnabled = it; settingsStore.equalizerEnabled = it
                         val applied = if (HtePlaybackService.isSonicEngineActive) true
                             else HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
@@ -241,6 +247,16 @@ fun HteSettingsScreen(
                         }
                         onSettingsChanged()
                     }
+                    Text(
+                        when {
+                            !HteSonicNative.isAvailable -> "ENGINE STATUS · Native DSP library unavailable; Android audio effects remain in use."
+                            HtePlaybackService.isSonicEngineActive -> "ENGINE STATUS · HTE Sonic Engine is active in the current Media3 session."
+                            sonicEnabled -> "ENGINE STATUS · Enabled; restart playback service to activate native processing."
+                            else -> "ENGINE STATUS · Disabled; Android Equalizer remains available."
+                        },
+                        color = SettingsMuted,
+                        fontSize = 10.sp,
+                    )
                     if (sonicEnabled && HteSonicNative.isAvailable) {
                         Text("HTE SONIC CONTROLS", color = SettingsGold, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                         Text("These values are saved immediately and applied when the Media3 playback service next starts.", color = SettingsMuted, fontSize = 10.sp)
