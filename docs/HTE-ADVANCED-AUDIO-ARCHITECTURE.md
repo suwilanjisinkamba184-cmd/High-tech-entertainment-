@@ -15,9 +15,9 @@ The optional native engine is implemented under `app/src/main/cpp/hte_sonic`:
 - JNI boundary: direct PCM16 buffers with explicit input offsets; no per-buffer native heap allocation or Java buffer slicing.
 - Kotlin adapter: a Media3 `BaseAudioProcessor` implementation.
 - Renderer factory: injects the processor into Media3's existing `DefaultAudioSink`.
-- Settings: opt-in engine flag and bounded bass, stereo and compressor parameters.
+- Settings: opt-in engine flag, independent EQ enable state, and bounded bass, stereo and compressor parameters. The existing ten-band curve is reused by the native engine.
 
-The C++ processor operates on PCM16 mono/stereo. Media3's `ToInt16PcmAudioProcessor` normalizes supported decoded PCM formats before the HTE processor; unsupported or encoded passthrough formats remain on Media3's ordinary compatible path. The engine is opt-in and defaults to disabled. When the engine is active, the Android Equalizer is not applied as well, preventing duplicate equalisation. If the native library is unavailable at service startup, the existing Android Equalizer path remains available.
+The C++ processor operates on PCM16 mono/stereo. Media3's `ToInt16PcmAudioProcessor` normalizes supported decoded PCM formats before the HTE processor; unsupported or encoded passthrough formats remain on Media3's ordinary compatible path. The engine is opt-in and defaults to disabled. When the engine is selected, the Android Equalizer is not applied as well, preventing duplicate equalisation. The EQ switch controls the C++ EQ stage independently from bass, compressor, stereo and limiter processing. If the native library is unavailable at service startup, the existing Android Equalizer path remains available.
 
 ## Real-time constraints
 
