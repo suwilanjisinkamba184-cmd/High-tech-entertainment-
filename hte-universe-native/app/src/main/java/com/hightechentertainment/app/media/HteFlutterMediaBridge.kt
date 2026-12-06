@@ -36,16 +36,27 @@ class HteFlutterMediaBridge(
     private var eventSink: EventChannel.EventSink? = null
     private val playbackTicker = object : Runnable {
         override fun run() {
-            if (eventSink == null) return
-            if (mediaController?.isPlaying == true) publishSnapshot()
+            if (eventSink == null || mediaController?.isPlaying != true) return
+            publishSnapshot()
             mainHandler.postDelayed(this, PLAYBACK_UPDATE_INTERVAL_MS)
+        }
+    }
+
+    /** Keep position updates alive only while a listener is attached and audio is playing. */
+    private fun updatePlaybackTicker() {
+        mainHandler.removeCallbacks(playbackTicker)
+        if (eventSink != null && mediaController?.isPlaying == true) {
+            mainHandler.postDelayed(playbackTicker, PLAYBACK_UPDATE_INTERVAL_MS)
         }
     }
     private var downloadSink: EventChannel.EventSink? = null
     private val downloadScheduler = Executors.newSingleThreadScheduledExecutor()
     private var downloadRefresh: ScheduledFuture<*>? = null
     private val playerListener = object : Player.Listener {
-        override fun onEvents(player: Player, events: Player.Events) = publishSnapshot()
+        override fun onEvents(player: Player, events: Player.Events) {
+            publishSnapshot()
+            updatePlaybackTicker()
+        }
     }
 
     init {
@@ -74,9 +85,8 @@ class HteFlutterMediaBridge(
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     eventSink = events
-                    mainHandler.removeCallbacks(playbackTicker)
                     publishSnapshot()
-                    mainHandler.postDelayed(playbackTicker, PLAYBACK_UPDATE_INTERVAL_MS)
+                    updatePlaybackTicker()
                 }
 
                 override fun onCancel(arguments: Any?) {
@@ -90,6 +100,7 @@ class HteFlutterMediaBridge(
                 mediaController = controller
                 controller.addListener(playerListener)
                 publishSnapshot()
+                updatePlaybackTicker()
             },
             onError = { publishSnapshot(errorCode = "player_unavailable") },
         )
