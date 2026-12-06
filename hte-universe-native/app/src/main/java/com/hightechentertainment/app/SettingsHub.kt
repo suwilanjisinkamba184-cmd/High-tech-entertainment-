@@ -220,15 +220,17 @@ fun HteSettingsScreen(
                     SettingsDivider()
                     SettingsSwitch(
                         "Equalizer",
-                        if (sonicEnabled || HtePlaybackService.isSonicEngineSelected) "Sonic uses this saved curve on supported decoded PCM; Android Equalizer is bypassed."
+                        if (sonicEnabled || HtePlaybackService.isSonicEngineSelected) "Control the 10-band EQ inside HTE Sonic; changes apply when the playback service restarts."
                         else "Apply Android sound processing to HTE music playback.",
                         eqEnabled,
-                        enabled = !sonicEnabled && !HtePlaybackService.isSonicEngineSelected,
                     ) {
                         eqEnabled = it; settingsStore.equalizerEnabled = it
-                        val applied = if (HtePlaybackService.isSonicEngineSelected) true
-                            else HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
-                        if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        if (HtePlaybackService.isSonicEngineSelected) {
+                            statusMessage = "Equalizer setting saved for HTE Sonic. Restart the playback service to apply it."
+                        } else {
+                            val applied = HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
+                            if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        }
                     }
                     SettingsDivider()
                     SettingsSwitch(
