@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -43,12 +44,25 @@ class _HteShellState extends State<HteShell> {
   final HteAndroidAudioPlaybackPort _audioPort = HteAndroidAudioPlaybackPort();
   final HteAndroidOfflineMediaPort _offlinePort = HteAndroidOfflineMediaPort();
   late final Stream<HtePlaybackSnapshot> _playbackSnapshots;
+  StreamSubscription<HtePlaybackSnapshot>? _playbackSubscription;
+  HtePlaybackSnapshot? _latestPlaybackSnapshot;
 
   @override
   void initState() {
     super.initState();
     _catalogueFuture = _loadCatalogue();
     _playbackSnapshots = _audioPort.snapshots.handleError((Object _) {});
+    _playbackSubscription = _playbackSnapshots.listen((snapshot) {
+      if (!mounted) return;
+      setState(() => _latestPlaybackSnapshot = snapshot);
+    });
+  }
+
+  @override
+  void dispose() {
+    _playbackSubscription?.cancel();
+    _audioPort.dispose();
+    super.dispose();
   }
 
   Future<HteCatalogue> _loadCatalogue() {
@@ -314,10 +328,11 @@ class _HteShellState extends State<HteShell> {
 }
 
 class _MiniPlayer extends StatelessWidget {
-  const _MiniPlayer({required this.port, required this.snapshots});
+  const _MiniPlayer({required this.port, required this.snapshots, required this.initialSnapshot});
 
   final HteAndroidAudioPlaybackPort port;
   final Stream<HtePlaybackSnapshot> snapshots;
+  final HtePlaybackSnapshot? initialSnapshot;
 
   @override
   Widget build(BuildContext context) {
@@ -334,7 +349,7 @@ class _MiniPlayer extends StatelessWidget {
             context: context,
             isScrollControlled: true,
             backgroundColor: HteColors.obsidian,
-            builder: (_) => _ExpandedPlayer(port: port, snapshots: snapshots),
+            builder: (_) => _ExpandedPlayer(port: port, snapshots: snapshots, initialSnapshot: state.data ?? initialSnapshot),
           ),
           child: Container(
             decoration: BoxDecoration(
@@ -401,15 +416,17 @@ class _MiniPlayer extends StatelessWidget {
 }
 
 class _ExpandedPlayer extends StatelessWidget {
-  const _ExpandedPlayer({required this.port, required this.snapshots});
+  const _ExpandedPlayer({required this.port, required this.snapshots, required this.initialSnapshot});
 
   final HteAndroidAudioPlaybackPort port;
   final Stream<HtePlaybackSnapshot> snapshots;
+  final HtePlaybackSnapshot? initialSnapshot;
 
   @override
   Widget build(BuildContext context) => SafeArea(
     child: StreamBuilder<HtePlaybackSnapshot>(
       stream: snapshots,
+      initialData: initialSnapshot,
       builder: (context, state) {
         final snapshot = state.data;
         final item = snapshot?.currentItem;
@@ -506,7 +523,7 @@ class _ExpandedPlayer extends StatelessWidget {
 }
 
 String _formatPlayerTime(Duration value) {
-  final minutes = value.inMinutes.remainder(60).toString().padLeft(1, '0');
+  final minutes = value.inMinutes.toString().padLeft(1, '0');
   final seconds = value.inSeconds.remainder(60).toString().padLeft(2, '0');
   return '$minutes:$seconds';
 }
