@@ -13,6 +13,7 @@ internal object HteSonicNative {
         sampleRate: Int,
         channelCount: Int,
         equalizerDb: IntArray,
+        equalizerEnabled: Boolean,
         bassDb: Float,
         stereoWidth: Float,
         compressorAmount: Float,
