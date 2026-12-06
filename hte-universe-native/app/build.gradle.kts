@@ -38,6 +38,9 @@ extensions.configure<ApplicationExtension>("android") {
         versionCode = 55
         versionName = "4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17") }
+        }
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86_64")
         }
@@ -64,11 +67,6 @@ extensions.configure<ApplicationExtension>("android") {
         cmake {
             path = file("src/main/cpp/hte_sonic/CMakeLists.txt")
             version = "3.22.1"
-        }
-    }
-    defaultConfig {
-        externalNativeBuild {
-            cmake { cppFlags += listOf("-std=c++17") }
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
