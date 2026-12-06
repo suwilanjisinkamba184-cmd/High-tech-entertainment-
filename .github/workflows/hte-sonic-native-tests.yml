@@ -1,0 +1,30 @@
+name: HTE Sonic native DSP tests
+
+on:
+  pull_request:
+    paths:
+      - "hte-universe-native/app/src/main/cpp/hte_sonic/**"
+      - ".github/workflows/hte-sonic-native-tests.yml"
+  push:
+    branches:
+      - main
+      - "feat/**"
+    paths:
+      - "hte-universe-native/app/src/main/cpp/hte_sonic/**"
+      - ".github/workflows/hte-sonic-native-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  native-dsp:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Configure native DSP tests
+        run: cmake -S hte-universe-native/app/src/main/cpp/hte_sonic -B build/hte-sonic -DHTE_SONIC_BUILD_TESTS=ON
+      - name: Build native DSP tests
+        run: cmake --build build/hte-sonic --parallel 2
+      - name: Run native DSP tests
+        run: ctest --test-dir build/hte-sonic --output-on-failure
