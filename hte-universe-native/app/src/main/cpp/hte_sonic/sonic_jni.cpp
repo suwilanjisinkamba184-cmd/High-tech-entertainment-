@@ -12,7 +12,7 @@ using hte::sonic::Engine;
 using hte::sonic::Parameters;
 
 jlong createEngine(JNIEnv* env, jint sampleRate, jint channels, jintArray gains,
-                   jfloat bassDb, jfloat stereoWidth, jfloat compressorAmount) {
+                   jboolean equalizerEnabled, jfloat bassDb, jfloat stereoWidth, jfloat compressorAmount) {
     if (sampleRate < 8000 || sampleRate > 192000 || channels < 1 || channels > 2 ||
         gains == nullptr || env->GetArrayLength(gains) != static_cast<jsize>(hte::sonic::kBandCount)) {
         return 0;
@@ -27,6 +27,7 @@ jlong createEngine(JNIEnv* env, jint sampleRate, jint channels, jintArray gains,
     for (std::size_t i = 0; i < values.size(); ++i) {
         parameters.equalizerDb[i] = static_cast<float>(std::clamp(values[i], -12, 12));
     }
+    parameters.equalizerEnabled = equalizerEnabled == JNI_TRUE;
     parameters.bassDb = std::isfinite(bassDb) ? std::clamp(bassDb, -6.0F, 9.0F) : 0.0F;
     parameters.stereoWidth = std::isfinite(stereoWidth) ? std::clamp(stereoWidth, 0.0F, 1.5F) : 1.0F;
     parameters.compressorAmount = std::isfinite(compressorAmount)
