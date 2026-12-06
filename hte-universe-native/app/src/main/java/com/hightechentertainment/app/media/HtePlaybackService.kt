@@ -22,6 +22,7 @@ class HtePlaybackService : MediaSessionService() {
         val sonicProcessor = if (settings.sonicEngineEnabled && HteSonicNative.isAvailable) {
             HteSonicAudioProcessor(
                 equalizerDb = settings.equalizerBands().toIntArray(),
+                equalizerEnabled = settings.equalizerEnabled,
                 bassDb = settings.sonicBassBoostDb,
                 stereoWidth = settings.sonicStereoWidth,
                 compressorAmount = settings.sonicCompressorAmount,
