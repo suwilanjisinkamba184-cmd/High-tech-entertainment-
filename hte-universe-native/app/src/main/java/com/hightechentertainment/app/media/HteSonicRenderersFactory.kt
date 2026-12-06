@@ -3,6 +3,7 @@ package com.hightechentertainment.app.media
 import android.content.Context
 import androidx.annotation.OptIn
 import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ToInt16PcmAudioProcessor
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.audio.AudioSink
@@ -27,7 +28,7 @@ internal class HteSonicRenderersFactory(
         return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(false)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-            .setAudioProcessors(arrayOf(processor))
+            .setAudioProcessors(arrayOf(ToInt16PcmAudioProcessor(), processor))
             .build()
     }
 }
