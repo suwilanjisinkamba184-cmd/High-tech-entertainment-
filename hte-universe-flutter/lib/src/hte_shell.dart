@@ -491,8 +491,6 @@ class _ExpandedPlayer extends StatelessWidget {
               ]),
               const SizedBox(height: 14),
               Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                IconButton(tooltip: 'Shuffle', onPressed: null,
-                  icon: const Icon(Icons.shuffle_rounded, color: HteColors.secondaryText)),
                 IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
                   icon: const Icon(Icons.skip_previous_rounded, color: HteColors.primaryText, size: 34)),
                 Container(
@@ -507,22 +505,7 @@ class _ExpandedPlayer extends StatelessWidget {
                 ),
                 IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
                   icon: const Icon(Icons.skip_next_rounded, color: HteColors.primaryText, size: 34)),
-                IconButton(tooltip: 'Repeat', onPressed: null,
-                  icon: const Icon(Icons.repeat_rounded, color: HteColors.secondaryText)),
               ]),
-              const SizedBox(height: 18),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                decoration: BoxDecoration(color: HteColors.surfaceRaised,
-                  borderRadius: BorderRadius.circular(15), border: Border.all(color: HteColors.divider)),
-                child: const Row(children: [
-                  Icon(Icons.queue_music_rounded, color: HteColors.gold),
-                  SizedBox(width: 10),
-                  Text('Playback queue', style: TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w600)),
-                  Spacer(),
-                  Icon(Icons.chevron_right_rounded, color: HteColors.secondaryText),
-                ]),
-              ),
             ],
           ),
         );
