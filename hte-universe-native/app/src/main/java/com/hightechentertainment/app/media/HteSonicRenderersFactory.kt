@@ -19,10 +19,15 @@ internal class HteSonicRenderersFactory(
         enableFloatOutput: Boolean,
         enableAudioOutputPlaybackParams: Boolean,
     ): AudioSink {
-        val builder = DefaultAudioSink.Builder(context)
+        val processor = sonicProcessor ?: return super.buildAudioSink(
+            context,
+            enableFloatOutput,
+            enableAudioOutputPlaybackParams,
+        )
+        return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(false)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
-        if (sonicProcessor != null) builder.setAudioProcessors(arrayOf(sonicProcessor))
-        return builder.build()
+            .setAudioProcessors(arrayOf(processor))
+            .build()
     }
 }
