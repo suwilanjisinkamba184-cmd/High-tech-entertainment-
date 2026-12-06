@@ -69,10 +69,10 @@ Engine::Engine(int sampleRate, int channels, const Parameters& parameters) noexc
     parameters_.compressorAmount = std::clamp(parameters_.compressorAmount, 0.0F, 1.0F);
 }
 
-void Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
+bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
                           std::size_t sampleCount) noexcept {
     if (input == nullptr || output == nullptr || channels_ < 1 || channels_ > 2 ||
-        sampleCount % static_cast<std::size_t>(channels_) != 0) return;
+        sampleCount % static_cast<std::size_t>(channels_) != 0) return false;
     const float attack = std::exp(-1.0F / (0.010F * static_cast<float>(sampleRate_)));
     const float release = std::exp(-1.0F / (0.120F * static_cast<float>(sampleRate_)));
     for (std::size_t frame = 0; frame < sampleCount / static_cast<std::size_t>(channels_); ++frame) {
@@ -117,6 +117,7 @@ void Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
             output[index] = static_cast<std::int16_t>(std::lrint(value * 32767.0F));
         }
     }
+    return true;
 }
 
 }  // namespace hte::sonic
