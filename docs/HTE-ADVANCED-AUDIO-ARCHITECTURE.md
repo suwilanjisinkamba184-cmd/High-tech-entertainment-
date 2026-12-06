@@ -17,7 +17,7 @@ The optional native engine is implemented under `app/src/main/cpp/hte_sonic`:
 - Renderer factory: injects the processor into Media3's existing `DefaultAudioSink`.
 - Settings: opt-in engine flag and bounded bass, stereo and compressor parameters.
 
-The C++ processor currently accepts PCM16 mono/stereo only. Other encodings are rejected by the processor so Media3 can use its ordinary compatible path. The engine is opt-in and defaults to disabled. When the engine is active, the Android Equalizer is not applied as well, preventing duplicate equalisation. If the native library is unavailable at service startup, the existing Android Equalizer path remains available.
+The C++ processor operates on PCM16 mono/stereo. Media3's `ToInt16PcmAudioProcessor` normalizes supported decoded PCM formats before the HTE processor; unsupported or encoded passthrough formats remain on Media3's ordinary compatible path. The engine is opt-in and defaults to disabled. When the engine is active, the Android Equalizer is not applied as well, preventing duplicate equalisation. If the native library is unavailable at service startup, the existing Android Equalizer path remains available.
 
 ## Real-time constraints
 
