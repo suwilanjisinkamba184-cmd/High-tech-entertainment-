@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 abstract final class HteColors {
-  static const obsidian = Color(0xFF090A0B);
+  static const obsidian = Color(0xFF050607);
   static const surface = Color(0xFF111214);
   static const surfaceRaised = Color(0xFF1B1D20);
   static const gold = Color(0xFFC5A45A);
