@@ -157,14 +157,6 @@ class _HteShellState extends State<HteShell> {
     }
   }
 
-  Future<void> _downloadVideo(HteVideo video) async {
-    // Video rights-aware delivery is not implemented yet. Do not pass a
-    // playback URL or a catalogue URL directly to Android DownloadManager.
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Video downloads are temporarily unavailable for ${video.title}. You can still watch the official video.')),
-    );
-  }
-
   Future<void> _playVideo(HteVideo video) async {
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     final url = youtubeId == null ? video.videoUrl : 'https://www.youtube.com/watch?v=$youtubeId';
@@ -207,7 +199,6 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
-        onDownloadVideo: _downloadVideo,
       ),
       _CataloguePage(
         title: 'Official videos',
@@ -826,7 +817,6 @@ class _CataloguePage extends StatefulWidget {
     required this.onPlayTrack,
     required this.onPlayVideo,
     required this.onDownloadTrack,
-    required this.onDownloadVideo,
   });
 
   final String title;
@@ -837,7 +827,6 @@ class _CataloguePage extends StatefulWidget {
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
   final ValueChanged<HteTrack> onDownloadTrack;
-  final ValueChanged<HteVideo> onDownloadVideo;
 
   @override
   State<_CataloguePage> createState() => _CataloguePageState();
