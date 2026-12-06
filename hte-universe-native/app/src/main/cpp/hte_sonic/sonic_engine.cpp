@@ -112,7 +112,7 @@ bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
                 const float excess = magnitude - kLimiterCeiling;
                 value = std::copysign(kLimiterCeiling + excess / (1.0F + excess * 12.0F), value);
             }
-            value = std::clamp(value, -0.999F, 0.999F);
+            value = std::clamp(value, -kLimiterCeiling, kLimiterCeiling);
             const auto index = frame * static_cast<std::size_t>(channels_) + static_cast<std::size_t>(channel);
             output[index] = static_cast<std::int16_t>(std::lrint(value * 32767.0F));
         }
