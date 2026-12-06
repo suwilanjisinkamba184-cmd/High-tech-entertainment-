@@ -37,7 +37,8 @@ jlong createEngine(JNIEnv* env, jint sampleRate, jint channels, jintArray gains,
 
 bool process(JNIEnv* env, jlong handle, jobject input, jint inputPosition,
              jobject output, jint byteCount) {
-    if (handle == 0 || input == nullptr || output == nullptr || inputPosition < 0 || byteCount <= 0 ||
+    if (handle == 0 || input == nullptr || output == nullptr || inputPosition < 0 ||
+        (inputPosition % static_cast<jint>(sizeof(std::int16_t))) != 0 || byteCount <= 0 ||
         (byteCount % static_cast<jint>(sizeof(std::int16_t))) != 0) return false;
     auto* sourceBase = static_cast<std::uint8_t*>(env->GetDirectBufferAddress(input));
     auto* destination = static_cast<std::int16_t*>(env->GetDirectBufferAddress(output));
