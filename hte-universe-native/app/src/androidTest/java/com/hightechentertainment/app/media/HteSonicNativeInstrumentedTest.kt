@@ -18,6 +18,7 @@ class HteSonicNativeInstrumentedTest {
             sampleRate = 48_000,
             channelCount = 2,
             equalizerDb = IntArray(10),
+            equalizerEnabled = true,
             bassDb = 0f,
             stereoWidth = 1f,
             compressorAmount = 0f,
