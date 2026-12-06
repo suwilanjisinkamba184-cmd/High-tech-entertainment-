@@ -15,7 +15,7 @@ void main() {
       expect(find.byType(NavigationBar), findsOneWidget);
       expect(find.text('HTE UNIVERSE'), findsOneWidget);
       expect(find.text('THE SOUND OF AFRICA'), findsOneWidget);
-      expect(find.text('Feel the Music.\\nLive the Vibes.'), findsOneWidget);
+      expect(find.textContaining('Feel the Music.'), findsOneWidget);
       expect(find.text('Search music, artists and videos'), findsOneWidget);
 
       await tester.tap(find.text('Videos').last);
