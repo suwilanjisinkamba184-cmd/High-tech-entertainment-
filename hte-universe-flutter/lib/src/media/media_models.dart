@@ -24,6 +24,10 @@ class HtePlaybackSnapshot {
     this.position = Duration.zero,
     this.duration = Duration.zero,
     this.errorCode,
+    this.shuffleEnabled = false,
+    this.repeatMode = 'off',
+    this.queue = const [],
+    this.currentQueueIndex = -1,
   });
 
   final HteMediaItem? currentItem;
@@ -32,6 +36,10 @@ class HtePlaybackSnapshot {
   final Duration position;
   final Duration duration;
   final String? errorCode;
+  final bool shuffleEnabled;
+  final String repeatMode;
+  final List<HteMediaItem> queue;
+  final int currentQueueIndex;
 }
 
 class HteDownloadProgress {
