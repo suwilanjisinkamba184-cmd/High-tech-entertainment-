@@ -84,8 +84,32 @@ class _HteShellState extends State<HteShell> {
     final candidates = queue.isEmpty ? [track] : queue;
     final playable = candidates.where((item) =>
         HteMediaUrlPolicy.directAudioUri(item.audioUrl ?? item.sourceUrl) != null).toList();
-    final selectedUrl = HteMediaUrlPolicy.directAudioUri(track.audioUrl ?? track.sourceUrl);
+    final trackSource = track.audioUrl ?? track.sourceUrl;
+    final selectedUrl = HteMediaUrlPolicy.directAudioUri(trackSource);
     if (selectedUrl == null) {
+      final spotifyUrl = HteMediaUrlPolicy.spotifyTrackUri(trackSource);
+      if (spotifyUrl != null) {
+        try {
+          await const MethodChannel('hte.universe/media').invokeMethod<void>(
+            'openExternalUrl',
+            {'url': spotifyUrl.toString()},
+          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text(
+                'Opening this track in Spotify. Playback is handled by Spotify; return to HTE Universe to keep browsing.',
+              )),
+            );
+          }
+        } on PlatformException {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(content: Text('Spotify could not be opened on this device.')),
+            );
+          }
+        }
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('This track needs an official provider player or a direct HTE audio file.')),
       );
