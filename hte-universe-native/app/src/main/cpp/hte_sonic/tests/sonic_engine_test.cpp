@@ -27,6 +27,8 @@ int main() {
     std::array<std::int16_t, 9600> flatOutput{};
     std::array<std::int16_t, 9600> eqOutput{};
     std::array<std::int16_t, 9600> compressedOutput{};
+    std::array<std::int16_t, 9600> hotInput{};
+    std::array<std::int16_t, 9600> limitedOutput{};
 
     for (std::size_t frame = 0; frame < input.size() / 2; ++frame) {
         const float sample = 0.12F * std::sin(2.0F * 3.14159265F * 1000.0F *
@@ -34,6 +36,14 @@ int main() {
         const auto pcm = static_cast<std::int16_t>(std::lrint(sample * 32767.0F));
         input[frame * 2] = pcm;
         input[frame * 2 + 1] = pcm;
+    }
+
+    for (std::size_t frame = 0; frame < hotInput.size() / 2; ++frame) {
+        const float sample = 0.95F * std::sin(2.0F * 3.14159265F * 1000.0F *
+                                              static_cast<float>(frame) / sampleRate);
+        const auto pcm = static_cast<std::int16_t>(std::lrint(sample * 32767.0F));
+        hotInput[frame * 2] = pcm;
+        hotInput[frame * 2 + 1] = pcm;
     }
 
     Parameters flat{};
@@ -56,6 +66,10 @@ int main() {
         assert(sample <= 32734 && sample >= -32734);
     }
 
+    assert(flatEngine.processPcm16(hotInput.data(), limitedOutput.data(), hotInput.size()));
+    for (const auto sample : limitedOutput) {
+        assert(sample <= 31653 && sample >= -31653);
+    }
     assert(!flatEngine.processPcm16(input.data(), flatOutput.data(), input.size() - 1));
     std::cout << "HTE Sonic DSP tests passed\n";
     return 0;
