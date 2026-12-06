@@ -243,7 +243,7 @@ class _HteShellState extends State<HteShell> {
             bottomNavigationBar: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots),
+                _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots, initialSnapshot: _latestPlaybackSnapshot),
                 NavigationBar(
               selectedIndex: _selectedIndex,
               onDestinationSelected: _selectDestination,
@@ -314,7 +314,7 @@ class _HteShellState extends State<HteShell> {
                           ),
                         ),
                       ),
-                      _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots),
+                      _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots, initialSnapshot: _latestPlaybackSnapshot),
                     ],
                   ),
                 ),
