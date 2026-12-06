@@ -35,15 +35,17 @@ jlong createEngine(JNIEnv* env, jint sampleRate, jint channels, jintArray gains,
     return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(engine.release()));
 }
 
-bool process(JNIEnv* env, jlong handle, jobject input, jobject output, jint byteCount) {
-    if (handle == 0 || input == nullptr || output == nullptr || byteCount <= 0 ||
+bool process(JNIEnv* env, jlong handle, jobject input, jint inputPosition,
+             jobject output, jint byteCount) {
+    if (handle == 0 || input == nullptr || output == nullptr || inputPosition < 0 || byteCount <= 0 ||
         (byteCount % static_cast<jint>(sizeof(std::int16_t))) != 0) return false;
-    auto* source = static_cast<std::int16_t*>(env->GetDirectBufferAddress(input));
+    auto* sourceBase = static_cast<std::uint8_t*>(env->GetDirectBufferAddress(input));
     auto* destination = static_cast<std::int16_t*>(env->GetDirectBufferAddress(output));
     const jlong inputCapacity = env->GetDirectBufferCapacity(input);
     const jlong outputCapacity = env->GetDirectBufferCapacity(output);
-    if (source == nullptr || destination == nullptr || inputCapacity < byteCount ||
+    if (sourceBase == nullptr || destination == nullptr || inputCapacity < static_cast<jlong>(inputPosition) + byteCount ||
         outputCapacity < byteCount) return false;
+    auto* source = reinterpret_cast<std::int16_t*>(sourceBase + inputPosition);
     auto* engine = reinterpret_cast<Engine*>(static_cast<std::uintptr_t>(handle));
     const auto sampleCount = static_cast<std::size_t>(byteCount) / sizeof(std::int16_t);
     return engine->processPcm16(source, destination, sampleCount);
@@ -59,8 +61,8 @@ Java_com_hightechentertainment_app_media_HteSonicNative_nativeCreate(
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_hightechentertainment_app_media_HteSonicNative_nativeProcess(
-    JNIEnv* env, jobject, jlong handle, jobject input, jobject output, jint byteCount) {
-    return process(env, handle, input, output, byteCount) ? JNI_TRUE : JNI_FALSE;
+    JNIEnv* env, jobject, jlong handle, jobject input, jint inputPosition, jobject output, jint byteCount) {
+    return process(env, handle, input, inputPosition, output, byteCount) ? JNI_TRUE : JNI_FALSE;
 }
 
 extern "C" JNIEXPORT void JNICALL
