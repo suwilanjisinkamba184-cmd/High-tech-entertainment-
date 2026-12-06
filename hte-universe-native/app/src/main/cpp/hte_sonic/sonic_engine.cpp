@@ -71,7 +71,8 @@ Engine::Engine(int sampleRate, int channels, const Parameters& parameters) noexc
 
 void Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
                           std::size_t sampleCount) noexcept {
-    if (input == nullptr || output == nullptr || channels_ < 1 || channels_ > 2) return;
+    if (input == nullptr || output == nullptr || channels_ < 1 || channels_ > 2 ||
+        sampleCount % static_cast<std::size_t>(channels_) != 0) return;
     const float attack = std::exp(-1.0F / (0.010F * static_cast<float>(sampleRate_)));
     const float release = std::exp(-1.0F / (0.120F * static_cast<float>(sampleRate_)));
     for (std::size_t frame = 0; frame < sampleCount / static_cast<std::size_t>(channels_); ++frame) {
