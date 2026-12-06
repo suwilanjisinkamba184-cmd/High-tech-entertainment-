@@ -81,7 +81,9 @@ bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
             const auto index = frame * static_cast<std::size_t>(channels_) + static_cast<std::size_t>(channel);
             float value = static_cast<float>(input[index]) * kPcmScale;
             value = bassShelf_.process(value, static_cast<std::size_t>(channel));
-            for (auto& band : bands_) value = band.process(value, static_cast<std::size_t>(channel));
+            if (parameters_.equalizerEnabled) {
+                for (auto& band : bands_) value = band.process(value, static_cast<std::size_t>(channel));
+            }
 
             const float magnitude = std::abs(value);
             const float coefficient = magnitude > envelope_[static_cast<std::size_t>(channel)] ? attackCoefficient_ : releaseCoefficient_;
