@@ -6,6 +6,6 @@ import org.junit.Test
 class StartupCopyTest {
     @Test
     fun splashUsesTheOfficialHighTechEntertainmentSlogan() {
-        assertEquals("Music. Beats. Production. Beyond.", HTE_STARTUP_TAGLINE)
+        assertEquals("Music. Creativity. Connection.", HTE_STARTUP_TAGLINE)
     }
 }
