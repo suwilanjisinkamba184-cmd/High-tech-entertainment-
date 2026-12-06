@@ -65,6 +65,7 @@ internal class HteSonicAudioProcessor(
             output.position(bytes)
         } else {
             processingFailed = true
+            releaseEngine()
             output.put(inputBuffer)
         }
         output.flip()
