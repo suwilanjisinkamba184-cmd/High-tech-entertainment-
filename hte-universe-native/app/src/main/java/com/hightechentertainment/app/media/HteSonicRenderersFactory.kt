@@ -24,7 +24,7 @@ internal class HteSonicRenderersFactory(
             context,
             enableFloatOutput,
             enableAudioOutputPlaybackParams,
-        )
+        ) ?: DefaultAudioSink.Builder(context).build()
         return DefaultAudioSink.Builder(context)
             .setEnableFloatOutput(false)
             .setEnableAudioOutputPlaybackParameters(enableAudioOutputPlaybackParams)
