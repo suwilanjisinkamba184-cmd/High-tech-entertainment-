@@ -324,6 +324,25 @@ class HteFlutterMediaBridge(
             "isBuffering" to (player?.playbackState == Player.STATE_BUFFERING),
             "positionMs" to (player?.currentPosition ?: 0L),
             "durationMs" to (player?.duration?.takeIf { it >= 0L } ?: 0L),
+            "shuffleEnabled" to (player?.shuffleModeEnabled ?: false),
+            "repeatMode" to when (player?.repeatMode) {
+                Player.REPEAT_MODE_ALL -> "all"
+                Player.REPEAT_MODE_ONE -> "one"
+                else -> "off"
+            },
+            "currentQueueIndex" to (player?.currentMediaItemIndex ?: -1),
+            "queue" to (player?.let { controller ->
+                (0 until controller.mediaItemCount).map { index ->
+                    val queued = controller.getMediaItemAt(index)
+                    mapOf(
+                        "id" to queued.mediaId,
+                        "title" to (queued.mediaMetadata.title?.toString() ?: ""),
+                        "artist" to (queued.mediaMetadata.artist?.toString() ?: ""),
+                        "sourceUrl" to (queued.localConfiguration?.uri?.toString() ?: ""),
+                        "artworkUrl" to queued.mediaMetadata.artworkUri?.toString(),
+                    )
+                }
+            } ?: emptyList<Map<String, Any?>>()),
             "errorCode" to errorCode,
         )
     }
