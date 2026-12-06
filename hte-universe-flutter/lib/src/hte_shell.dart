@@ -456,15 +456,15 @@ class _ExpandedPlayer extends StatelessWidget {
                 math.max(120.0, availableWidth - 44),
                 math.max(120.0, availableHeight * .34),
               ),
-            );
+            ).toDouble();
 
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
               child: ConstrainedBox(
                 constraints: BoxConstraints(
                   minHeight: constraints.maxHeight.isFinite
-                      ? math.max(0.0, constraints.maxHeight - 38)
-                      : 0,
+                      ? math.max(0.0, constraints.maxHeight - 38).toDouble()
+                      : 0.0,
                 ),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
