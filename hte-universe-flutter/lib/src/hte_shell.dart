@@ -209,7 +209,6 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
-        onDownloadVideo: _downloadVideo,
       ),
       _LibraryPage(
         backendConfigured: widget.backendConfigured,
@@ -715,26 +714,64 @@ class _HomePage extends StatelessWidget {
                 itemBuilder: (context, index) {
                   final artist = catalogue.artists[index];
                   final imageUri = HteMediaUrlPolicy.parseSecureUri(artist.imageUrl);
-                  return SizedBox(width: 76, child: InkWell(
-                    onTap: onDiscover, borderRadius: BorderRadius.circular(14),
-                    child: Column(children: [
-                      Container(padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(shape: BoxShape.circle,
-                          border: Border.all(color: HteColors.gold.withValues(alpha: .8), width: 1.3),
-                          boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .12), blurRadius: 12)]),
-                        child: ClipOval(child: SizedBox(width: 58, height: 58,
-                          child: imageUri == null
-                            ? const ColoredBox(color: HteColors.surfaceRaised,
-                                child: Icon(Icons.person_rounded, color: HteColors.gold))
-                            : Image.network(imageUri.toString(), fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
-                                  child: Icon(Icons.person_rounded, color: HteColors.gold))))),
-                      const SizedBox(height: 7),
-                      Text(artist.name, maxLines: 2, textAlign: TextAlign.center,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.primaryText, fontSize: 10, fontWeight: FontWeight.w600)),
-                    ]),
-                  ));
+                  return SizedBox(
+                    width: 76,
+                    child: InkWell(
+                      onTap: onDiscover,
+                      borderRadius: BorderRadius.circular(14),
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: HteColors.gold.withValues(alpha: .8),
+                                width: 1.3,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: HteColors.gold.withValues(alpha: .12),
+                                  blurRadius: 12,
+                                ),
+                              ],
+                            ),
+                            child: ClipOval(
+                              child: SizedBox(
+                                width: 58,
+                                height: 58,
+                                child: imageUri == null
+                                    ? const ColoredBox(
+                                        color: HteColors.surfaceRaised,
+                                        child: Icon(Icons.person_rounded, color: HteColors.gold),
+                                      )
+                                    : Image.network(
+                                        imageUri.toString(),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const ColoredBox(
+                                          color: HteColors.surfaceRaised,
+                                          child: Icon(Icons.person_rounded, color: HteColors.gold),
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            artist.name,
+                            maxLines: 2,
+                            textAlign: TextAlign.center,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: HteColors.primaryText,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
                 },
               )),
             ],
