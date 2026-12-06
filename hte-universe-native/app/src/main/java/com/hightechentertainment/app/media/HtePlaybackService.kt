@@ -18,7 +18,20 @@ class HtePlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val audioPlayer = ExoPlayer.Builder(this)
+        val settings = AppSettingsStore(this)
+        val sonicProcessor = if (settings.sonicEngineEnabled && HteSonicNative.isAvailable) {
+            HteSonicAudioProcessor(
+                equalizerDb = settings.equalizerBands().toIntArray(),
+                bassDb = settings.sonicBassBoostDb,
+                stereoWidth = settings.sonicStereoWidth,
+                compressorAmount = settings.sonicCompressorAmount,
+            )
+        } else {
+            null
+        }
+        sonicEngineActive = sonicProcessor != null
+        val renderersFactory = HteSonicRenderersFactory(this, sonicProcessor)
+        val audioPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
             // Pause promptly when headphones or another external audio route disconnects.
             .setHandleAudioBecomingNoisy(true)
@@ -45,6 +58,7 @@ class HtePlaybackService : MediaSessionService() {
     override fun onDestroy() {
         HteAudioEffects.release()
         activeAudioSessionId = 0
+        sonicEngineActive = false
         mediaSession?.release()
         mediaSession = null
         player?.release()
@@ -54,10 +68,13 @@ class HtePlaybackService : MediaSessionService() {
 
     private fun applySavedEqualizer(sessionId: Int) {
         val settings = AppSettingsStore(this)
-        if (settings.equalizerEnabled) HteAudioEffects.apply(sessionId, true, settings.equalizerBands())
+        if (!sonicEngineActive && settings.equalizerEnabled) {
+            HteAudioEffects.apply(sessionId, true, settings.equalizerBands())
+        }
     }
 
     companion object {
+        @Volatile private var sonicEngineActive: Boolean = false
         @Volatile var activeAudioSessionId: Int = 0
             private set
     }
