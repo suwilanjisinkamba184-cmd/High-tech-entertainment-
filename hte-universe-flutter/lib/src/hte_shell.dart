@@ -336,39 +336,67 @@ class _MiniPlayer extends StatelessWidget {
         final snapshot = state.data;
         final item = snapshot?.currentItem;
         if (item == null) return const SizedBox.shrink();
-        return Material(
-          color: HteColors.surface,
+        final artwork = HteMediaUrlPolicy.parseSecureUri(item.artworkUrl);
+
+        return Container(
+          decoration: BoxDecoration(
+            color: HteColors.surface,
+            border: Border(
+              top: BorderSide(color: HteColors.gold.withValues(alpha: .58), width: 1),
+            ),
+            boxShadow: [
+              BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, -5)),
+            ],
+          ),
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+            padding: const EdgeInsets.fromLTRB(12, 9, 10, 9),
             child: Row(
               children: [
-                const Icon(Icons.graphic_eq_rounded, color: HteColors.gold),
-                const SizedBox(width: 10),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(9),
+                  child: SizedBox(
+                    width: 43,
+                    height: 43,
+                    child: artwork == null
+                      ? const ColoredBox(color: HteColors.surfaceRaised,
+                          child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))
+                      : Image.network(artwork.toString(), fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
+                            child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))),
+                  ),
+                ),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                      const SizedBox(height: 2),
                       Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall),
+                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
                     ],
                   ),
                 ),
                 IconButton(
                   tooltip: 'Previous track',
                   onPressed: () => port.skipPrevious(),
-                  icon: const Icon(Icons.skip_previous_rounded),
+                  icon: const Icon(Icons.skip_previous_rounded, color: HteColors.silver),
                 ),
-                IconButton(
-                  tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
-                  onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
-                  icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded),
+                Container(
+                  decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
+                  child: IconButton(
+                    tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
+                    onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
+                    icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
+                      color: HteColors.obsidian),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Next track',
                   onPressed: () => port.skipNext(),
-                  icon: const Icon(Icons.skip_next_rounded),
+                  icon: const Icon(Icons.skip_next_rounded, color: HteColors.silver),
                 ),
               ],
             ),
@@ -378,7 +406,6 @@ class _MiniPlayer extends StatelessWidget {
     );
   }
 }
-
 class _HomePage extends StatelessWidget {
   const _HomePage({
     required this.catalogueFuture,
