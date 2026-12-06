@@ -11,6 +11,5 @@ target_compile_options(hte_sonic PRIVATE
     -Wall -Wextra -Werror
     -fno-exceptions
     -fno-rtti
-    -ffast-math
 )
 target_link_libraries(hte_sonic PRIVATE android log)
