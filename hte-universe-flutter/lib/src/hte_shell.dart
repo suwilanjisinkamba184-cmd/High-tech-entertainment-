@@ -195,6 +195,7 @@ class _HteShellState extends State<HteShell> {
         onDiscover: () => _selectDestination(1),
         onVideos: () => _selectDestination(2),
         onRetry: _refreshCatalogue,
+        onPlayTrack: (track, queue) => _playTrack(track, queue),
       ),
       _CataloguePage(
         title: 'Discover music',
@@ -385,6 +386,7 @@ class _HomePage extends StatelessWidget {
     required this.onDiscover,
     required this.onVideos,
     required this.onRetry,
+    required this.onPlayTrack,
   });
 
   final Future<HteCatalogue> catalogueFuture;
@@ -392,188 +394,285 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onDiscover;
   final VoidCallback onVideos;
   final VoidCallback onRetry;
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
 
   @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 48),
-      children: [
-        Row(
-          children: [
-            SvgPicture.asset(
-              'assets/brand/high-tech-logo.svg',
-              width: 54,
-              height: 54,
-              semanticsLabel: 'HTE Universe logo',
-            ),
-            const SizedBox(width: 14),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'HTE UNIVERSE',
-                    style: TextStyle(
-                      color: HteColors.primaryText,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 2.2,
-                    ),
-                  ),
-                  SizedBox(height: 3),
-                  Text(
-                    'MUSIC. CREATIVITY. CONNECTION.',
-                    maxLines: 2,
-                    style: TextStyle(
-                      color: HteColors.secondaryText,
-                      fontSize: 10,
-                      letterSpacing: 1.5,
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => FutureBuilder<HteCatalogue>(
+    future: catalogueFuture,
+    builder: (context, snapshot) {
+      final catalogue = snapshot.data ?? HteCatalogue.empty;
+      final featured = catalogue.tracks.isNotEmpty ? catalogue.tracks.first : null;
+      final heroImage = catalogue.releases.isNotEmpty ? catalogue.releases.first.coverUrl : featured?.coverUrl;
+      final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
+
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
+        children: [
+          Row(children: [
+            Container(
+              padding: const EdgeInsets.all(3),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: HteColors.gold.withValues(alpha: .8), width: 1.5),
+                boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .22), blurRadius: 18)],
               ),
+              child: SvgPicture.asset('assets/brand/high-tech-logo.svg', width: 44, height: 44,
+                semanticsLabel: 'HTE Universe logo'),
             ),
-          ],
-        ),
-        const SizedBox(height: 48),
-        Text(
-          'Music. Beats.\nProduction. Beyond.',
-          style: Theme.of(context).textTheme.headlineLarge,
-        ),
-        const SizedBox(height: 14),
-        ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 580),
-          child: Text(
-            'Discover official releases, artists and videos from HTE Universe.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: HteColors.secondaryText,
-                ),
+            const SizedBox(width: 12),
+            const Expanded(child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('HTE UNIVERSE', style: TextStyle(color: HteColors.primaryText,
+                  fontWeight: FontWeight.w900, letterSpacing: 2.1, fontSize: 16)),
+                SizedBox(height: 3),
+                Text('MUSIC. CREATIVITY. CONNECTION.', style: TextStyle(
+                  color: HteColors.secondaryText, fontSize: 9, letterSpacing: 1.35)),
+              ],
+            )),
+            Container(
+              decoration: BoxDecoration(color: HteColors.surfaceRaised, shape: BoxShape.circle,
+                border: Border.all(color: HteColors.divider)),
+              child: IconButton(tooltip: 'Discover music and videos', onPressed: onDiscover,
+                icon: const Icon(Icons.search_rounded, color: HteColors.gold)),
+            ),
+          ]),
+          const SizedBox(height: 20),
+          InkWell(
+            onTap: onDiscover,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
+              decoration: BoxDecoration(color: HteColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(18), border: Border.all(color: HteColors.divider)),
+              child: const Row(children: [
+                Icon(Icons.search_rounded, color: HteColors.secondaryText, size: 20),
+                SizedBox(width: 10),
+                Expanded(child: Text('Search music, artists and videos',
+                  style: TextStyle(color: HteColors.secondaryText, fontSize: 13))),
+                Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 19),
+              ]),
+            ),
           ),
-        ),
-        const SizedBox(height: 26),
-        Wrap(
-          spacing: 12,
-          runSpacing: 10,
-          children: [
-            FilledButton.icon(
-              onPressed: onDiscover,
-              icon: const Icon(Icons.explore_outlined),
-              label: const Text('Explore music'),
+          const SizedBox(height: 20),
+          Container(
+            height: 224,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(24),
+              border: Border.all(color: HteColors.gold.withValues(alpha: .55)),
+              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
+                colors: [Color(0xFF30220D), Color(0xFF15110C), Color(0xFF08090B)]),
+              boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .16), blurRadius: 28, spreadRadius: 1)],
             ),
-            OutlinedButton.icon(
-              onPressed: onVideos,
-              icon: const Icon(Icons.play_circle_outline),
-              label: const Text('Watch videos'),
-            ),
-          ],
-        ),
-        const SizedBox(height: 48),
-        const Divider(),
-        const SizedBox(height: 22),
-        Text('The HTE catalogue',
-            style: Theme.of(context).textTheme.headlineMedium),
-        const SizedBox(height: 12),
-        if (!backendConfigured)
-          const _StatusPanel(
-            icon: Icons.cloud_off_outlined,
-            title: 'Catalogue connection unavailable',
-            detail: 'The app shell is available, but Supabase configuration could not be loaded.',
-          )
-        else
-          FutureBuilder<HteCatalogue>(
-            future: catalogueFuture,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                return _StatusPanel(
-                  icon: Icons.cloud_off_outlined,
-                  title: 'Could not load the catalogue',
-                  detail: 'Check your connection and retry. Published data remains protected by Supabase policies.',
-                  action: onRetry,
-                );
-              }
-              if (!snapshot.hasData) {
-                return const _StatusPanel(
-                  icon: Icons.sync,
-                  title: 'Loading published catalogue',
-                  detail: 'Connecting to the existing HTE Universe catalogue.',
-                  loading: true,
-                );
-              }
-              final catalogue = snapshot.data!;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 10,
-                    children: [
-                      _CountPill(label: 'Tracks', count: catalogue.tracks.length),
-                      _CountPill(label: 'Videos', count: catalogue.videos.length),
-                      _CountPill(label: 'Releases', count: catalogue.releases.length),
-                      _CountPill(label: 'Artists', count: catalogue.artists.length),
-                    ],
-                  ),
-                  const SizedBox(height: 18),
-                  Text(
-                    'Published music, releases and videos are read from Supabase. Artist visibility follows the existing row-level security policy.',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  if (catalogue.releases.isNotEmpty) ...[
-                    const SizedBox(height: 24),
-                    Text('Latest releases', style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    for (final release in catalogue.releases.take(3))
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: _TrackArtwork(url: release.coverUrl),
-                        title: Text(release.title),
-                        subtitle: Text(release.releaseDate ?? 'HTE Universe'),
-                      ),
-                  ],
-                  if (catalogue.artists.isNotEmpty) ...[
-                    const SizedBox(height: 20),
-                    Text('HTE artists', style: Theme.of(context).textTheme.titleLarge),
-                    const SizedBox(height: 8),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final artist in catalogue.artists.take(8))
-                          Chip(label: Text(artist.name)),
-                      ],
-                    ),
-                  ],
+            child: Stack(fit: StackFit.expand, children: [
+              if (heroUri != null)
+                Image.network(heroUri.toString(), fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink()),
+              DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                begin: Alignment.centerLeft, end: Alignment.centerRight,
+                colors: [
+                  const Color(0xFF050607).withValues(alpha: .96),
+                  const Color(0xFF050607).withValues(alpha: .76),
+                  const Color(0xFF050607).withValues(alpha: .18),
                 ],
-              );
-            },
-          ),
-        const SizedBox(height: 30),
-        const _EditorialRow(
-          icon: Icons.graphic_eq_rounded,
-          title: 'Music and releases',
-          detail: 'Published tracks and release information',
-        ),
-        const _EditorialRow(
-          icon: Icons.play_circle_outline_rounded,
-          title: 'Official videos',
-          detail: 'Published video catalogue and poster artwork',
-        ),
-        const _EditorialRow(
-          icon: Icons.headphones_rounded,
-          title: 'Your listening space',
-          detail: 'Member account and library access',
-        ),
-        const SizedBox(height: 20),
-        Text(
-          'Flutter migration milestone: live catalogue and member authentication are connected. Playback, offline downloads and Founder Studio remain in their dedicated migration/test stages.',
-          style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: HteColors.secondaryText,
+              ))),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.auto_awesome, color: HteColors.gold, size: 14),
+                    SizedBox(width: 7),
+                    Text('THE SOUND OF AFRICA', style: TextStyle(color: HteColors.goldHighlight,
+                      fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+                  ]),
+                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    const Text('Feel the Music.\nLive the Vibes.', style: TextStyle(
+                      color: Colors.white, fontSize: 27, height: 1.08,
+                      fontWeight: FontWeight.w900, letterSpacing: -.6)),
+                    const SizedBox(height: 8),
+                    Text(featured == null ? 'Discover music, artists and official videos.' : 'Featured now · ' + featured.artist,
+                      maxLines: 1, overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: HteColors.silver, fontSize: 11)),
+                    const SizedBox(height: 14),
+                    Wrap(spacing: 9, children: [
+                      FilledButton.icon(onPressed: onDiscover,
+                        icon: const Icon(Icons.explore_rounded, size: 17), label: const Text('Explore')),
+                      OutlinedButton.icon(onPressed: onVideos,
+                        icon: const Icon(Icons.play_circle_outline_rounded, size: 17), label: const Text('Videos')),
+                    ]),
+                  ]),
+                ]),
               ),
-        ),
-      ],
-    );
-  }
+              Positioned(right: 16, top: 16, child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: HteColors.gold.withValues(alpha: .45))),
+                child: const Text('HTE ORIGINAL', style: TextStyle(color: HteColors.goldHighlight,
+                  fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
+              )),
+            ]),
+          ),
+          const SizedBox(height: 24),
+          if (!backendConfigured)
+            const _StatusPanel(icon: Icons.cloud_off_outlined, title: 'Catalogue connection unavailable',
+              detail: 'The app shell is available, but Supabase configuration could not be loaded.')
+          else if (snapshot.hasError)
+            _StatusPanel(icon: Icons.cloud_off_outlined, title: 'Could not load the catalogue',
+              detail: 'Check your connection and retry. Published data remains protected by Supabase policies.',
+              action: onRetry)
+          else if (!snapshot.hasData)
+            const _StatusPanel(icon: Icons.sync, title: 'Loading the HTE catalogue',
+              detail: 'Connecting to published music, artists and videos.', loading: true)
+          else ...[
+            _PremiumSectionHeading(title: 'Trending today',
+              subtitle: 'Official music from the HTE catalogue', actionLabel: 'See all', onAction: onDiscover),
+            if (catalogue.tracks.isEmpty)
+              const _EmptyPanel(title: 'New music is on the way',
+                detail: 'Published tracks will appear here when available.')
+            else
+              SizedBox(height: 190, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: catalogue.tracks.take(12).length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final track = catalogue.tracks[index];
+                  final artwork = HteMediaUrlPolicy.parseSecureUri(track.coverUrl);
+                  return SizedBox(width: 138, child: InkWell(
+                    onTap: () => onPlayTrack(track, catalogue.tracks),
+                    borderRadius: BorderRadius.circular(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: Container(
+                        width: 138,
+                        decoration: BoxDecoration(color: HteColors.surfaceRaised,
+                          borderRadius: BorderRadius.circular(16), border: Border.all(color: HteColors.divider)),
+                        clipBehavior: Clip.antiAlias,
+                        child: Stack(fit: StackFit.expand, children: [
+                          if (artwork != null)
+                            Image.network(artwork.toString(), fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const Center(
+                                child: Icon(Icons.music_note_rounded, color: HteColors.gold, size: 34))),
+                          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Color(0xAA000000)]))),
+                          const Positioned(right: 9, bottom: 9, child: CircleAvatar(
+                            radius: 17, backgroundColor: HteColors.gold,
+                            child: Icon(Icons.play_arrow_rounded, color: HteColors.obsidian))),
+                        ]),
+                      )),
+                      const SizedBox(height: 8),
+                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                      Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
+                    ]),
+                  ));
+                },
+              )),
+            if (catalogue.artists.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _PremiumSectionHeading(title: 'Featured artists',
+                subtitle: 'Discover the people behind the sound', actionLabel: 'Explore', onAction: onDiscover),
+              SizedBox(height: 112, child: ListView.separated(
+                scrollDirection: Axis.horizontal, itemCount: catalogue.artists.take(12).length,
+                separatorBuilder: (_, _) => const SizedBox(width: 18),
+                itemBuilder: (context, index) {
+                  final artist = catalogue.artists[index];
+                  final imageUri = HteMediaUrlPolicy.parseSecureUri(artist.imageUrl);
+                  return SizedBox(width: 76, child: InkWell(
+                    onTap: onDiscover, borderRadius: BorderRadius.circular(14),
+                    child: Column(children: [
+                      Container(padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(shape: BoxShape.circle,
+                          border: Border.all(color: HteColors.gold.withValues(alpha: .8), width: 1.3),
+                          boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .12), blurRadius: 12)]),
+                        child: ClipOval(child: SizedBox(width: 58, height: 58,
+                          child: imageUri == null
+                            ? const ColoredBox(color: HteColors.surfaceRaised,
+                                child: Icon(Icons.person_rounded, color: HteColors.gold))
+                            : Image.network(imageUri.toString(), fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
+                                  child: Icon(Icons.person_rounded, color: HteColors.gold))))),
+                      const SizedBox(height: 7),
+                      Text(artist.name, maxLines: 2, textAlign: TextAlign.center,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.primaryText, fontSize: 10, fontWeight: FontWeight.w600)),
+                    ]),
+                  ));
+                },
+              )),
+            ],
+            if (catalogue.videos.isNotEmpty) ...[
+              const SizedBox(height: 22),
+              _PremiumSectionHeading(title: 'Watch on HTE',
+                subtitle: 'Official videos and performances', actionLabel: 'All videos', onAction: onVideos),
+              SizedBox(height: 150, child: ListView.separated(
+                scrollDirection: Axis.horizontal, itemCount: catalogue.videos.take(8).length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final video = catalogue.videos[index];
+                  final poster = HteMediaUrlPolicy.parseSecureUri(video.thumbnailUrl);
+                  return SizedBox(width: 220, child: InkWell(
+                    onTap: onVideos, borderRadius: BorderRadius.circular(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(16),
+                        child: Stack(fit: StackFit.expand, children: [
+                          if (poster != null)
+                            Image.network(poster.toString(), fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised)),
+                          const ColoredBox(color: Color(0x26000000)),
+                          const Center(child: CircleAvatar(radius: 19, backgroundColor: HteColors.gold,
+                            child: Icon(Icons.play_arrow_rounded, color: HteColors.obsidian))),
+                        ]))),
+                      const SizedBox(height: 7),
+                      Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                    ]),
+                  ));
+                },
+              )),
+            ],
+            const SizedBox(height: 20),
+            Wrap(spacing: 8, runSpacing: 8, children: [
+              _CountPill(label: 'Tracks', count: catalogue.tracks.length),
+              _CountPill(label: 'Videos', count: catalogue.videos.length),
+              _CountPill(label: 'Releases', count: catalogue.releases.length),
+              _CountPill(label: 'Artists', count: catalogue.artists.length),
+            ]),
+          ],
+        ],
+      );
+    },
+  );
 }
 
+class _PremiumSectionHeading extends StatelessWidget {
+  const _PremiumSectionHeading({required this.title, required this.subtitle,
+    required this.actionLabel, required this.onAction});
+
+  final String title;
+  final String subtitle;
+  final String actionLabel;
+  final VoidCallback onAction;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: HteColors.primaryText, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 3),
+        Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(
+          color: HteColors.secondaryText, fontSize: 10)),
+      ])),
+      TextButton(onPressed: onAction, child: Text(actionLabel, style: const TextStyle(
+        color: HteColors.goldHighlight, fontSize: 11, fontWeight: FontWeight.w700))),
+    ]),
+  );
+}
 class _CataloguePage extends StatefulWidget {
   const _CataloguePage({
     required this.title,
