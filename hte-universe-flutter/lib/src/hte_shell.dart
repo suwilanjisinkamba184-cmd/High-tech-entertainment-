@@ -634,7 +634,7 @@ class _ExpandedPlayer extends StatelessWidget {
                               )
                             : null,
                         icon: const Icon(Icons.queue_music_rounded),
-                        label: Text('Queue · \${snapshot?.queue.length ?? 0}'),
+                        label: Text('Queue · ${snapshot?.queue.length ?? 0}'),
                       ),
                     ),
                   ],
