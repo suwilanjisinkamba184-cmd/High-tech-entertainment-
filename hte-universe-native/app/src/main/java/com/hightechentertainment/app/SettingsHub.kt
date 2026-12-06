@@ -163,13 +163,13 @@ fun HteSettingsScreen(
         checkForUpdates()
     }
     fun applyEqualizerIfCompatible(enabled: Boolean, bands: List<Int>) {
-        if (!HtePlaybackService.isSonicEngineActive) {
+        if (!HtePlaybackService.isSonicEngineSelected) {
             HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, enabled, bands)
         }
     }
-    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId, HtePlaybackService.isSonicEngineActive) {
+    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId, HtePlaybackService.isSonicEngineSelected) {
         val session = HtePlaybackService.activeAudioSessionId
-        if (session > 0 && !HtePlaybackService.isSonicEngineActive) {
+        if (session > 0 && !HtePlaybackService.isSonicEngineSelected) {
             HteAudioEffects.apply(session, eqEnabled, eqBands)
         }
         onDispose { }
@@ -220,13 +220,13 @@ fun HteSettingsScreen(
                     SettingsDivider()
                     SettingsSwitch(
                         "Equalizer",
-                        if (sonicEnabled || HtePlaybackService.isSonicEngineActive) "The Sonic Engine uses this saved curve; Android Equalizer is bypassed."
+                        if (sonicEnabled || HtePlaybackService.isSonicEngineSelected) "Sonic uses this saved curve on supported decoded PCM; Android Equalizer is bypassed."
                         else "Apply Android sound processing to HTE music playback.",
                         eqEnabled,
-                        enabled = !sonicEnabled && !HtePlaybackService.isSonicEngineActive,
+                        enabled = !sonicEnabled && !HtePlaybackService.isSonicEngineSelected,
                     ) {
                         eqEnabled = it; settingsStore.equalizerEnabled = it
-                        val applied = if (HtePlaybackService.isSonicEngineActive) true
+                        val applied = if (HtePlaybackService.isSonicEngineSelected) true
                             else HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
                         if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
                     }
@@ -250,7 +250,7 @@ fun HteSettingsScreen(
                     Text(
                         when {
                             !HteSonicNative.isAvailable -> "ENGINE STATUS · Native DSP library unavailable; Android audio effects remain in use."
-                            HtePlaybackService.isSonicEngineActive -> "ENGINE STATUS · HTE Sonic Engine is active in the current Media3 session."
+                            HtePlaybackService.isSonicEngineSelected -> "ENGINE STATUS · HTE Sonic Engine is selected for this Media3 session; supported decoded PCM streams are processed."
                             sonicEnabled -> "ENGINE STATUS · Enabled; restart playback service to activate native processing."
                             else -> "ENGINE STATUS · Disabled; Android Equalizer remains available."
                         },
