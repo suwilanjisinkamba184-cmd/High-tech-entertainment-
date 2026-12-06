@@ -610,8 +610,8 @@ class _ExpandedPlayer extends StatelessWidget {
                                             itemCount: snapshot!.queue.length,
                                             separatorBuilder: (_, _) => const Divider(height: 1, color: HteColors.divider),
                                             itemBuilder: (context, index) {
-                                              final queued = snapshot!.queue[index];
-                                              final selected = index == snapshot!.currentQueueIndex;
+                                              final queued = snapshot.queue[index];
+                                              final selected = index == snapshot.currentQueueIndex;
                                               return ListTile(
                                                 selected: selected,
                                                 leading: Icon(selected ? Icons.graphic_eq_rounded : Icons.music_note_rounded,
@@ -620,7 +620,7 @@ class _ExpandedPlayer extends StatelessWidget {
                                                   style: TextStyle(color: selected ? HteColors.gold : HteColors.primaryText)),
                                                 subtitle: Text(queued.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
                                                 onTap: () {
-                                                  port.setQueue(snapshot!.queue, startIndex: index);
+                                                  port.setQueue(snapshot.queue, startIndex: index);
                                                   Navigator.of(sheetContext).pop();
                                                 },
                                               );
