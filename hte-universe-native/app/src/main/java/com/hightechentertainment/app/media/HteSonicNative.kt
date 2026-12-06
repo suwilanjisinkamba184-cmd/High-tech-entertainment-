@@ -21,6 +21,7 @@ internal object HteSonicNative {
     external fun nativeProcess(
         handle: Long,
         input: ByteBuffer,
+        inputPosition: Int,
         output: ByteBuffer,
         byteCount: Int,
     ): Boolean
