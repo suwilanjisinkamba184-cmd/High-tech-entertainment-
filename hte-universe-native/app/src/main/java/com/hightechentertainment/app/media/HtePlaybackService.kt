@@ -29,7 +29,7 @@ class HtePlaybackService : MediaSessionService() {
         } else {
             null
         }
-        isSonicEngineActive = sonicProcessor != null
+        isSonicEngineSelected = sonicProcessor != null
         val renderersFactory = HteSonicRenderersFactory(this, sonicProcessor)
         val audioPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
@@ -58,7 +58,7 @@ class HtePlaybackService : MediaSessionService() {
     override fun onDestroy() {
         HteAudioEffects.release()
         activeAudioSessionId = 0
-        isSonicEngineActive = false
+        isSonicEngineSelected = false
         mediaSession?.release()
         mediaSession = null
         player?.release()
@@ -68,13 +68,13 @@ class HtePlaybackService : MediaSessionService() {
 
     private fun applySavedEqualizer(sessionId: Int) {
         val settings = AppSettingsStore(this)
-        if (!isSonicEngineActive && settings.equalizerEnabled) {
+        if (!isSonicEngineSelected && settings.equalizerEnabled) {
             HteAudioEffects.apply(sessionId, true, settings.equalizerBands())
         }
     }
 
     companion object {
-        @Volatile var isSonicEngineActive: Boolean = false
+        @Volatile var isSonicEngineSelected: Boolean = false
             private set
         @Volatile var activeAudioSessionId: Int = 0
             private set
