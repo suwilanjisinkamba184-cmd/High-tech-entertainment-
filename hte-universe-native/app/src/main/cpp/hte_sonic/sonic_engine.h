@@ -18,7 +18,7 @@ struct Parameters {
 class Engine final {
 public:
     Engine(int sampleRate, int channels, const Parameters& parameters) noexcept;
-    void processPcm16(const std::int16_t* input, std::int16_t* output,
+    bool processPcm16(const std::int16_t* input, std::int16_t* output,
                       std::size_t sampleCount) noexcept;
 
 private:
