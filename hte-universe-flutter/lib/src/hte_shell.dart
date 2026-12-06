@@ -727,7 +727,9 @@ class _HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Container(
-            height: 224,
+            // Keep the full hero copy and both actions visible at phone widths
+            // without forcing the content column to overflow vertically.
+            height: 304,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
