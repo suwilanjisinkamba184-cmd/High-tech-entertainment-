@@ -12,7 +12,7 @@
 The optional native engine is implemented under `app/src/main/cpp/hte_sonic`:
 
 - C++17 DSP core: ten peaking EQ bands, low-shelf bass enhancement, gentle program compression, stereo width and a final soft-knee peak limiter.
-- JNI boundary: direct PCM16 buffers; no per-buffer native heap allocation.
+- JNI boundary: direct PCM16 buffers with explicit input offsets; no per-buffer native heap allocation or Java buffer slicing.
 - Kotlin adapter: a Media3 `BaseAudioProcessor` implementation.
 - Renderer factory: injects the processor into Media3's existing `DefaultAudioSink`.
 - Settings: opt-in engine flag and bounded bass, stereo and compressor parameters.
@@ -21,7 +21,7 @@ The C++ processor currently accepts PCM16 mono/stereo only. Other encodings are 
 
 ## Real-time constraints
 
-- The C++ processing loop uses fixed-size filter state and does not allocate memory.
+- The C++ processing loop uses fixed-size filter state, precomputed envelope coefficients and no per-buffer heap allocation.
 - JNI only receives direct buffers supplied by Media3.
 - Native processing preserves input byte count and PCM16 format.
 - The processor has a pass-through path if native processing reports a failure.
