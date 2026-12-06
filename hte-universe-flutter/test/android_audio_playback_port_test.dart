@@ -17,6 +17,24 @@ void main() {
         'positionMs': 12000,
         'durationMs': 180000,
         'errorCode': null,
+        'shuffleEnabled': true,
+        'repeatMode': 'one',
+        'currentQueueIndex': 0,
+        'queue': [
+          {
+            'id': 'track-1',
+            'title': 'Test track',
+            'artist': 'HTE Artist',
+            'sourceUrl': 'https://cdn.example.com/test.mp3',
+            'artworkUrl': 'https://cdn.example.com/cover.jpg',
+          },
+          {
+            'id': 'track-2',
+            'title': 'Next track',
+            'artist': 'Another Artist',
+            'sourceUrl': 'https://cdn.example.com/next.mp3',
+          },
+        ],
       });
 
       expect(snapshot.currentItem?.id, 'track-1');
@@ -25,6 +43,10 @@ void main() {
       expect(snapshot.position, const Duration(seconds: 12));
       expect(snapshot.duration, const Duration(minutes: 3));
       expect(snapshot.errorCode, isNull);
+      expect(snapshot.shuffleEnabled, isTrue);
+      expect(snapshot.repeatMode, 'one');
+      expect(snapshot.queue.map((track) => track.id), ['track-1', 'track-2']);
+      expect(snapshot.currentQueueIndex, 0);
     });
 
     test('handles an idle player without a current item', () {
