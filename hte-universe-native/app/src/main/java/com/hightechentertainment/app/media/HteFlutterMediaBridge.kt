@@ -34,6 +34,13 @@ class HteFlutterMediaBridge(
     private var mediaController: MediaController? = null
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var eventSink: EventChannel.EventSink? = null
+    private val playbackTicker = object : Runnable {
+        override fun run() {
+            if (eventSink == null) return
+            if (mediaController?.isPlaying == true) publishSnapshot()
+            mainHandler.postDelayed(this, PLAYBACK_UPDATE_INTERVAL_MS)
+        }
+    }
     private var downloadSink: EventChannel.EventSink? = null
     private val downloadScheduler = Executors.newSingleThreadScheduledExecutor()
     private var downloadRefresh: ScheduledFuture<*>? = null
@@ -67,11 +74,14 @@ class HteFlutterMediaBridge(
             .setStreamHandler(object : EventChannel.StreamHandler {
                 override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
                     eventSink = events
+                    mainHandler.removeCallbacks(playbackTicker)
                     publishSnapshot()
+                    mainHandler.postDelayed(playbackTicker, PLAYBACK_UPDATE_INTERVAL_MS)
                 }
 
                 override fun onCancel(arguments: Any?) {
                     eventSink = null
+                    mainHandler.removeCallbacks(playbackTicker)
                 }
             })
         connection = HtePlaybackController.connect(
@@ -336,6 +346,7 @@ class HteFlutterMediaBridge(
         connection?.let(HtePlaybackController::release)
         connection = null
         eventSink = null
+        mainHandler.removeCallbacks(playbackTicker)
         downloadSink = null
         downloadRefresh?.cancel(true)
         downloadRefresh = null
@@ -346,6 +357,7 @@ class HteFlutterMediaBridge(
         const val METHOD_CHANNEL = "hte.universe/media"
         const val EVENT_CHANNEL = "hte.universe/playback"
         const val DOWNLOAD_EVENT_CHANNEL = "hte.universe/downloads"
+        private const val PLAYBACK_UPDATE_INTERVAL_MS = 500L
     }
 }
 
