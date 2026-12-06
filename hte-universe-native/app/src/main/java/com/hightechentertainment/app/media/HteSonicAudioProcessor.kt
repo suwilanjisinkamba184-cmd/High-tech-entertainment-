@@ -55,11 +55,14 @@ internal class HteSonicAudioProcessor(
         val bytes = inputBuffer.remaining()
         if (bytes == 0) return
         val output = replaceOutputBuffer(bytes).order(ByteOrder.nativeOrder())
-        val source = inputBuffer.slice().order(ByteOrder.nativeOrder())
         val processed = nativeHandle != 0L && !processingFailed &&
-            runCatching {
-                HteSonicNative.nativeProcess(nativeHandle, source, output, bytes)
-            }.getOrDefault(false)
+            HteSonicNative.nativeProcess(
+                nativeHandle,
+                inputBuffer,
+                inputBuffer.position(),
+                output,
+                bytes,
+            )
         if (processed) {
             inputBuffer.position(inputBuffer.limit())
             output.position(bytes)
@@ -78,7 +81,7 @@ internal class HteSonicAudioProcessor(
 
     private fun releaseEngine() {
         if (nativeHandle != 0L) {
-            runCatching { HteSonicNative.nativeRelease(nativeHandle) }
+            HteSonicNative.nativeRelease(nativeHandle)
             nativeHandle = 0L
         }
     }
