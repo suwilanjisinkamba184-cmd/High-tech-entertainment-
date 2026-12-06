@@ -1,36 +1,42 @@
 # HTE Universe advanced audio architecture
 
-## Current verified implementation
+## Existing playback foundation
 
-HTE Universe already has an Android-native 10-band equalizer:
+- Media3's `HtePlaybackService` owns the single ExoPlayer instance and MediaSession.
+- `HteAudioEffects` applies Android's native Equalizer to the active audio session.
+- `AppSettingsStore` persists the existing ten-band curve.
+- The Flutter bridge controls the same Media3 session; it does not create another player.
 
-- Media3's `HtePlaybackService` owns the single ExoPlayer instance and its audio session.
-- `HteAudioEffects` attaches Android's `Equalizer` audio effect to that active session.
-- `AppSettingsStore` persists the ten-band curve and enabled state locally.
-- `SettingsHub.kt` exposes sound profiles and custom ten-band controls.
-- The saved HTE curve is interpolated logarithmically onto the number and centre frequencies of the bands exposed by each device.
-- The effect is reapplied when Media3 reports a new audio session and released with the playback service.
+## HTE Sonic Engine hybrid implementation
 
-This is real native audio processing, not a UI-only equalizer. Device support can vary: some OEM audio stacks expose fewer bands or disable system effects.
+The optional native engine is implemented under `app/src/main/cpp/hte_sonic`:
 
-## C++ / NDK decision for this release
+- C++17 DSP core: ten peaking EQ bands, low-shelf bass enhancement, gentle program compression, stereo width and a final soft-knee peak limiter.
+- JNI boundary: direct PCM16 buffers; no per-buffer native heap allocation.
+- Kotlin adapter: a Media3 `BaseAudioProcessor` implementation.
+- Renderer factory: injects the processor into Media3's existing `DefaultAudioSink`.
+- Settings: opt-in engine flag and bounded bass, stereo and compressor parameters.
 
-Do not add a C++ library or JNI layer just to introduce another language. The current equalizer is delegated to Android's audio-effect implementation and the ten-band interpolation runs only when settings are applied. Moving that low-frequency control calculation into C++ would not process more audio samples, improve fidelity, or reduce playback latency.
+The C++ processor currently accepts PCM16 mono/stereo only. Other encodings are rejected by the processor so Media3 can use its ordinary compatible path. The engine is opt-in and defaults to disabled. When the engine is active, the Android Equalizer is not applied as well, preventing duplicate equalisation. If the native library is unavailable at service startup, the existing Android Equalizer path remains available.
 
-The Android app currently declares ABI filters, but its app module does not configure an external CMake/NDK build. Introducing native libraries now would add ABI packaging, JNI lifecycle, memory-safety, crash and battery risks without a measured user benefit. It would also be a second processing implementation alongside the existing device-native equalizer.
+## Real-time constraints
 
-## When C++ becomes justified
+- The C++ processing loop uses fixed-size filter state and does not allocate memory.
+- JNI only receives direct buffers supplied by Media3.
+- Native processing preserves input byte count and PCM16 format.
+- The processor has a pass-through path if native processing reports a failure.
+- The engine is not enabled by default until CI, device, latency, CPU and audio-quality gates pass.
 
-A future C++ DSP module is appropriate only for a defined feature that cannot be delivered by the current Android audio effects, such as a custom multiband compressor/limiter, convolution processing, or a custom spatial effect. Before enabling it in production:
+## Build configuration
 
-1. Define the PCM format and the Media3 `AudioProcessor` integration seam.
-2. Keep the DSP optional and bypassable; Media3 remains the only playback engine.
-3. Avoid heap allocation, blocking, locks and I/O in the real-time audio callback.
-4. Add deterministic native tests for clipping, denormals, channel layouts, sample rates and buffer boundaries.
-5. Benchmark latency, CPU and battery on low-memory Android devices.
-6. Build and verify every shipped ABI, then test background playback and audio-session changes.
-7. Keep the existing Android `Equalizer` path as a fallback until device acceptance is complete.
+The Android app configures CMake for the NDK module while retaining the existing ABI filters. The package ID, Media3 session service, signing configuration, Supabase configuration and Flutter/Compose UI architecture are unchanged.
 
-## Release gate
+## Validation still required
 
-The current release candidate should retain the existing Kotlin + Media3 + Android Equalizer path. The ten-band interpolation has JVM unit tests. A C++ implementation should be a separate, evidence-backed change after a specific DSP requirement and performance baseline are approved.
+1. Run Gradle Kotlin compilation and native CMake builds for every configured ABI.
+2. Verify Media3 1.11.1 integration on actual Android devices.
+3. Add deterministic native DSP tests covering gain response, clipping, buffer alignment, mono/stereo and sample rates.
+4. Verify processor failure is audible-safe and does not interrupt playback.
+5. Benchmark CPU, memory, latency and battery on low-end devices.
+6. Add the Sonic controls to Compose and Flutter only after the runtime path is verified.
+7. Keep the engine disabled by default until acceptance is complete.
