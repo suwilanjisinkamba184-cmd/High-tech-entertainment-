@@ -37,13 +37,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
 
-private val HTEBlack = Color(0xFF030806)
-private val HTEEmeraldDeep = Color(0xFF100D08)
-private val HTEGreenGlow = Color(0xFFD4AF37)
-private val HTEGoldLight = Color(0xFFF5D77F)
+private val HTEBlack = Color(0xFF050607)
+private val HTEEmeraldDeep = Color(0xFF111214)
+private val HTEGoldGlow = Color(0xFFC5A45A)
+private val HTEGoldLight = Color(0xFFF5E7BF)
 private val HTEGold = Color(0xFFD4AF37)
-private val HTEGoldDark = Color(0xFF8C6D1F)
-private val HTESilver = Color(0xFFD0D4DC)
+private val HTEGoldDark = Color(0xFF8A6A2A)
+private val HTESilver = Color(0xFFBFC3C7)
 
 private data class HteStar(
     val x: Float,
@@ -153,7 +153,7 @@ fun HteSplashScreen(
             val backdropCenter = Offset(size.width / 2f, size.height * 0.43f)
             drawCircle(
                 brush = Brush.radialGradient(
-                    listOf(HTEGreenGlow.copy(alpha = 0.18f + flashGlow.value * 0.22f), Color(0xFF5A4215).copy(alpha = 0.16f), Color.Transparent),
+                    listOf(HTEGoldGlow.copy(alpha = 0.18f + flashGlow.value * 0.22f), Color(0xFF5A4215).copy(alpha = 0.16f), Color.Transparent),
                     center = backdropCenter, radius = size.minDimension * 0.7f
                 ), radius = size.minDimension * 0.7f, center = backdropCenter
             )
