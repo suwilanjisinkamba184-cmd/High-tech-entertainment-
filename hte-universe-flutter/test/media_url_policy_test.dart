@@ -123,4 +123,41 @@ void main() {
     });
 
   });
+
+  group('Spotify provider URL policy', () {
+    test('canonicalises a valid Spotify track URL', () {
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://open.spotify.com/intl-en/track/4uLU6hMCjMI75M1A2tKUQC?si=example',
+        ).toString(),
+        'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+      );
+    });
+
+    test('rejects non-track Spotify pages and non-canonical hosts', () {
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri('https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC'),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri('https://spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri('http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        isNull,
+      );
+    });
+
+    test('rejects malformed track identifiers and credential-bearing URLs', () {
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri('https://open.spotify.com/track/not-a-track-id'),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri('https://user:password@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        isNull,
+      );
+    });
+  });
 }
