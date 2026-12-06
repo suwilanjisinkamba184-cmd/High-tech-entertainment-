@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <cstdint>
+#include <cmath>
 #include <memory>
 
 namespace {
@@ -26,9 +27,10 @@ jlong createEngine(JNIEnv* env, jint sampleRate, jint channels, jintArray gains,
     for (std::size_t i = 0; i < values.size(); ++i) {
         parameters.equalizerDb[i] = static_cast<float>(std::clamp(values[i], -12, 12));
     }
-    parameters.bassDb = bassDb;
-    parameters.stereoWidth = stereoWidth;
-    parameters.compressorAmount = compressorAmount;
+    parameters.bassDb = std::isfinite(bassDb) ? std::clamp(bassDb, -6.0F, 9.0F) : 0.0F;
+    parameters.stereoWidth = std::isfinite(stereoWidth) ? std::clamp(stereoWidth, 0.0F, 1.5F) : 1.0F;
+    parameters.compressorAmount = std::isfinite(compressorAmount)
+        ? std::clamp(compressorAmount, 0.0F, 1.0F) : 0.0F;
     auto engine = std::make_unique<Engine>(sampleRate, channels, parameters);
     return static_cast<jlong>(reinterpret_cast<std::uintptr_t>(engine.release()));
 }
