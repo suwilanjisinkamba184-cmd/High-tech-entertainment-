@@ -79,7 +79,7 @@ internal fun isPlayableInAppAudioUrl(url: String?, sourcePlatform: String? = nul
     if (isExternalStreamingSource(sourcePlatform, url)) return false
     val uri = parseMediaUri(url) ?: return false
     return when (uri.scheme.lowercase()) {
-        "https" -> !uri.host.isNullOrBlank()
+        "https" -> !uri.host.isNullOrBlank() && uri.userInfo == null
         "file", "content" -> true
         else -> false
     }
@@ -90,9 +90,8 @@ internal fun isPlayableVideoUrl(url: String?): Boolean {
     if (isExternalStreamingSource(null, url)) return false
     val uri = parseMediaUri(url) ?: return false
     return when (uri.scheme.lowercase()) {
-        "https" -> !uri.host.isNullOrBlank()
+        "https" -> !uri.host.isNullOrBlank() && uri.userInfo == null
         "file", "content" -> true
         else -> false
     }
 }
-
