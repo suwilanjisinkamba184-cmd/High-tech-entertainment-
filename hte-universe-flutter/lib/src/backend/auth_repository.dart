@@ -48,16 +48,12 @@ abstract final class HteAuthRepository {
 
   }
 
-  static StreamSubscription<AuthState> watchAuthChangesForNativeSync() {
-    // The caller owns this subscription and cancels it in HteAuthSessionSyncHost.dispose().
-    // ignore: cancel_subscriptions
-    return _client.auth.onAuthStateChange.listen((state) {
-      if (state.event == AuthChangeEvent.signedOut) {
-        unawaited(_syncSignedOutToNative());
-      } else if (state.session != null) {
-        unawaited(_syncSessionToNative(state.session!));
-      }
-    });
+  static Future<void> syncAuthStateToNative(AuthState state) async {
+    if (state.event == AuthChangeEvent.signedOut) {
+      await _syncSignedOutToNative();
+    } else if (state.session != null) {
+      await _syncSessionToNative(state.session!);
+    }
   }
 
   static Future<void> _importNativeSessionIfAvailable() async {
@@ -197,17 +193,30 @@ class HteAuthSessionSyncHost extends StatefulWidget {
 
 class _HteAuthSessionSyncHostState extends State<HteAuthSessionSyncHost> {
   StreamSubscription<AuthState>? _subscription;
+  AuthState? _pendingState;
+  bool _bridgeReady = false;
 
   @override
   void initState() {
     super.initState();
+    _subscription = HteAuthRepository.authChanges.listen((state) {
+      if (_bridgeReady) {
+        unawaited(HteAuthRepository.syncAuthStateToNative(state));
+      } else if (state.event != AuthChangeEvent.initialSession) {
+        _pendingState = state;
+      }
+    });
     unawaited(_initializeBridge());
   }
 
   Future<void> _initializeBridge() async {
     await HteAuthRepository.initializeNativeSessionBridge();
     if (!mounted) return;
-    _subscription = HteAuthRepository.watchAuthChangesForNativeSync();
+    _bridgeReady = true;
+    final pending = _pendingState;
+    if (pending != null) {
+      unawaited(HteAuthRepository.syncAuthStateToNative(pending));
+    }
   }
 
   @override
