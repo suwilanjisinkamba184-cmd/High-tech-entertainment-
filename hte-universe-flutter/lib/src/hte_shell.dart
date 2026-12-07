@@ -675,8 +675,6 @@ class _HomePage extends StatelessWidget {
       final featured = catalogue.tracks.isNotEmpty ? catalogue.tracks.first : null;
       final heroImage = catalogue.releases.isNotEmpty ? catalogue.releases.first.coverUrl : featured?.coverUrl;
       final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
-      final textScale = MediaQuery.textScalerOf(context).scale(1);
-      final heroHeight = (304.0 * textScale + 184.0 * (textScale - 1).clamp(0.0, 1.0)).clamp(304.0, 800.0).toDouble();
 
       return ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
@@ -729,9 +727,9 @@ class _HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Container(
-            // Scale the hero with accessibility text so its copy and actions
-            // remain reachable instead of clipping in compact layouts.
-            height: heroHeight,
+            // Keep the full hero copy and both actions visible at phone widths
+            // without forcing the content column to overflow vertically.
+            height: 304,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
@@ -756,13 +754,11 @@ class _HomePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Row(mainAxisSize: MainAxisSize.min, children: [
-                    const Icon(Icons.auto_awesome, color: HteColors.gold, size: 14),
-                    const SizedBox(width: 7),
-                    const Flexible(child: Text('THE SOUND OF AFRICA', maxLines: 2,
-                      overflow: TextOverflow.ellipsis, style: TextStyle(
-                        color: HteColors.goldHighlight, fontSize: 9, letterSpacing: 1.8,
-                        fontWeight: FontWeight.w800))),
+                  const Row(mainAxisSize: MainAxisSize.min, children: [
+                    Icon(Icons.auto_awesome, color: HteColors.gold, size: 14),
+                    SizedBox(width: 7),
+                    Text('THE SOUND OF AFRICA', style: TextStyle(color: HteColors.goldHighlight,
+                      fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
                   ]),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Feel the Music.\nLive the Vibes.', style: TextStyle(
@@ -1771,14 +1767,15 @@ class _AccountPage extends StatefulWidget {
 class _AccountPageState extends State<_AccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  static const _nativeNavigation = MethodChannel('hte.universe/navigation');
   bool _busy = false;
   String? _error;
   String? _message;
 
   Future<void> _openMemberCenter() async {
     try {
-      await _nativeNavigation.invokeMethod<void>('openMemberCenter');
+      await HteAuthRepository.openMemberCenter(
+        backendConfigured: widget.backendConfigured,
+      );
     } on MissingPluginException {
       if (mounted) setState(() => _error = 'The full account centre is not available in this build.');
     } on PlatformException {
