@@ -675,6 +675,8 @@ class _HomePage extends StatelessWidget {
       final featured = catalogue.tracks.isNotEmpty ? catalogue.tracks.first : null;
       final heroImage = catalogue.releases.isNotEmpty ? catalogue.releases.first.coverUrl : featured?.coverUrl;
       final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
+      final textScale = MediaQuery.textScalerOf(context).scale(1.0);
+      final heroHeight = 304.0 + (440.0 * (textScale - 1.0).clamp(0.0, 1.0));
 
       return ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
@@ -727,9 +729,9 @@ class _HomePage extends StatelessWidget {
           ),
           const SizedBox(height: 20),
           Container(
-            // Keep the full hero copy and both actions visible at phone widths
-            // without forcing the content column to overflow vertically.
-            height: 304,
+            // Give the hero room to preserve readable copy and both actions
+            // when Android's accessibility text scaling is increased.
+            height: heroHeight,
             clipBehavior: Clip.antiAlias,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
@@ -754,11 +756,13 @@ class _HomePage extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Row(mainAxisSize: MainAxisSize.min, children: [
+                  const Row(children: [
                     Icon(Icons.auto_awesome, color: HteColors.gold, size: 14),
                     SizedBox(width: 7),
-                    Text('THE SOUND OF AFRICA', style: TextStyle(color: HteColors.goldHighlight,
-                      fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800)),
+                    Expanded(child: Text('THE SOUND OF AFRICA', maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: HteColors.goldHighlight,
+                        fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800))),
                   ]),
                   Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     const Text('Feel the Music.\nLive the Vibes.', style: TextStyle(
