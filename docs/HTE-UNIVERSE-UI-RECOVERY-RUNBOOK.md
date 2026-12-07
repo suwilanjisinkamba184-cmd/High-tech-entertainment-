@@ -1,0 +1,47 @@
+# HTE Universe UI Recovery — Test and Rollback Runbook
+
+## Purpose
+
+This guide explains how to validate the Flutter presentation preview while preserving the existing Compose/native application as the safe production entry point.
+
+## Current integration state
+
+- Pull request: [#239 — HTE Universe recovery](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)
+- Flutter preview is opened from the sparkle action in the existing Compose top bar.
+- Compose remains the default launcher and fallback.
+- Kotlin/Jetpack Compose owns Android capabilities; Media3 remains the single audio playback engine.
+- The C++ HTE Sonic Engine is optional and disabled by default.
+- The Account screen routes to the existing Member Center/Founder Studio rather than creating a second permission system.
+- New download initiation from the Flutter preview is intentionally unavailable until a trusted server-side gateway flow is approved. Do not work around this by embedding privileged keys or weakening backend checks.
+
+## Safe test installation
+
+The CI-generated Android test APK is debug-signed. It is not a production update package and must not replace an existing installation signed with the production key.
+
+1. Keep the currently installed production HTE Universe app and its data.
+2. Prefer a spare Android device or a separate test device for the debug APK.
+3. If Android reports a signature conflict, stop. Do not uninstall the production app merely to force the debug build onto the same device.
+4. Record the device model, Android version, APK build, ABI and test date.
+5. Capture screenshots and short screen recordings for layout, navigation and playback results. Remove personal account details before sharing evidence.
+
+## Test sequence
+
+1. Open the Compose app and confirm the original home screen still works.
+2. Open the Flutter preview from the sparkle action.
+3. Check Home, Discover, Videos, Library and Account at compact width and enlarged text.
+4. Open the expanded player and queue; verify the mini-player and navigation remain accessible.
+5. Test HTE-hosted audio/video and the YouTube/Spotify handoff paths with valid catalogue links.
+6. Open the full account centre and verify existing profile, settings and Founder Studio access.
+7. Confirm existing offline downloads remain visible/usable through the existing native experience.
+8. Leave Sonic Engine disabled unless a dedicated performance test is being run.
+
+## Rollback
+
+- Exit the Flutter preview and return to the existing Compose home screen.
+- Do not change the production launcher, package ID, signing identity, Supabase configuration or release workflow as part of UI testing.
+- If a test-only installation causes issues on a spare device, remove that test installation and restore the device's normal app from its approved production distribution.
+- Report the device model, exact steps, expected result, actual result and relevant logs/screenshots. Do not share signing keys, access tokens or service-role credentials.
+
+## What CI does not prove
+
+Passing CI does not prove real audio/video playback, third-party app handoff, offline playback, Founder Studio role enforcement, OEM launcher appearance, DSP latency, CPU, memory or battery use on a physical device. Those remain explicit manual acceptance gates.
