@@ -54,8 +54,8 @@ class HteMemberCenterActivity : ComponentActivity() {
         if (finishingWithSession) return
         finishingWithSession = true
         val auth = SupabaseClientProvider.client.auth
-        val session = auth.currentSessionOrNull()
         auth.stopAutoRefreshForCurrentSession()
+        val session = auth.currentSessionOrNull()
         val result = Intent()
         if (session != null) {
             result.putExtra(EXTRA_ACCESS_TOKEN, session.accessToken)

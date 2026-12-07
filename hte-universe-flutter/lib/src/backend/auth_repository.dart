@@ -105,6 +105,7 @@ abstract final class HteAuthRepository {
         }
       }
       final session = _client.auth.currentSession;
+      if (session != null) await _syncSessionToNative(session);
       await _nativeChannel.invokeMethod<void>(
         'openMemberCenter',
         session == null ? null : _sessionPayload(session),
@@ -147,10 +148,12 @@ abstract final class HteAuthRepository {
     if (email.trim().isEmpty || password.isEmpty) {
       throw const AuthException('Enter your email address and password.');
     }
-    await _client.auth.signInWithPassword(
+    final response = await _client.auth.signInWithPassword(
       email: email.trim(),
       password: password,
     );
+    final session = response.session ?? _client.auth.currentSession;
+    if (session != null) await _syncSessionToNative(session);
   }
 
   static Future<void> signUp({
@@ -160,10 +163,12 @@ abstract final class HteAuthRepository {
     if (email.trim().isEmpty || password.length < 8) {
       throw const AuthException('Enter an email and a password with at least 8 characters.');
     }
-    await _client.auth.signUp(
+    final response = await _client.auth.signUp(
       email: email.trim(),
       password: password,
     );
+    final session = response.session ?? _client.auth.currentSession;
+    if (session != null) await _syncSessionToNative(session);
   }
 
   static Future<void> signInWithGoogle() async {
@@ -176,5 +181,8 @@ abstract final class HteAuthRepository {
     );
   }
 
-  static Future<void> signOut() => _client.auth.signOut();
+  static Future<void> signOut() async {
+    await _client.auth.signOut();
+    await _syncSignedOutToNative();
+  }
 }

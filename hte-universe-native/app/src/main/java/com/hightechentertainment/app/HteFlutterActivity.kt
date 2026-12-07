@@ -78,12 +78,15 @@ class HteFlutterActivity : FlutterActivity() {
                                     result.error("invalid_auth_session", "The account session could not be synchronized.", null)
                                     return@launch
                                 }
-                                auth.importAuthToken(
-                                    accessToken,
-                                    refreshToken,
-                                    retrieveUser = true,
-                                    autoRefresh = false,
-                                )
+                                val existing = auth.currentSessionOrNull()
+                                if (existing?.accessToken != accessToken || existing.refreshToken != refreshToken) {
+                                    auth.importAuthToken(
+                                        accessToken,
+                                        refreshToken,
+                                        retrieveUser = true,
+                                        autoRefresh = false,
+                                    )
+                                }
                             }
                             result.success(true)
                         } catch (_: Exception) {
@@ -97,13 +100,18 @@ class HteFlutterActivity : FlutterActivity() {
                             val accessToken = call.argument<String>("accessToken")
                             val refreshToken = call.argument<String>("refreshToken")
                             if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                                auth.importAuthToken(
-                                    accessToken,
-                                    refreshToken,
-                                    retrieveUser = true,
-                                    autoRefresh = true,
-                                )
-                            } else {
+                                val existing = auth.currentSessionOrNull()
+                                if (existing?.accessToken == accessToken && existing.refreshToken == refreshToken) {
+                                    auth.startAutoRefreshForCurrentSession()
+                                } else {
+                                    auth.importAuthToken(
+                                        accessToken,
+                                        refreshToken,
+                                        retrieveUser = true,
+                                        autoRefresh = true,
+                                    )
+                                }
+                            } else if (auth.currentSessionOrNull() != null) {
                                 auth.startAutoRefreshForCurrentSession()
                             }
                             val intent = Intent(this@HteFlutterActivity, HteMemberCenterActivity::class.java)
@@ -159,7 +167,10 @@ class HteFlutterActivity : FlutterActivity() {
         mediaBridge = null
         if (isFinishing && supabaseReady) {
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
-                runCatching { SupabaseClientProvider.client.auth.startAutoRefreshForCurrentSession() }
+                runCatching {
+                    val auth = SupabaseClientProvider.client.auth
+                    if (auth.currentSessionOrNull() != null) auth.startAutoRefreshForCurrentSession()
+                }
             }
         }
         authScope.cancel()
