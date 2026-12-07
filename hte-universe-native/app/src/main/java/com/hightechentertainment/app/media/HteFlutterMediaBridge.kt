@@ -259,6 +259,8 @@ class HteFlutterMediaBridge(
             result.error("invalid_url", "Only secure HTTPS links can be opened.", null)
             return
         }
+        // Pause HTE playback before handing audio/video to YouTube or Spotify.
+        mediaController?.pause()
         runCatching {
             appContext.startActivity(
                 Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
