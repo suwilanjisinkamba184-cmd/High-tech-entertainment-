@@ -65,7 +65,7 @@ void main() {
       await tester.pumpWidget(
         MediaQuery(
           data: const MediaQueryData(textScaler: TextScaler.linear(2)),
-          child: const HteApp(backendConfigured: false),
+          child: const HteApp(backendConfigured: false, textScaler: TextScaler.linear(2)),
         ),
       );
       await tester.pumpAndSettle();
