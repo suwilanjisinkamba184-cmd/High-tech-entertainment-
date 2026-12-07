@@ -192,6 +192,8 @@ class HteAuthSessionSyncHost extends StatefulWidget {
 }
 
 class _HteAuthSessionSyncHostState extends State<HteAuthSessionSyncHost> {
+  // The subscription is owned by this State and cancelled in dispose().
+  // ignore: cancel_subscriptions
   StreamSubscription<AuthState>? _subscription;
   AuthState? _pendingState;
   bool _bridgeReady = false;
@@ -199,8 +201,6 @@ class _HteAuthSessionSyncHostState extends State<HteAuthSessionSyncHost> {
   @override
   void initState() {
     super.initState();
-    // This listener belongs to this State and is cancelled in dispose().
-    // ignore: cancel_subscriptions
     _subscription = HteAuthRepository.authChanges.listen((state) {
       if (_bridgeReady) {
         unawaited(HteAuthRepository.syncAuthStateToNative(state));
