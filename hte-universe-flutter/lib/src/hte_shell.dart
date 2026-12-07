@@ -44,7 +44,6 @@ class _HteShellState extends State<HteShell> {
   int _selectedIndex = 0;
   late Future<HteCatalogue> _catalogueFuture;
   final HteAndroidAudioPlaybackPort _audioPort = HteAndroidAudioPlaybackPort();
-  final HteAndroidOfflineMediaPort _offlinePort = HteAndroidOfflineMediaPort();
   late final Stream<HtePlaybackSnapshot> _playbackSnapshots;
   StreamSubscription<HtePlaybackSnapshot>? _playbackSubscription;
   HtePlaybackSnapshot? _latestPlaybackSnapshot;
