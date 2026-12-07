@@ -31,6 +31,7 @@ extensions.configure<ApplicationExtension>("android") {
     }
     namespace = "com.hightechentertainment.app"
     compileSdk = 37
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "com.hightechentertainment.app"
         minSdk = 26

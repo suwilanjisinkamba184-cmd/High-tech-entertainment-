@@ -88,6 +88,8 @@ jobs:
             platform-tools
             platforms/android-37.0
             build-tools/37.0.0
+            ndk;28.2.13676358
+            cmake;3.22.1
       - name: Validate Android SDK 37 installation
         run: |
           set -euo pipefail
@@ -97,6 +99,8 @@ jobs:
           fi
           test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'

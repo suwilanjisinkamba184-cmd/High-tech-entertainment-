@@ -75,6 +75,7 @@ jobs:
             platforms/android-37.0
             build-tools/37.0.0
             ndk;28.2.13676358
+            cmake;3.22.1
 
       - name: Link and validate Android SDK 37
         if: matrix.language == 'java-kotlin'
@@ -85,6 +86,8 @@ jobs:
             ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
           fi
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
 
       - name: Build Flutter module AARs for Android analysis
         if: matrix.language == 'java-kotlin'
