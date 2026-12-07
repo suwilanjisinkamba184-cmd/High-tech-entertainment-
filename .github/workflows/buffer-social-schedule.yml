@@ -94,6 +94,9 @@ jobs:
               datetime.time.fromisoformat(slot_local),
               tzinfo=local_tz,
           )
+          if target_local <= now_local - timedelta(minutes=10):
+              print("Schedule runner started more than 10 minutes late; skipping this slot to avoid unplanned publishing:", target_local.isoformat())
+              sys.exit(0)
           if target_local <= now_local:
               target_local = now_local + timedelta(minutes=5)
               print("Schedule runner started late; moved this slot to five minutes from now:", target_local.isoformat())
