@@ -8,11 +8,8 @@ import 'src/hte_app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final backendConfigured = await HteBackend.initialize();
-  runApp(
-    HteAuthSessionSyncHost(
-      child: HteApp(backendConfigured: backendConfigured),
-    ),
-  );
+  final app = HteApp(backendConfigured: backendConfigured);
+  runApp(backendConfigured ? HteAuthSessionSyncHost(child: app) : app);
 }
 
 abstract final class HteBackend {
