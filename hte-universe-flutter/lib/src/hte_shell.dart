@@ -1767,9 +1767,20 @@ class _AccountPage extends StatefulWidget {
 class _AccountPageState extends State<_AccountPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
+  static const _nativeNavigation = MethodChannel('hte.universe/navigation');
   bool _busy = false;
   String? _error;
   String? _message;
+
+  Future<void> _openMemberCenter() async {
+    try {
+      await _nativeNavigation.invokeMethod<void>('openMemberCenter');
+    } on MissingPluginException {
+      if (mounted) setState(() => _error = 'The full account centre is not available in this build.');
+    } on PlatformException {
+      if (mounted) setState(() => _error = 'The full account centre could not be opened. Please try again.');
+    }
+  }
 
   @override
   void dispose() {
@@ -1845,6 +1856,12 @@ class _AccountPageState extends State<_AccountPage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _openMemberCenter,
+                    icon: const Icon(Icons.manage_accounts_outlined),
+                    label: const Text('Open full account centre'),
+                  ),
+                  const SizedBox(height: 12),
                   if (user != null) ...[
                     Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
                     const SizedBox(height: 20),

@@ -12,6 +12,7 @@ import com.hightechentertainment.app.media.HtePlaybackController
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
 
 /**
  * Embedded Flutter surface hosted inside the existing signed Android application.
@@ -20,6 +21,7 @@ import io.flutter.embedding.engine.FlutterEngine
 @UnstableApi
 class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
+    private var navigationChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
@@ -36,6 +38,17 @@ class HteFlutterActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         mediaBridge = HteFlutterMediaBridge(applicationContext, flutterEngine)
+        navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "openMemberCenter" -> {
+                        startActivity(Intent(this@HteFlutterActivity, HteMemberCenterActivity::class.java))
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -49,9 +62,14 @@ class HteFlutterActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        navigationChannel?.setMethodCallHandler(null)
+        navigationChannel = null
         mediaBridge?.dispose()
         mediaBridge = null
         super.onDestroy()
     }
 
+    private companion object {
+        const val NAVIGATION_CHANNEL = "hte.universe/navigation"
+    }
 }
