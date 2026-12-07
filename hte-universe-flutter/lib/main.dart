@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,10 +8,11 @@ import 'src/hte_app.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final backendConfigured = await HteBackend.initialize();
-  runApp(HteApp(backendConfigured: backendConfigured));
-  if (backendConfigured) {
-    unawaited(HteAuthRepository.initializeNativeSessionBridge());
-  }
+  runApp(
+    HteAuthSessionSyncHost(
+      child: HteApp(backendConfigured: backendConfigured),
+    ),
+  );
 }
 
 abstract final class HteBackend {

@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 abstract final class HteAuthRepository {
   static SupabaseClient get _client => Supabase.instance.client;
   static const MethodChannel _nativeChannel = MethodChannel('hte.universe/navigation');
   static Future<void>? _bridgeInitialization;
-  static StreamSubscription<AuthState>? _nativeSessionSync;
 
   static User? get currentUser => _client.auth.currentUser;
 
@@ -46,7 +46,10 @@ abstract final class HteAuthRepository {
       _client.auth.startAutoRefresh();
     }
 
-    _nativeSessionSync ??= _client.auth.onAuthStateChange.listen((state) {
+  }
+
+  static StreamSubscription<AuthState> watchAuthChangesForNativeSync() {
+    return _client.auth.onAuthStateChange.listen((state) {
       if (state.event == AuthChangeEvent.signedOut) {
         unawaited(_syncSignedOutToNative());
       } else if (state.session != null) {
@@ -105,7 +108,6 @@ abstract final class HteAuthRepository {
         }
       }
       final session = _client.auth.currentSession;
-      if (session != null) await _syncSessionToNative(session);
       await _nativeChannel.invokeMethod<void>(
         'openMemberCenter',
         session == null ? null : _sessionPayload(session),
@@ -148,12 +150,10 @@ abstract final class HteAuthRepository {
     if (email.trim().isEmpty || password.isEmpty) {
       throw const AuthException('Enter your email address and password.');
     }
-    final response = await _client.auth.signInWithPassword(
+    await _client.auth.signInWithPassword(
       email: email.trim(),
       password: password,
     );
-    final session = response.session ?? _client.auth.currentSession;
-    if (session != null) await _syncSessionToNative(session);
   }
 
   static Future<void> signUp({
@@ -163,12 +163,10 @@ abstract final class HteAuthRepository {
     if (email.trim().isEmpty || password.length < 8) {
       throw const AuthException('Enter an email and a password with at least 8 characters.');
     }
-    final response = await _client.auth.signUp(
+    await _client.auth.signUp(
       email: email.trim(),
       password: password,
     );
-    final session = response.session ?? _client.auth.currentSession;
-    if (session != null) await _syncSessionToNative(session);
   }
 
   static Future<void> signInWithGoogle() async {
@@ -181,8 +179,42 @@ abstract final class HteAuthRepository {
     );
   }
 
-  static Future<void> signOut() async {
-    await _client.auth.signOut();
-    await _syncSignedOutToNative();
+  static Future<void> signOut() => _client.auth.signOut();
+}
+
+
+/// Owns the auth listener for the lifetime of the Flutter application.
+class HteAuthSessionSyncHost extends StatefulWidget {
+  const HteAuthSessionSyncHost({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  State<HteAuthSessionSyncHost> createState() => _HteAuthSessionSyncHostState();
+}
+
+class _HteAuthSessionSyncHostState extends State<HteAuthSessionSyncHost> {
+  StreamSubscription<AuthState>? _subscription;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_initializeBridge());
   }
+
+  Future<void> _initializeBridge() async {
+    await HteAuthRepository.initializeNativeSessionBridge();
+    if (!mounted) return;
+    _subscription = HteAuthRepository.watchAuthChangesForNativeSync();
+  }
+
+  @override
+  void dispose() {
+    final subscription = _subscription;
+    if (subscription != null) unawaited(subscription.cancel());
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
 }
