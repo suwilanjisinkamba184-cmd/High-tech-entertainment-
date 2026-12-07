@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hightechentertainment.app.media.HteAudioEffects
 import com.hightechentertainment.app.media.HtePlaybackService
+import com.hightechentertainment.app.media.HteSonicNative
 import com.hightechentertainment.app.media.OfflineDownloadManager
 import com.hightechentertainment.app.update.HteDownloadProgress
 import com.hightechentertainment.app.update.HteUpdateInfo
@@ -73,6 +74,10 @@ fun HteSettingsScreen(
     var eqEnabled by remember { mutableStateOf(settingsStore.equalizerEnabled) }
     var eqPreset by remember { mutableStateOf(settingsStore.equalizerPreset) }
     var eqBands by remember { mutableStateOf(settingsStore.equalizerBands()) }
+    var sonicEnabled by remember { mutableStateOf(settingsStore.sonicEngineEnabled) }
+    var sonicBassBoost by remember { mutableStateOf(settingsStore.sonicBassBoostDb) }
+    var sonicStereoWidth by remember { mutableStateOf(settingsStore.sonicStereoWidth) }
+    var sonicCompressor by remember { mutableStateOf(settingsStore.sonicCompressorAmount) }
     var showCustomEqualizer by remember { mutableStateOf(false) }
     var networkPolicy by remember { mutableStateOf(settingsStore.networkPolicy) }
     var updateNetworkPolicy by remember { mutableStateOf(settingsStore.updateNetworkPolicy) }
@@ -157,9 +162,16 @@ fun HteSettingsScreen(
         refreshDownloads()
         checkForUpdates()
     }
-    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId) {
+    fun applyEqualizerIfCompatible(enabled: Boolean, bands: List<Int>) {
+        if (!HtePlaybackService.isSonicEngineSelected) {
+            HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, enabled, bands)
+        }
+    }
+    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId, HtePlaybackService.isSonicEngineSelected) {
         val session = HtePlaybackService.activeAudioSessionId
-        if (session > 0) HteAudioEffects.apply(session, eqEnabled, eqBands)
+        if (session > 0 && !HtePlaybackService.isSonicEngineSelected) {
+            HteAudioEffects.apply(session, eqEnabled, eqBands)
+        }
         onDispose { }
     }
 
@@ -206,10 +218,80 @@ fun HteSettingsScreen(
                         autoplay = it; settingsStore.autoplayNext = it; onSettingsChanged()
                     }
                     SettingsDivider()
-                    SettingsSwitch("Equalizer", "Apply sound processing to HTE music playback", eqEnabled) {
+                    SettingsSwitch(
+                        "Equalizer",
+                        if (sonicEnabled || HtePlaybackService.isSonicEngineSelected) "Control the 10-band EQ inside HTE Sonic; changes apply when the playback service restarts."
+                        else "Apply Android sound processing to HTE music playback.",
+                        eqEnabled,
+                    ) {
                         eqEnabled = it; settingsStore.equalizerEnabled = it
-                        val applied = HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
-                        if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        if (HtePlaybackService.isSonicEngineSelected) {
+                            statusMessage = "Equalizer setting saved for HTE Sonic. Restart the playback service to apply it."
+                        } else {
+                            val applied = HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
+                            if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsSwitch(
+                        "HTE Sonic Engine",
+                        if (HteSonicNative.isAvailable) "Enable HTE's native C++ equalizer, bass, compressor and stereo processing."
+                        else "Native DSP library is not available in this installation.",
+                        sonicEnabled,
+                        enabled = HteSonicNative.isAvailable,
+                    ) { enabled ->
+                        sonicEnabled = enabled
+                        settingsStore.sonicEngineEnabled = enabled
+                        statusMessage = if (enabled) {
+                            "HTE Sonic Engine enabled in settings. Restart HTE Universe playback to activate the native processor."
+                        } else {
+                            "HTE Sonic Engine disabled in settings. Restart HTE Universe playback to return to Android audio effects."
+                        }
+                        onSettingsChanged()
+                    }
+                    Text(
+                        when {
+                            !HteSonicNative.isAvailable -> "ENGINE STATUS · Native DSP library unavailable; Android audio effects remain in use."
+                            HtePlaybackService.isSonicEngineSelected -> "ENGINE STATUS · HTE Sonic Engine is selected for this Media3 session; supported decoded PCM streams are processed."
+                            sonicEnabled -> "ENGINE STATUS · Enabled; restart playback service to activate native processing."
+                            else -> "ENGINE STATUS · Disabled; Android Equalizer remains available."
+                        },
+                        color = SettingsMuted,
+                        fontSize = 10.sp,
+                    )
+                    if (sonicEnabled && HteSonicNative.isAvailable) {
+                        Text("HTE SONIC CONTROLS", color = SettingsGold, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                        Text("These values are saved immediately and applied when the Media3 playback service next starts.", color = SettingsMuted, fontSize = 10.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Bass enhancement", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${sonicBassBoost.toInt()} dB", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicBassBoost, onValueChange = {
+                                sonicBassBoost = it
+                                settingsStore.sonicBassBoostDb = it
+                            }, valueRange = -6f..9f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Stereo width", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${(sonicStereoWidth * 100).toInt()}%", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicStereoWidth, onValueChange = {
+                                sonicStereoWidth = it
+                                settingsStore.sonicStereoWidth = it
+                            }, valueRange = 0f..1.5f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Compressor", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${(sonicCompressor * 100).toInt()}%", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicCompressor, onValueChange = {
+                                sonicCompressor = it
+                                settingsStore.sonicCompressorAmount = it
+                            }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
                     }
                     Text("SOUND PROFILE", color = SettingsGold, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                     SettingsChips(listOf("FLAT", "BASS", "VOCAL", "STUDIO", "AFROBEAT", "DANCEHALL", "DRILL", "GOSPEL"), eqPreset) { preset ->
@@ -225,7 +307,7 @@ fun HteSettingsScreen(
                             else -> List(10) { 0 }
                         }
                         eqBands = values; settingsStore.setEqualizerBands(values)
-                        HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, eqEnabled, values)
+                        applyEqualizerIfCompatible(eqEnabled, values)
                     }
                     TextButton(
                         onClick = { showCustomEqualizer = !showCustomEqualizer },
@@ -258,7 +340,7 @@ fun HteSettingsScreen(
                                         val updated = eqBands.toMutableList().also { it[index] = value.toInt() }
                                         eqBands = updated; eqPreset = "CUSTOM"
                                         settingsStore.equalizerPreset = "CUSTOM"; settingsStore.setEqualizerBands(updated)
-                                        HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, eqEnabled, updated)
+                                        applyEqualizerIfCompatible(eqEnabled, updated)
                                     },
                                     valueRange = -12f..12f,
                                     enabled = eqEnabled,
@@ -530,13 +612,19 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
+private fun SettingsSwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChanged: (Boolean) -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text(subtitle, color = SettingsMuted, fontSize = 11.sp)
         }
-        Switch(checked = checked, onCheckedChange = onChanged, colors = SwitchDefaults.colors(checkedThumbColor = SettingsBackground, checkedTrackColor = SettingsGold))
+        Switch(checked = checked, onCheckedChange = onChanged, enabled = enabled, colors = SwitchDefaults.colors(checkedThumbColor = SettingsBackground, checkedTrackColor = SettingsGold))
     }
 }
 

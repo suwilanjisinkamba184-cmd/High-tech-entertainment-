@@ -21,6 +21,24 @@
         android:label="HTE Universe"
         android:theme="@style/Theme.HteUniverse"
         android:supportsRtl="true">
+        <meta-data android:name="flutterEmbedding" android:value="2" />
+        <activity
+            android:name=".HteFlutterActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:hardwareAccelerated="true"
+            android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.HteUniverse">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/Theme.HteUniverse" />
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="com.hightechentertainment.app" android:host="flutter-auth-callback" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".HteMemberCenterActivity" android:exported="false" android:label="HTE Account Centre" android:theme="@style/Theme.HteUniverse" />
         <activity android:name=".HteDiagnosticsActivity" android:exported="false" android:label="HTE Diagnostics" />
         <activity android:name=".MainActivity" android:exported="true" android:theme="@style/Theme.HteUniverse.Starting" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize">
             <intent-filter>
@@ -34,6 +52,7 @@
                 <data android:scheme="com.hightechentertainment.app" android:host="auth-callback" />
             </intent-filter>
         </activity>
+        <activity android:name=".media.HteVideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" android:theme="@style/Theme.HteUniverse" />
         <service android:name=".media.HtePlaybackService" android:exported="true"
             android:foregroundServiceType="mediaPlayback" tools:ignore="ExportedService">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>

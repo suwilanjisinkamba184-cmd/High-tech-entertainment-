@@ -38,6 +38,9 @@ extensions.configure<ApplicationExtension>("android") {
         versionCode = 55
         versionName = "4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        externalNativeBuild {
+            cmake { cppFlags += listOf("-std=c++17") }
+        }
         buildConfigField("String", "SUPABASE_URL", "\"" + supabaseUrl.get() + "\"")
         buildConfigField("String", "SUPABASE_PUBLISHABLE_KEY", "\"" + supabasePublishableKey.get() + "\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"" + googleWebClientId.get() + "\"")
@@ -57,6 +60,12 @@ extensions.configure<ApplicationExtension>("android") {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+    externalNativeBuild {
+        cmake {
+            path = file("src/main/cpp/hte_sonic/CMakeLists.txt")
+            version = "3.22.1"
+        }
+    }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
 }
 kotlin {
@@ -64,6 +73,8 @@ kotlin {
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    debugImplementation("com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0")
+    releaseImplementation("com.hightechentertainment.hte_universe_flutter:flutter_release:1.0")
     implementation("io.elevenlabs:elevenlabs-android:0.13.1")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")

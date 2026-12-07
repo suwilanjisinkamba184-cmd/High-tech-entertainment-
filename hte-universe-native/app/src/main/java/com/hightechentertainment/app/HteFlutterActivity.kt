@@ -1,0 +1,184 @@
+package com.hightechentertainment.app
+
+import android.content.Intent
+import android.os.Bundle
+import android.util.Log
+import android.widget.Toast
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.media3.common.util.UnstableApi
+import com.hightechentertainment.app.data.SupabaseClientProvider
+import com.hightechentertainment.app.media.HteFlutterMediaBridge
+import com.hightechentertainment.app.media.HtePlaybackController
+import com.hightechentertainment.app.security.HteSecurityFirewall
+import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.MethodChannel
+import io.github.jan.supabase.auth.auth
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+
+/**
+ * Embedded Flutter surface hosted inside the existing signed Android application.
+ * Compose remains the safe fallback shell until Flutter feature parity is verified.
+ */
+@UnstableApi
+class HteFlutterActivity : FlutterActivity() {
+    private var mediaBridge: HteFlutterMediaBridge? = null
+    private var navigationChannel: MethodChannel? = null
+    private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var supabaseReady = false
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
+        super.onCreate(savedInstanceState)
+        if (!BuildConfig.DEBUG && !HteSecurityFirewall.verifyAppIntegrity(this)) {
+            Log.e("HTESecurity", "Production application signature verification failed.")
+            Toast.makeText(this, "This HTE Universe installation could not be verified.", Toast.LENGTH_LONG).show()
+            finish()
+            return
+        }
+        SupabaseClientProvider.initialize(applicationContext)
+        supabaseReady = true
+        // Flutter owns refresh while its engine is active. Compose resumes ownership on exit.
+        SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        mediaBridge = HteFlutterMediaBridge(applicationContext, flutterEngine)
+        navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getNativeSession" -> authScope.launch {
+                        try {
+                            val auth = SupabaseClientProvider.client.auth
+                            auth.loadFromStorage(autoRefresh = false)
+                            auth.stopAutoRefreshForCurrentSession()
+                            val session = auth.currentSessionOrNull()
+                            result.success(session?.let {
+                                mapOf("accessToken" to it.accessToken, "refreshToken" to it.refreshToken)
+                            })
+                        } catch (_: Exception) {
+                            result.error("auth_session_unavailable", "Couldn't load the saved account session.", null)
+                        }
+                    }
+                    "syncAuthSession" -> authScope.launch {
+                        try {
+                            val auth = SupabaseClientProvider.client.auth
+                            auth.stopAutoRefreshForCurrentSession()
+                            if (call.argument<Boolean>("signedOut") == true) {
+                                auth.clearSession()
+                            } else {
+                                val accessToken = call.argument<String>("accessToken")
+                                val refreshToken = call.argument<String>("refreshToken")
+                                if (accessToken.isNullOrBlank() || refreshToken.isNullOrBlank()) {
+                                    result.error("invalid_auth_session", "The account session could not be synchronized.", null)
+                                    return@launch
+                                }
+                                val existing = auth.currentSessionOrNull()
+                                if (existing?.accessToken != accessToken || existing.refreshToken != refreshToken) {
+                                    auth.importAuthToken(
+                                        accessToken,
+                                        refreshToken,
+                                        retrieveUser = true,
+                                        autoRefresh = false,
+                                    )
+                                }
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.error("auth_session_sync_failed", "Account session synchronization failed. Please try again.", null)
+                        }
+                    }
+                    "openMemberCenter" -> authScope.launch {
+                        try {
+                            val auth = SupabaseClientProvider.client.auth
+                            auth.stopAutoRefreshForCurrentSession()
+                            val accessToken = call.argument<String>("accessToken")
+                            val refreshToken = call.argument<String>("refreshToken")
+                            if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                                val existing = auth.currentSessionOrNull()
+                                if (existing?.accessToken == accessToken && existing.refreshToken == refreshToken) {
+                                    auth.startAutoRefreshForCurrentSession()
+                                } else {
+                                    auth.importAuthToken(
+                                        accessToken,
+                                        refreshToken,
+                                        retrieveUser = true,
+                                        autoRefresh = true,
+                                    )
+                                }
+                            } else if (auth.currentSessionOrNull() != null) {
+                                auth.startAutoRefreshForCurrentSession()
+                            }
+                            val intent = Intent(this@HteFlutterActivity, HteMemberCenterActivity::class.java)
+                                .putExtra(
+                                    HteMemberCenterActivity.EXTRA_INITIAL_SESSION_PRESENT,
+                                    auth.currentSessionOrNull() != null,
+                                )
+                            startActivityForResult(intent, MEMBER_CENTER_REQUEST)
+                            result.success(true)
+                        } catch (_: Exception) {
+                            SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
+                            result.error("member_center_open_failed", "Couldn't prepare your account session. Please try again.", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != MEMBER_CENTER_REQUEST) return
+        val payload = mutableMapOf<String, Any?>()
+        if (data?.getBooleanExtra(HteMemberCenterActivity.EXTRA_SIGNED_OUT, false) == true) {
+            payload["signedOut"] = true
+        } else {
+            val accessToken = data?.getStringExtra(HteMemberCenterActivity.EXTRA_ACCESS_TOKEN)
+            val refreshToken = data?.getStringExtra(HteMemberCenterActivity.EXTRA_REFRESH_TOKEN)
+            if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
+                payload["accessToken"] = accessToken
+                payload["refreshToken"] = refreshToken
+            }
+        }
+        navigationChannel?.invokeMethod("memberCenterSessionUpdated", payload)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+    }
+
+    override fun onStop() {
+        if (!AppSettingsStore(this).backgroundPlayback) HtePlaybackController.pause()
+        super.onStop()
+    }
+
+    override fun onDestroy() {
+        navigationChannel?.setMethodCallHandler(null)
+        navigationChannel = null
+        mediaBridge?.dispose()
+        mediaBridge = null
+        if (isFinishing && supabaseReady) {
+            CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
+                runCatching {
+                    val auth = SupabaseClientProvider.client.auth
+                    if (auth.currentSessionOrNull() != null) auth.startAutoRefreshForCurrentSession()
+                }
+            }
+        }
+        authScope.cancel()
+        super.onDestroy()
+    }
+
+    private companion object {
+        const val NAVIGATION_CHANNEL = "hte.universe/navigation"
+        const val MEMBER_CENTER_REQUEST = 8421
+    }
+}
