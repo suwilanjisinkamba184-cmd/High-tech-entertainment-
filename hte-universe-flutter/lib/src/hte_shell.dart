@@ -676,7 +676,7 @@ class _HomePage extends StatelessWidget {
       final heroImage = catalogue.releases.isNotEmpty ? catalogue.releases.first.coverUrl : featured?.coverUrl;
       final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
       final textScale = MediaQuery.textScalerOf(context).scale(1);
-      final heroHeight = (304.0 * textScale).clamp(304.0, 640.0).toDouble();
+      final heroHeight = (304.0 * textScale + 184.0 * (textScale - 1).clamp(0.0, 1.0)).clamp(304.0, 800.0).toDouble();
 
       return ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
