@@ -8,10 +8,9 @@ const sitemapPath = resolve(dist, 'sitemap.xml');
 const robotsPath = resolve(dist, 'robots.txt');
 
 function metaContent(html, key, attribute = 'property') {
-  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\const robotsPath = resolve(dist, 'robots.txt');
-');
-  const tag = html.match(new RegExp(`<meta\\b(?=[^>]*\\b${attribute}=["']${escaped}["'])[^>]*>`, 'i'))?.[0];
-  return tag?.match(/\\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
+  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
+  const tag = html.match(new RegExp(`<meta\\\\b(?=[^>]*\\\\b${attribute}=["']${escaped}["'])[^>]*>`, 'i'))?.[0];
+  return tag?.match(/\\\\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
 }
 
 const [sitemap, robots] = await Promise.all([
