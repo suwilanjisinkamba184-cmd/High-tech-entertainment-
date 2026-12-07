@@ -1,42 +1,67 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hte_universe/src/media/android_media_ports.dart';
 import 'package:hte_universe/src/media/media_models.dart';
 
 void main() {
-  group('HteAndroidOfflineMediaPort progress decoding', () {
-    test('maps active download progress', () {
-      final progress = HteAndroidOfflineMediaPort.decodeProgress({
-        'id': 42,
-        'status': 'Downloading',
-        'downloadedBytes': 512,
-        'totalBytes': 1024,
-      });
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-      expect(progress.mediaId, '42');
-      expect(progress.bytesReceived, 512);
-      expect(progress.totalBytes, 1024);
-      expect(progress.status, HteDownloadStatus.downloading);
-      expect(progress.fraction, 0.5);
+  const channel = MethodChannel('hte.universe/media');
+  final calls = <MethodCall>[];
+
+  setUp(() {
+    calls.clear();
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return true;
     });
+  });
 
-    test('maps completed and failed states', () {
-      final completed = HteAndroidOfflineMediaPort.decodeProgress({
-        'id': 7,
-        'status': 'Downloaded',
-        'downloadedBytes': 100,
-        'totalBytes': 100,
-      });
-      final failed = HteAndroidOfflineMediaPort.decodeProgress({
-        'id': 8,
-        'status': 'Failed',
-        'downloadedBytes': 0,
-        'totalBytes': -1,
-      });
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, null);
+  });
 
-      expect(completed.status, HteDownloadStatus.completed);
-      expect(failed.status, HteDownloadStatus.failed);
-      expect(failed.totalBytes, 0);
-      expect(failed.fraction, isNull);
-    });
+  test('YouTube links use the official app/browser handoff', () async {
+    final port = HteAndroidVideoPlaybackPort();
+    await port.open(
+      const HteMediaItem(
+        id: 'youtube-1',
+        title: 'Official video',
+        artist: 'HTE Artist',
+        sourceUrl: 'https://youtu.be/abcdefghijk',
+        sourcePlatform: 'youtube',
+      ),
+    );
+
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'openExternalUrl');
+    expect(
+      calls.single.arguments,
+      {'url': 'https://www.youtube.com/watch?v=abcdefghijk'},
+    );
+  });
+
+  test('HTE-hosted video stays on the native Media3 video player', () async {
+    const sourceUrl =
+        'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4';
+    final port = HteAndroidVideoPlaybackPort();
+    await port.open(
+      const HteMediaItem(
+        id: 'hte-video-1',
+        title: 'HTE hosted video',
+        artist: 'HTE Artist',
+        sourceUrl: sourceUrl,
+        sourcePlatform: 'video',
+      ),
+    );
+
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'openVideo');
+    expect(
+      calls.single.arguments,
+      {'mediaId': 'hte-video-1', 'sourceUrl': sourceUrl},
+    );
   });
 }
