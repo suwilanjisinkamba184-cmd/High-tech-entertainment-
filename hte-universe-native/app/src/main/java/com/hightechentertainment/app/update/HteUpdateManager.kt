@@ -151,6 +151,8 @@ class HteUpdateManager(private val context: Context) {
         onProgress: (HteDownloadProgress) -> Unit
     ): File = withContext(Dispatchers.IO) {
         require(url.startsWith("https://")) { "Updates must be downloaded over HTTPS." }
+        // Refuse to stage an APK unless its SHA-256 digest is known; the signature check alone is not enough.
+        require(!expectedSha256.isNullOrBlank()) { "This update has no published checksum, so it was not downloaded." }
         updateDirectory.mkdirs()
         val partial = File(updateDirectory, "HTE-Universe-update.apk.part")
         val complete = File(updateDirectory, "HTE-Universe-update.apk")
