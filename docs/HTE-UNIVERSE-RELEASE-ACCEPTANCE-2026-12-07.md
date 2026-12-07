@@ -2,6 +2,8 @@
 
 This matrix records what can be verified from source/CI and what still requires a real Android device or an authenticated backend account. A passing CI run is not physical-device acceptance.
 
+The initial compact-layout test run exposed use of removed `TestFlutterView.textScaleFactor` APIs. The test now supplies an explicit `TextScaler` through the app's `MaterialApp.builder`, and the workflow branch filters include `feat/**` so stacked feature-branch pull requests receive the Android and CodeQL validation matrix.
+
 ## Protected invariants
 
 - Application ID remains `com.hightechentertainment.app`.
