@@ -210,32 +210,46 @@ class HteFlutterMediaBridge(
             result.error("invalid_argument", "The playback queue is empty.", null)
             return
         }
-        val mediaItems = items.mapNotNull { item ->
-            val id = item["id"] as? String
-            val url = item["sourceUrl"] as? String
-            if (id.isNullOrBlank() || url.isNullOrBlank() || !isDirectAudioPlaybackUrl(url)) return@mapNotNull null
-            val metadata = MediaMetadata.Builder()
-                .setTitle(item["title"] as? String ?: "Unknown title")
-                .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
-                .apply {
-                    (item["artworkUrl"] as? String)?.takeIf { it.startsWith("https://") }?.let {
-                        setArtworkUri(android.net.Uri.parse(it))
+        val requestedStartIndex = call.argument<Number>("startIndex")?.toInt() ?: 0
+        try {
+            downloadScheduler.execute {
+                // DownloadManager queries can touch the system downloads provider.
+                // Resolve offline copies off the platform thread before building Media3 items.
+                val downloadRecords = runCatching { downloads.getDownloads() }.getOrDefault(emptyList())
+                val mediaItems = items.mapNotNull { item ->
+                    val id = item["id"] as? String
+                    val sourceUrl = item["sourceUrl"] as? String
+                    if (id.isNullOrBlank()) return@mapNotNull null
+                    val downloadedLocalUri = resolveDownloadedLocalUri(downloadRecords, sourceUrl, id)
+                    val playbackUri = resolvePlayableAudioUri(sourceUrl, downloadedLocalUri)
+                        ?: return@mapNotNull null
+                    val metadata = MediaMetadata.Builder()
+                        .setTitle(item["title"] as? String ?: "Unknown title")
+                        .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
+                        .apply {
+                            (item["artworkUrl"] as? String)?.takeIf { it.startsWith("https://") }?.let {
+                                setArtworkUri(android.net.Uri.parse(it))
+                            }
+                        }
+                        .build()
+                    MediaItem.Builder().setMediaId(id).setUri(playbackUri).setMediaMetadata(metadata).build()
+                }
+                mainExecutor.execute mainThread@{
+                    if (mediaItems.isEmpty()) {
+                        result.error("invalid_media", "No valid secure HTE audio URLs or completed offline copies were supplied.", null)
+                        return@mainThread
+                    }
+                    val startIndex = requestedStartIndex.coerceIn(0, mediaItems.lastIndex)
+                    withPlayer(result) { player ->
+                        player.setMediaItems(mediaItems, startIndex, 0L)
+                        player.prepare()
+                        player.play()
+                        true
                     }
                 }
-                .build()
-            MediaItem.Builder().setMediaId(id).setUri(url).setMediaMetadata(metadata).build()
-        }
-        if (mediaItems.isEmpty()) {
-            result.error("invalid_media", "No valid secure media URLs were supplied.", null)
-            return
-        }
-        val startIndex = (call.argument<Number>("startIndex")?.toInt() ?: 0)
-            .coerceIn(0, mediaItems.lastIndex)
-        withPlayer(result) { player ->
-            player.setMediaItems(mediaItems, startIndex, 0L)
-            player.prepare()
-            player.play()
-            true
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            result.error("downloads_unavailable", "The offline library is temporarily unavailable. Please try again.", null)
         }
     }
 
@@ -443,6 +457,19 @@ private fun isHteStorageObjectUrl(url: String, allowedBuckets: Set<String>): Boo
 private fun isDirectAudioPlaybackUrl(url: String): Boolean =
     isHteStorageObjectUrl(url, setOf("hte-audio")) &&
         isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
+
+/** Prefer a completed DownloadManager copy; otherwise allow only HTE-hosted audio URLs. */
+internal fun resolvePlayableAudioUri(sourceUrl: String?, downloadedLocalUri: String?): String? {
+    val localUri = runCatching { java.net.URI(downloadedLocalUri.orEmpty()) }.getOrNull()
+    if (localUri != null &&
+        localUri.scheme?.lowercase() in setOf("content", "file") &&
+        !localUri.path.isNullOrBlank() &&
+        localUri.rawUserInfo == null
+    ) {
+        return localUri.toString()
+    }
+    return sourceUrl?.takeIf(::isDirectAudioPlaybackUrl)
+}
 
 internal fun isDirectDownloadAudioUrl(url: String): Boolean {
     if (!isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "ogg", "webm", "flac"))) return false
