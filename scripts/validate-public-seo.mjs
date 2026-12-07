@@ -7,6 +7,13 @@ const base = new URL('https://suwilanjisinkamba184-cmd.github.io/High-tech-enter
 const sitemapPath = resolve(dist, 'sitemap.xml');
 const robotsPath = resolve(dist, 'robots.txt');
 
+function metaContent(html, key, attribute = 'property') {
+  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\const robotsPath = resolve(dist, 'robots.txt');
+');
+  const tag = html.match(new RegExp(`<meta\\b(?=[^>]*\\b${attribute}=["']${escaped}["'])[^>]*>`, 'i'))?.[0];
+  return tag?.match(/\\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
+}
+
 const [sitemap, robots] = await Promise.all([
   readFile(sitemapPath, 'utf8'),
   readFile(robotsPath, 'utf8')
@@ -68,9 +75,49 @@ for (const location of locations) {
   if (new URL(canonicalTag[1], base).href !== url.href) {
     throw new Error('Canonical URL does not match sitemap URL: ' + location);
   }
+
+  const ogTitle = metaContent(html, 'og:title');
+  const ogDescription = metaContent(html, 'og:description');
+  const ogUrl = metaContent(html, 'og:url');
+  const ogImage = metaContent(html, 'og:image');
+  const twitterCard = metaContent(html, 'twitter:card', 'name');
+  const twitterTitle = metaContent(html, 'twitter:title', 'name');
+  const twitterDescription = metaContent(html, 'twitter:description', 'name');
+  const twitterImage = metaContent(html, 'twitter:image', 'name');
+  if (!ogTitle || !ogDescription || !ogUrl || !ogImage) {
+    throw new Error('Public page is missing Open Graph metadata: ' + location);
+  }
+  if (new URL(ogUrl, base).href !== url.href) {
+    throw new Error('Open Graph URL does not match canonical URL: ' + location);
+  }
+  if (!/^https:\\/\\//i.test(ogImage)) {
+    throw new Error('Open Graph image must use HTTPS: ' + location);
+  }
+  if (twitterCard !== 'summary_large_image' || !twitterTitle || !twitterDescription || !twitterImage) {
+    throw new Error('Public page is missing Twitter card metadata: ' + location);
+  }
+  if (twitterTitle !== ogTitle || twitterDescription !== ogDescription || new URL(twitterImage, base).href !== new URL(ogImage, base).href) {
+    throw new Error('Twitter card metadata does not match Open Graph metadata: ' + location);
+  }
   if (robotsTag && /\bnoindex\b/i.test(robotsTag[1])) {
     throw new Error('Noindex page must not appear in the sitemap: ' + location);
   }
 }
 
-console.log('Public SEO validation passed: ' + locations.length + ' sitemap URLs, canonical metadata, page titles, descriptions and crawl rules verified.');
+// The app-download page is intentionally noindex, but still needs complete social metadata
+// when a founder shares the temporary download-status page.
+const downloadHtml = await readFile(resolve(dist, 'app-download.html'), 'utf8');
+const downloadCanonical = metaContent(downloadHtml, 'og:url');
+if (!metaContent(downloadHtml, 'og:title') || !metaContent(downloadHtml, 'og:description') ||
+    !downloadCanonical || !metaContent(downloadHtml, 'og:image') ||
+    metaContent(downloadHtml, 'twitter:card', 'name') !== 'summary_large_image' ||
+    !metaContent(downloadHtml, 'twitter:title', 'name') ||
+    !metaContent(downloadHtml, 'twitter:description', 'name') ||
+    !metaContent(downloadHtml, 'twitter:image', 'name')) {
+  throw new Error('App download status page is missing social preview metadata.');
+}
+if (!/\\bnoindex\\b/i.test(metaContent(downloadHtml, 'robots', 'name'))) {
+  throw new Error('App download status page must remain noindex.');
+}
+
+console.log('Public SEO validation passed: ' + locations.length + ' sitemap URLs, canonical/Open Graph/Twitter metadata, page titles, descriptions and crawl rules verified.');
