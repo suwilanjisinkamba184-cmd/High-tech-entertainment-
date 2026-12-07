@@ -72,7 +72,10 @@ class HteVideoPlayerActivity : ComponentActivity() {
         @Volatile private var activeActivity: WeakReference<HteVideoPlayerActivity>? = null
 
         fun closeActive() {
-            activeActivity?.get()?.runOnUiThread { activeActivity?.get()?.finish() }
+            val activity = activeActivity?.get() ?: return
+            activity.runOnUiThread {
+                if (!activity.isFinishing && !activity.isDestroyed) activity.finish()
+            }
         }
     }
 }
