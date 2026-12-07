@@ -10,7 +10,8 @@ class OfflineDownloadResolutionTest {
         val records = listOf(
             OfflineDownloadRecord(
                 id = 1L, title = "Song", mediaType = "audio", status = "Downloaded",
-                localUri = "content://downloads/my_downloads/1", sourceUrl = "https://cdn.example.com/song.mp3"
+                localUri = "content://downloads/my_downloads/1", sourceUrl = "https://cdn.example.com/song.mp3?token=old",
+                mediaId = "track-1"
             ),
             OfflineDownloadRecord(
                 id = 2L, title = "Video", mediaType = "video", status = "Downloading",
@@ -24,9 +25,33 @@ class OfflineDownloadResolutionTest {
 
         assertEquals(
             "content://downloads/my_downloads/1",
-            resolveDownloadedLocalUri(records, "https://cdn.example.com/song.mp3")
+            resolveDownloadedLocalUri(records, "https://cdn.example.com/song.mp3?token=old", "track-1")
         )
-        assertNull(resolveDownloadedLocalUri(records, "https://cdn.example.com/video.mp4"))
+        assertNull(resolveDownloadedLocalUri(records, "https://cdn.example.com/video.mp4", "video-1"))
         assertNull(resolveDownloadedLocalUri(records, "https://cdn.example.com/missing.mp4"))
     }
+    @Test
+    fun resolvesCompletedDownloadByStableMediaIdWhenSignedUrlChanges() {
+        val records = listOf(
+            OfflineDownloadRecord(
+                id = 1L, title = "Song", mediaType = "audio", status = "Downloaded",
+                localUri = "content://downloads/my_downloads/1",
+                sourceUrl = "https://cdn.example.com/song.mp3?token=old", mediaId = "track-1",
+            ),
+            OfflineDownloadRecord(
+                id = 2L, title = "Video", mediaType = "video", status = "Downloaded",
+                localUri = "content://downloads/my_downloads/2",
+                sourceUrl = "https://cdn.example.com/video.mp4", mediaId = "track-2",
+            ),
+        )
+
+        assertEquals(
+            "content://downloads/my_downloads/1",
+            resolveDownloadedLocalUri(records, "https://cdn.example.com/song.mp3?token=new", "track-1"),
+        )
+        assertNull(
+            resolveDownloadedLocalUri(records, "https://cdn.example.com/song.mp3?token=new", "missing-track"),
+        )
+    }
+
 }

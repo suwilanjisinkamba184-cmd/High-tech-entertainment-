@@ -69,14 +69,20 @@ internal fun buildOfflineDownloadFileName(title: String, url: String, mediaType:
 internal fun resolveDownloadedLocalUri(
     records: List<OfflineDownloadRecord>,
     sourceUrl: String?,
+    mediaId: String? = null,
 ): String? {
-    if (sourceUrl.isNullOrBlank()) return null
-    val record = records.firstOrNull {
+    val completedAudio = records.filter {
         it.status == "Downloaded" &&
-            it.sourceUrl == sourceUrl &&
+            it.mediaType.equals("audio", ignoreCase = true) &&
             !it.localUri.isNullOrBlank()
-    } ?: return null
-    return record.localUri
+    }
+    val exactUrlMatch = sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
+        completedAudio.firstOrNull { it.sourceUrl == url }
+    }
+    val stableIdMatch = mediaId?.takeIf(String::isNotBlank)?.let { id ->
+        completedAudio.firstOrNull { it.mediaId == id }
+    }
+    return (exactUrlMatch ?: stableIdMatch)?.localUri
 }
 
 class OfflineDownloadManager(context: Context) {
@@ -138,8 +144,8 @@ class OfflineDownloadManager(context: Context) {
     }.sortedByDescending { it.id }
 
     /** Return the app-owned local copy for a successfully completed download. */
-    fun findDownloadedUri(sourceUrl: String?): Uri? =
-        resolveDownloadedLocalUri(getDownloads(), sourceUrl)?.let(Uri::parse)
+    fun findDownloadedUri(sourceUrl: String?, mediaId: String? = null): Uri? =
+        resolveDownloadedLocalUri(getDownloads(), sourceUrl, mediaId)?.let(Uri::parse)
 
     fun clearAll() {
         val ids = preferences.all.keys.mapNotNull { it.toLongOrNull() }.toLongArray()

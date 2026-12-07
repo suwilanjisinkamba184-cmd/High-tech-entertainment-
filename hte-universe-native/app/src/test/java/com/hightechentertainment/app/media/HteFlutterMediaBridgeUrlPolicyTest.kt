@@ -1,6 +1,8 @@
 package com.hightechentertainment.app.media
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -33,4 +35,14 @@ class HteFlutterMediaBridgeUrlPolicyTest {
         assertFalse(isDirectVideoPlaybackUrl("https://attacker.example/videos/clip.mp4"))
         assertFalse(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co:8443/videos/clip.mp4"))
     }
+    @Test
+    fun prefersCompletedLocalAudioAndRejectsUntrustedPlaybackUris() {
+        val hostedAudio = "https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/song.mp3"
+        assertEquals("content://downloads/my_downloads/1", resolvePlayableAudioUri(hostedAudio, "content://downloads/my_downloads/1"))
+        assertEquals("file:///data/user/0/com.hightechentertainment.app/files/song.mp3", resolvePlayableAudioUri(hostedAudio, "file:///data/user/0/com.hightechentertainment.app/files/song.mp3"))
+        assertEquals(hostedAudio, resolvePlayableAudioUri(hostedAudio, null))
+        assertNull(resolvePlayableAudioUri("https://attacker.example/song.mp3", null))
+        assertNull(resolvePlayableAudioUri("https://attacker.example/song.mp3", "javascript:alert(1)"))
+    }
+
 }
