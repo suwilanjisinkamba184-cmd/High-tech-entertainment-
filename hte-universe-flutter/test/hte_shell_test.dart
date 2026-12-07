@@ -59,12 +59,15 @@ void main() {
     testWidgets('compact layout tolerates enlarged text and vertical scrolling', (tester) async {
       tester.view.physicalSize = const Size(320, 568);
       tester.view.devicePixelRatio = 1;
-      tester.view.textScaleFactor = 2;
       addTearDown(tester.view.resetPhysicalSize);
       addTearDown(tester.view.resetDevicePixelRatio);
-      addTearDown(() => tester.view.resetTextScaleFactor());
 
-      await tester.pumpWidget(const HteApp(backendConfigured: false));
+      await tester.pumpWidget(
+        MediaQuery(
+          data: const MediaQueryData(textScaler: TextScaler.linear(2)),
+          child: const HteApp(backendConfigured: false),
+        ),
+      );
       await tester.pumpAndSettle();
 
       expect(find.byType(NavigationBar), findsOneWidget);
