@@ -49,6 +49,8 @@ abstract final class HteAuthRepository {
   }
 
   static StreamSubscription<AuthState> watchAuthChangesForNativeSync() {
+    // The caller owns this subscription and cancels it in HteAuthSessionSyncHost.dispose().
+    // ignore: cancel_subscriptions
     return _client.auth.onAuthStateChange.listen((state) {
       if (state.event == AuthChangeEvent.signedOut) {
         unawaited(_syncSignedOutToNative());
