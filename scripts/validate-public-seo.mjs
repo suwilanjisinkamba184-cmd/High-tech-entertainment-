@@ -8,9 +8,8 @@ const sitemapPath = resolve(dist, 'sitemap.xml');
 const robotsPath = resolve(dist, 'robots.txt');
 
 function metaContent(html, key, attribute = 'property') {
-  const escaped = key.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\\\$&');
-  const tag = html.match(new RegExp(`<meta\\\\b(?=[^>]*\\\\b${attribute}=["']${escaped}["'])[^>]*>`, 'i'))?.[0];
-  return tag?.match(/\\\\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
+  const tag = html.match(new RegExp('<meta\\b(?=[^>]*\\b' + attribute + '=["\\x27]' + key + '["\\x27])[^>]*>', 'i'))?.[0];
+  return tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
 }
 
 const [sitemap, robots] = await Promise.all([
@@ -89,7 +88,7 @@ for (const location of locations) {
   if (new URL(ogUrl, base).href !== url.href) {
     throw new Error('Open Graph URL does not match canonical URL: ' + location);
   }
-  if (!/^https:\\/\\//i.test(ogImage)) {
+  if (!/^https:\/\//i.test(ogImage)) {
     throw new Error('Open Graph image must use HTTPS: ' + location);
   }
   if (twitterCard !== 'summary_large_image' || !twitterTitle || !twitterDescription || !twitterImage) {
@@ -115,7 +114,7 @@ if (!metaContent(downloadHtml, 'og:title') || !metaContent(downloadHtml, 'og:des
     !metaContent(downloadHtml, 'twitter:image', 'name')) {
   throw new Error('App download status page is missing social preview metadata.');
 }
-if (!/\\bnoindex\\b/i.test(metaContent(downloadHtml, 'robots', 'name'))) {
+if (!/\bnoindex\b/i.test(metaContent(downloadHtml, 'robots', 'name'))) {
   throw new Error('App download status page must remain noindex.');
 }
 
