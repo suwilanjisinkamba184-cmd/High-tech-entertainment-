@@ -175,6 +175,14 @@ print("Astro homepage markers, sitemap XML, local HTML references, and CSS asset
 PY
 
 
+# Keep the private Founder Studio's AI workspaces aligned with the approved HTE Universe identity.
+grep -Fq 'HTE UNIVERSE / AI PRODUCTION' admin/index.html || { echo "Founder Studio AI Ad Studio branding is stale." >&2; exit 1; }
+grep -Fq 'e.g. HTE Universe station promo' admin/index.html || { echo "Founder Studio AI Ad Studio sample title is stale." >&2; exit 1; }
+grep -Fq 'HTE UNIVERSE / SOCIAL COMMAND' admin/index.html || { echo "Founder Studio AI Marketing Agent branding is stale." >&2; exit 1; }
+grep -Fq 'Prepare a reusable campaign for HTE Universe.' admin/index.html || { echo "Founder Studio campaign copy is stale." >&2; exit 1; }
+! grep -Fq 'HIGH-TECH ENTERTAINMENT / AI PRODUCTION' admin/index.html || { echo "Legacy AI Ad Studio brand copy remains." >&2; exit 1; }
+! grep -Fq 'HIGH-TECH ENTERTAINMENT / SOCIAL COMMAND' admin/index.html || { echo "Legacy AI Marketing Agent brand copy remains." >&2; exit 1; }
+
 # Validate section anchors and JavaScript syntax in the exact files that will be published.
 python - <<'PY'
 from html.parser import HTMLParser
