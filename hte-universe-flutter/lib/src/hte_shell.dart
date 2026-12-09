@@ -135,12 +135,20 @@ class _HteShellState extends State<HteShell> {
   }
 
   Future<void> _downloadTrack(HteTrack track) async {
-    final message = canRequestHteTrackDownload(track)
-        ? 'Secure downloads are temporarily unavailable in this Flutter preview. The existing native download service and Supabase gateway have not been changed.'
-        : 'This track is not cleared for download yet.';
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(message)),
-    );
+    if (!canRequestHteTrackDownload(track)) {
+      _showLibraryMessage('This track is not cleared for download yet.');
+      return;
+    }
+    try {
+      await HteAndroidOfflineMediaPort().openTrackDownloadPage(track.id);
+      _showLibraryMessage(
+        'Opening secure HTE delivery. Download permission and temporary file creation are checked by HTE.',
+      );
+    } on PlatformException {
+      _showLibraryMessage('The secure download page could not be opened. Please try again.');
+    } on MissingPluginException {
+      _showLibraryMessage('Secure downloads are unavailable on this build.');
+    }
   }
 
   Future<void> _playVideo(HteVideo video) async {
