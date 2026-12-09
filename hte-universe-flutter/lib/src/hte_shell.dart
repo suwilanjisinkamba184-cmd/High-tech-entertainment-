@@ -1192,10 +1192,28 @@ class _LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!backendConfigured) {
-      return const _StatusPanel(
-        icon: Icons.cloud_off_outlined,
-        title: 'Library unavailable',
-        detail: 'Supabase configuration is missing or failed to initialize.',
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 16, 22, 8),
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => _showOfflineDownloads(context, onPlayTrack),
+                icon: const Icon(Icons.download_done_outlined),
+                label: const Text('Offline downloads'),
+              ),
+            ),
+          ),
+          const Expanded(
+            child: _StatusPanel(
+              icon: Icons.cloud_off_outlined,
+              title: 'Online library unavailable',
+              detail: 'Your local offline downloads remain available below.',
+            ),
+          ),
+        ],
       );
     }
 
@@ -1227,6 +1245,12 @@ class _LibraryPage extends StatelessWidget {
                       icon: const Icon(Icons.person_outline),
                       label: const Text('Sign in to your account'),
                     ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () => _showOfflineDownloads(context, onPlayTrack),
+                      icon: const Icon(Icons.download_done_outlined),
+                      label: const Text('View offline downloads'),
+                    ),
                   ],
                 ),
               ),
@@ -1237,16 +1261,262 @@ class _LibraryPage extends StatelessWidget {
         return _SignedInLibrary(
           key: ValueKey(user.id),
           onPlayTrack: onPlayTrack,
+          onOpenDownloads: () => _showOfflineDownloads(context, onPlayTrack),
         );
       },
     );
   }
 }
 
-class _SignedInLibrary extends StatefulWidget {
-  const _SignedInLibrary({required this.onPlayTrack, super.key});
+void _showOfflineDownloads(
+  BuildContext context,
+  void Function(HteTrack track, List<HteTrack> queue) onPlayTrack,
+) {
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    showDragHandle: true,
+    builder: (_) => _OfflineDownloadsSheet(onPlayTrack: onPlayTrack),
+  );
+}
+
+class _OfflineDownloadsSheet extends StatefulWidget {
+  const _OfflineDownloadsSheet({required this.onPlayTrack});
 
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+
+  @override
+  State<_OfflineDownloadsSheet> createState() => _OfflineDownloadsSheetState();
+}
+
+class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
+  final HteAndroidOfflineMediaPort _downloads = HteAndroidOfflineMediaPort();
+  late Future<List<Map<Object?, Object?>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _downloads.listDownloads();
+  }
+
+  Future<void> _refresh() async {
+    final next = _downloads.listDownloads();
+    setState(() => _future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder presents the safe error state.
+    }
+  }
+
+  Future<void> _remove(Map<Object?, Object?> record) async {
+    final id = record['id'];
+    if (id is! num) return;
+    try {
+      await _downloads.removeDownloadById(id.toInt());
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Download removed from this device.')),
+        );
+      }
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not remove this download. Please try again.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _play(Map<Object?, Object?> record) async {
+    final mediaId = record['mediaId']?.toString() ?? '';
+    if (mediaId.isEmpty) return;
+    final title = record['title']?.toString() ?? 'Downloaded track';
+    final sourceUrl = record['sourceUrl']?.toString() ?? '';
+    final item = HteMediaItem(
+      id: mediaId,
+      title: title,
+      artist: 'High-Tech Entertainment',
+      sourceUrl: sourceUrl,
+    );
+    try {
+      // Media3 resolves the completed app-owned local copy by stable media ID,
+      // so playback still works if the original signed delivery URL has expired.
+      await HteAndroidAudioPlaybackPort().setQueue([item]);
+      await HteAndroidAudioPlaybackPort().play();
+      if (mounted) Navigator.of(context).pop();
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This offline track could not be played.')),
+        );
+      }
+    }
+  }
+
+  String _sizeLabel(int bytes) {
+    if (bytes <= 0) return '';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionallySizedBox(
+      heightFactor: 0.82,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 4, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Offline downloads', style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Saved on this phone · available without signing in',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh downloads',
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<Map<Object?, Object?>>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return _StatusPanel(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Downloads unavailable',
+                      detail: 'Android could not read the local download list.',
+                      action: _refresh,
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const _StatusPanel(
+                      icon: Icons.sync,
+                      title: 'Loading offline downloads',
+                      detail: 'Reading files saved on this phone.',
+                      loading: true,
+                    );
+                  }
+                  final records = snapshot.data!;
+                  if (records.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(22),
+                      children: const [
+                        SizedBox(height: 70),
+                        _EmptyPanel(
+                          title: 'No offline downloads yet',
+                          detail: 'Eligible HTE audio downloads will appear here.',
+                        ),
+                      ],
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                      itemCount: records.length,
+                      separatorBuilder: (_, _) => const Divider(height: 12),
+                      itemBuilder: (context, index) {
+                        final record = records[index];
+                        final title = record['title']?.toString() ?? 'HTE download';
+                        final status = record['status']?.toString() ?? 'Unknown';
+                        final mediaType = record['mediaType']?.toString() ?? 'audio';
+                        final mediaId = record['mediaId']?.toString() ?? '';
+                        final id = record['id'];
+                        final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
+                        final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
+                        final downloaded = status.toLowerCase() == 'downloaded';
+                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && mediaId.isNotEmpty;
+                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+                        final detail = [
+                          status,
+                          if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
+                          if (total > 0) 'of ${_sizeLabel(total)}',
+                        ].join(' · ');
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: HteColors.surface,
+                                child: Icon(
+                                  mediaType.toLowerCase() == 'video'
+                                      ? Icons.movie_outlined
+                                      : Icons.music_note_rounded,
+                                  color: HteColors.gold,
+                                ),
+                              ),
+                              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              trailing: Wrap(
+                                spacing: 0,
+                                children: [
+                                  if (canPlay)
+                                    IconButton(
+                                      tooltip: 'Play offline',
+                                      onPressed: () => _play(record),
+                                      icon: const Icon(Icons.play_circle_outline, color: HteColors.gold),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Remove download',
+                                    onPressed: id is num ? () => _remove(record) : null,
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (progress != null && !downloaded)
+                              LinearProgressIndicator(value: progress),
+                            if (mediaType.toLowerCase() == 'video')
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Video downloads are not enabled in this release.',
+                                  style: TextStyle(color: HteColors.secondaryText, fontSize: 11),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SignedInLibrary extends StatefulWidget {
+  const _SignedInLibrary({
+    required this.onPlayTrack,
+    required this.onOpenDownloads,
+    super.key,
+  });
+
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  final VoidCallback onOpenDownloads;
 
   @override
   State<_SignedInLibrary> createState() => _SignedInLibraryState();
@@ -1531,6 +1801,11 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                     const SizedBox(height: 4),
                     Text('Favourites and playlists', style: Theme.of(context).textTheme.bodySmall),
                   ],
+                ),
+                OutlinedButton.icon(
+                  onPressed: widget.onOpenDownloads,
+                  icon: const Icon(Icons.download_done_outlined),
+                  label: const Text('Downloads'),
                 ),
                 FilledButton.icon(
                   onPressed: _createPlaylist,
