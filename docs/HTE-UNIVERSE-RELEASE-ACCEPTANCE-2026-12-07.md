@@ -14,9 +14,9 @@ The compact-layout widget coverage includes 320×568 phones and 2× text scaling
 - HTE Sonic Engine remains opt-in and disabled by default until device acceptance passes.
 - Keep the official HTE logo artwork; only safe-zone insetting is allowed, not a redraw.
 
-## Automated evidence on PR head 920d37b
+## Prior automated evidence (historical PR head 920d37b)
 
-The following GitHub Actions workflows completed successfully for the PR head:
+The following GitHub Actions workflows passed on an earlier PR head. They are historical evidence only and do not validate the newer offline-library and secure-download changes. Re-run all required checks on the latest PR head before merge:
 
 - Android/Flutter validation workflow, including API 34, API 35 and API 36 emulator instrumentation, Flutter analysis/tests/AAR generation, Android lint and unsigned R8 validation.
 - HTE Sonic native C++ DSP tests.
