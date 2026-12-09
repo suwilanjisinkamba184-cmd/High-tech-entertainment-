@@ -31,6 +31,21 @@ class OfflineDownloadResolutionTest {
         assertNull(resolveDownloadedLocalUri(records, "https://cdn.example.com/missing.mp4"))
     }
     @Test
+    fun resolvesCompletedDownloadByStableMediaIdWithoutPersistedSignedUrl() {
+        val records = listOf(
+            OfflineDownloadRecord(
+                id = 4L, title = "Offline song", mediaType = "audio", status = "Downloaded",
+                localUri = "content://downloads/my_downloads/4", sourceUrl = "", mediaId = "track-4",
+            ),
+        )
+
+        assertEquals(
+            "content://downloads/my_downloads/4",
+            resolveDownloadedLocalUri(records, null, "track-4"),
+        )
+    }
+
+    @Test
     fun resolvesCompletedDownloadByStableMediaIdWhenSignedUrlChanges() {
         val records = listOf(
             OfflineDownloadRecord(
