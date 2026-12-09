@@ -90,6 +90,9 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
   Future<void> removeDownloadById(int id) =>
       _methods.invokeMethod<void>('removeDownload', {'id': id});
 
+  Future<void> openTrackDownloadPage(String trackId) =>
+      _methods.invokeMethod<void>('openTrackDownloadPage', {'trackId': trackId});
+
   Future<List<Map<Object?, Object?>>> _list() async {
     final result = await _methods.invokeListMethod<Object?>('listDownloads');
     return (result ?? const <Object?>[])
