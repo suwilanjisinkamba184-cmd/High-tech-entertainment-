@@ -143,6 +143,7 @@ class HteFlutterMediaBridge(
                 true
             }
             "openExternalUrl" -> openExternalUrl(call, result)
+            "openTrackDownloadPage" -> openTrackDownloadPage(call, result)
             "openVideo" -> openVideo(call, result)
             "closeVideo" -> {
                 HteVideoPlayerActivity.closeActive()
@@ -251,6 +252,24 @@ class HteFlutterMediaBridge(
         } catch (_: java.util.concurrent.RejectedExecutionException) {
             result.error("downloads_unavailable", "The offline library is temporarily unavailable. Please try again.", null)
         }
+    }
+
+    private fun openTrackDownloadPage(call: MethodCall, result: MethodChannel.Result) {
+        val trackId = call.argument<String>("trackId")?.trim().orEmpty()
+        if (!trackId.matches(Regex("^[0-9a-fA-F-]{36}$"))) {
+            result.error("invalid_track_id", "A valid HTE track ID is required.", null)
+            return
+        }
+        // The destination is a fixed first-party HTE page. It performs rights checks
+        // and requests the short-lived signed object through the trusted download gateway.
+        val url = temporaryAudioDownloadPage(trackId)
+        mediaController?.pause()
+        runCatching {
+            appContext.startActivity(
+                Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }.onSuccess { result.success(true) }
+            .onFailure { result.error("download_page_unavailable", "The secure HTE download page could not be opened.", null) }
     }
 
     private fun openExternalUrl(call: MethodCall, result: MethodChannel.Result) {
