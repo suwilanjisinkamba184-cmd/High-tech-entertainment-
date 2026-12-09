@@ -1382,7 +1382,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         Text('Offline downloads', style: Theme.of(context).textTheme.titleLarge),
                         const SizedBox(height: 3),
                         Text(
-                          'Saved on this phone · available without signing in',
+                          'App-managed downloads · available without signing in',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -1425,7 +1425,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         SizedBox(height: 70),
                         _EmptyPanel(
                           title: 'No offline downloads yet',
-                          detail: 'Eligible HTE audio downloads will appear here.',
+                          detail: 'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
                         ),
                       ],
                     );
