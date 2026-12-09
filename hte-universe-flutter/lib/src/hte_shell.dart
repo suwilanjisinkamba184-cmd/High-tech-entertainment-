@@ -1200,7 +1200,7 @@ class _LibraryPage extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
-                onPressed: () => _showOfflineDownloads(context, onPlayTrack),
+                onPressed: () => _showOfflineDownloads(context),
                 icon: const Icon(Icons.download_done_outlined),
                 label: const Text('Offline downloads'),
               ),
@@ -1247,7 +1247,7 @@ class _LibraryPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: () => _showOfflineDownloads(context, onPlayTrack),
+                      onPressed: () => _showOfflineDownloads(context),
                       icon: const Icon(Icons.download_done_outlined),
                       label: const Text('View offline downloads'),
                     ),
@@ -1261,29 +1261,24 @@ class _LibraryPage extends StatelessWidget {
         return _SignedInLibrary(
           key: ValueKey(user.id),
           onPlayTrack: onPlayTrack,
-          onOpenDownloads: () => _showOfflineDownloads(context, onPlayTrack),
+          onOpenDownloads: () => _showOfflineDownloads(context),
         );
       },
     );
   }
 }
 
-void _showOfflineDownloads(
-  BuildContext context,
-  void Function(HteTrack track, List<HteTrack> queue) onPlayTrack,
-) {
+void _showOfflineDownloads(BuildContext context) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _OfflineDownloadsSheet(onPlayTrack: onPlayTrack),
+    builder: (_) => const _OfflineDownloadsSheet(),
   );
 }
 
 class _OfflineDownloadsSheet extends StatefulWidget {
-  const _OfflineDownloadsSheet({required this.onPlayTrack});
-
-  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  const _OfflineDownloadsSheet();
 
   @override
   State<_OfflineDownloadsSheet> createState() => _OfflineDownloadsSheetState();
@@ -1445,7 +1440,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
                         final downloaded = status.toLowerCase() == 'downloaded';
                         final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && mediaId.isNotEmpty;
-                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0) : null;
+                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
                         final detail = [
                           status,
                           if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
