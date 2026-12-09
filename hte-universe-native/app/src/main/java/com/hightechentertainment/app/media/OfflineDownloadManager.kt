@@ -106,7 +106,9 @@ class OfflineDownloadManager(context: Context) {
         val resolvedMime = mimeType?.takeIf { it.isNotBlank() } ?: URLConnection.guessContentTypeFromName(fileName)
         if (!resolvedMime.isNullOrBlank()) request.setMimeType(resolvedMime)
         val id = manager.enqueue(request)
-        preferences.edit { putString(id.toString(), "$mediaType|${Uri.encode(title)}|${Uri.encode(url)}|${Uri.encode(mediaId.orEmpty())}") }
+        // Keep only the stable media ID. Signed temporary delivery URLs must never
+        // be persisted as long-term local file references.
+        preferences.edit { putString(id.toString(), "$mediaType|${Uri.encode(title)}||${Uri.encode(mediaId.orEmpty())}") }
         return id
     }
 
