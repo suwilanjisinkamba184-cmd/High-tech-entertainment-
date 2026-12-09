@@ -43,6 +43,17 @@ void main() {
     );
   });
 
+  test('eligible track downloads use the first-party secure HTE delivery route', () async {
+    final port = HteAndroidOfflineMediaPort();
+    const trackId = '123e4567-e89b-12d3-a456-426614174000';
+
+    await port.openTrackDownloadPage(trackId);
+
+    expect(calls, hasLength(1));
+    expect(calls.single.method, 'openTrackDownloadPage');
+    expect(calls.single.arguments, {'trackId': trackId});
+  });
+
   test('HTE-hosted video stays on the native Media3 video player', () async {
     const sourceUrl =
         'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4';
