@@ -1774,7 +1774,7 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
                         }
                         if (!immersiveVideo && !landscape) Spacer(Modifier.weight(1f))
                     } else {
-                        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().weight(1f).heightIn(min = 200.dp), contentAlignment = Alignment.Center) {
                             Text("This video does not have a valid playback URL.", color = ShellGold)
                         }
                     }
@@ -1945,14 +1945,13 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                                 }
                             }, "HTEVideoBridge")
                             // YouTube requires an HTTP Referer (or equivalent app identity) for
-                            // embedded players in app WebViews. Loading a wrapper with a stable HTTPS
-                            // base URL supplies that identity; a direct loadUrl(embedUrl) can trigger
-                            // YouTube error 153 and leave a black/empty player surface.
-                            // Use the real, publicly reachable HTE origin as WebView identity.
-                            // A made-up package-name host is not a valid HTTP referrer for YouTube.
-                            val appOrigin = "https://suwilanjisinkamba184-cmd.github.io"
-                            val appBaseUrl = "$appOrigin/High-tech-entertainment-/"
-                            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player" title="HTE video"></div><script>var player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{videoId:'$youtubeId',playerVars:{autoplay:1,playsinline:1,rel:0,controls:1,origin:'$appOrigin'},events:{onReady:function(){HTEVideoBridge.onPlayerReady();},onError:function(e){HTEVideoBridge.onPlayerError(e.data);}}});}var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);</script></body></html>"""
+                            // embedded players in Android WebViews. For an installed Android app,
+                            // identify the player with this app's reverse-DNS package ID as required
+                            // by YouTube's embedded-player policy. Keep the IFrame API origin aligned
+                            // with the WebView base URL so error 153 can be diagnosed correctly.
+                            val appOrigin = "https://com.hightechentertainment.app"
+                            val appBaseUrl = "$appOrigin/"
+                            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player" title="HTE video"></div><script>var player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{videoId:'$youtubeId',playerVars:{autoplay:0,playsinline:1,rel:0,controls:1,origin:'$appOrigin'},events:{onReady:function(){HTEVideoBridge.onPlayerReady();},onError:function(e){HTEVideoBridge.onPlayerError(e.data);}}});}var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);</script></body></html>"""
                             loadDataWithBaseURL(appBaseUrl, html, "text/html", "UTF-8", null)
                         }
                     },
@@ -1973,7 +1972,7 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                 if (webViewError) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
-                            if (webViewErrorCode > 0) "YouTube player error $webViewErrorCode. Open this video in YouTube."
+                            if (webViewErrorCode > 0) youtubePlayerErrorMessage(webViewErrorCode)
                             else "This YouTube video could not be loaded. Open it in YouTube.",
                             color = ShellSilver, fontSize = 12.sp
                         )
