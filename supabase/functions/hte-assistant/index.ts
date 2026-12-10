@@ -1,6 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { allRetrievedFilesAreApproved, parseAllowedFileIds } from "./knowledge-policy.ts";
+import {
+  allRetrievedFilesAreApproved,
+  createUserRateLimiter,
+  parseAllowedFileIds,
+} from "./knowledge-policy.ts";
 
 const OFFICIAL_ORIGINS = new Set([
   "https://suwilanjisinkamba184-cmd.github.io",
@@ -10,6 +14,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+const allowAssistantRequest = createUserRateLimiter(12, 60_000);
 const NOT_IN_KNOWLEDGE =
   "I don't have that information in the approved HTE knowledge available to me. Please check the official HTE website or contact HTE support.";
 
@@ -125,6 +130,9 @@ Deno.serve(async (req) => {
   const { data, error } = await supabase.auth.getUser(accessToken);
   if (error || !data.user) {
     return respond({ error: "Your HTE sign-in session is invalid. Sign in again." }, 401, origin);
+  }
+  if (!allowAssistantRequest(data.user.id)) {
+    return respond({ error: "HTE Assistant is receiving requests too quickly. Please wait one minute and try again." }, 429, origin);
   }
 
   const instructions = [
