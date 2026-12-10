@@ -320,7 +320,7 @@ fun HteAssistantDialog(
                     Text("Send to HTE Assistant", fontWeight = FontWeight.Bold)
                 }
                 Text(
-                    "Text chat is active. Voice input, custom Zambian English speech and wake-word detection are still being developed.",
+                    "Text chat UI is integrated. The live gateway still needs its server key and approved HTE knowledge base; voice features are a later milestone.",
                     color = muted,
                     fontSize = 9.sp,
                     textAlign = TextAlign.Center,
