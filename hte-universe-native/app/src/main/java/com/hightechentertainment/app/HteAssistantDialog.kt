@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.hightechentertainment.app.data.HteAssistantRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private data class HteChatMessage(
@@ -92,6 +93,8 @@ fun HteAssistantDialog(onDismiss: () -> Unit) {
                         sources = reply.sources
                     )
                 )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (error: Throwable) {
                 messages.add(
                     HteChatMessage(
