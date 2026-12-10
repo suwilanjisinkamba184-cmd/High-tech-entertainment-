@@ -279,7 +279,7 @@ async function recordAudienceEvent(db:SupabaseClient,eventType:'page_view'|'trac
     session_id: identity.sessionId,
     event_type: eventType,
     track_id: trackId || null,
-    page_path: (window.location.pathname + window.location.search).slice(0,300),
+    page_path: window.location.pathname.slice(0,300),
     source: 'website'
   });
   if (error) throw error;
