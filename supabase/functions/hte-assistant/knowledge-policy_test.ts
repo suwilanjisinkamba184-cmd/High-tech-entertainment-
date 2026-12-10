@@ -1,5 +1,6 @@
 import {
   allRetrievedFilesAreApproved,
+  createUserRateLimiter,
   parseAllowedFileIds,
 } from "./knowledge-policy.ts";
 
@@ -40,5 +41,21 @@ Deno.test("rejects unknown, missing, and mixed file IDs", () => {
     if (allRetrievedFilesAreApproved(results, allowed)) {
       throw new Error("Unapproved retrieval must be rejected.");
     }
+  }
+});
+
+Deno.test("rate-limits each authenticated user independently", () => {
+  const allow = createUserRateLimiter(2, 60_000);
+  if (!allow("user_A", 1_000) || !allow("user_A", 1_001)) {
+    throw new Error("The first two requests should pass.");
+  }
+  if (allow("user_A", 1_002)) {
+    throw new Error("The third request in the window should be rejected.");
+  }
+  if (!allow("user_B", 1_002)) {
+    throw new Error("A different user should have an independent bucket.");
+  }
+  if (!allow("user_A", 61_000)) {
+    throw new Error("The user bucket should reset after its window.");
   }
 });
