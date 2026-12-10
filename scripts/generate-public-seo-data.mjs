@@ -9,7 +9,7 @@ const url = source.match(/url:\s*['"]([^'"]+)['"]/)?.[1];
 const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
 
 async function fetchPublic(table, select, filters = {}) {
-  if (!url || !key) return [];
+  if (!url || !key) throw new Error('HTE public SEO generation requires the configured Supabase URL and publishable key.');
   const pageSize = 100;
   const maxRows = 10000;
   const allRows = [];
@@ -29,33 +29,28 @@ async function fetchPublic(table, select, filters = {}) {
         signal: AbortSignal.timeout(12000)
       });
       if (!response.ok) {
-        console.warn(`HTE SEO data: ${table} returned HTTP ${response.status} at offset ${offset}; keeping ${allRows.length} rows already fetched.`);
-        break;
+        throw new Error(`Supabase returned HTTP ${response.status} at offset ${offset}.`);
       }
       const rows = await response.json();
-      if (!Array.isArray(rows) || rows.length === 0) break;
+      if (!Array.isArray(rows)) throw new Error(`Supabase returned an invalid response at offset ${offset}.`);
+      if (rows.length === 0) break;
       allRows.push(...rows.filter(row => row && row.id != null));
       if (rows.length < pageSize) break;
+      if (offset + pageSize >= maxRows) {
+        throw new Error(`The ${maxRows}-row safety limit was reached; refusing to publish a truncated dataset.`);
+      }
     }
-    return allRows.map(row => {
-      const clean = {};
-      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
-        if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
-      }
-      clean.id = String(row.id);
-      return clean;
-    });
   } catch (error) {
-    console.warn(`HTE SEO data: could not finish fetching ${table}; keeping ${allRows.length} rows already fetched: ${error.message}`);
-    return allRows.filter(row => row && row.id != null).map(row => {
-      const clean = {};
-      for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
-        if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
-      }
-      clean.id = String(row.id);
-      return clean;
-    });
+    throw new Error(`HTE SEO data: unable to fetch the complete published ${table} dataset: ${error.message}`, { cause: error });
   }
+  return allRows.map(row => {
+    const clean = {};
+    for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
+      if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
+    }
+    clean.id = String(row.id);
+    return clean;
+  });
 }
 
 const data = {
