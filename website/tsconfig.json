@@ -12,7 +12,6 @@
     "paths": {
       "~/*": ["./src/*"]
     },
-    "baseUrl": ".",
     "types": ["astro/client"]
   },
   "include": [".astro/types.d.ts", "**/*"],
