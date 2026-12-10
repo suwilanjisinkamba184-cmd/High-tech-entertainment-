@@ -27,6 +27,7 @@ The new `supabase/functions/hte-assistant` endpoint:
 - accepts authenticated POST requests only;
 - validates the bearer token with Supabase Auth;
 - limits user messages to 2,000 characters;
+- applies a per-user in-memory limit of 12 requests per minute per Edge Function instance as a first-line abuse and cost control. This is not a distributed quota; add a persistent shared limiter/monitor before public launch;
 - uses only the OpenAI `file_search` tool against the configured HTE vector store;
 - does not configure `web_search`, browser tools, arbitrary HTTP tools, or general function tools;
 - sets `store: false` on Responses API requests;
