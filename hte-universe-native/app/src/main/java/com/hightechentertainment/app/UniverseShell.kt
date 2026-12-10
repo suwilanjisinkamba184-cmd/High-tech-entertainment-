@@ -842,40 +842,7 @@ fun UniverseShell() {
     selectedVideo?.let { VideoPlayerDialog(video = it, quality = videoQuality, onDismiss = { selectedVideo = null }) }
     selectedSpotifyUrl?.let { url -> SpotifyEmbedDialog(url = url, onDismiss = { selectedSpotifyUrl = null }) }
     if (showVoiceAssistant) {
-        VoiceAssistantDialog(
-            tracks = tracks,
-            favouriteTracks = tracks.filter { it.id in favouriteTrackIds },
-            videos = videos,
-            onPlayFavourites = { favourites ->
-                favourites.firstOrNull()?.let { first ->
-                    selectedTrack = first
-                    selectedTrackQueue = if (autoplayNext) favourites else listOf(first)
-                    playerExpanded = true
-                }
-            },
-            onPlayTrack = { track ->
-                selectedTrack = track
-                selectedTrackQueue = if (autoplayNext) tracks else listOf(track)
-                playerExpanded = true
-            },
-            onDownloadTrack = { track -> startDownload(if (track.downloadAllowed && track.downloadBrandingStatus == "ready") track.brandedAudioUrl else null, track.title, "audio", track.id, track.sourcePlatform, track.sourceUrl ?: track.audioUrl, track.downloadAllowed, track.rightsStatus) },
-            onPlayVideo = { video -> selectedTab = UniverseTab.VIDEOS; selectedVideo = video },
-            onDownloadVideo = { video -> startDownload(video.downloadUrl, video.title, "video") },
-            onNavigate = { destination ->
-                selectedTab = when (destination) {
-                    "HOME" -> UniverseTab.HOME
-                    "VIDEOS" -> UniverseTab.VIDEOS
-                    "LIBRARY" -> UniverseTab.LIBRARY
-                    "ACCOUNT" -> UniverseTab.ACCOUNT
-                    else -> UniverseTab.DISCOVER
-                }
-            },
-            onSearch = { searchQuery = it; selectedTab = UniverseTab.DISCOVER },
-            onSearchVideos = { videoSearchQuery = it },
-            onDismiss = { showVoiceAssistant = false }
-        )
-    }
-}
+        HteAssistantDialog(onDismiss = { showVoiceAssistant = false })}
 
 @Composable
 private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit, onOpenFlutter: () -> Unit) {
