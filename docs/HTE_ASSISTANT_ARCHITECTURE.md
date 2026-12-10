@@ -47,9 +47,9 @@ Existing Supabase URL and publishable/anon key configuration is reused. Do not p
 
 ## Knowledge ingestion checklist
 
-Before enabling the endpoint, an HTE administrator must:
+Before enabling the endpoint, an HTE administrator must use `config/hte-assistant-sources.json` as the initial source allowlist and must:
 
-1. Collect the canonical official HTE website pages and current app help/documentation.
+1. Collect only canonical official HTE website pages listed or explicitly approved for addition to the source manifest, plus current app help/documentation.
 2. Include the exact published privacy policy and version/date.
 3. Export only approved public catalogue fields or use a controlled HTE catalogue API.
 4. Exclude passwords, access tokens, private member records, unpublished artist submissions, private bookings, analytics identifiers and other personal data.
@@ -68,6 +68,7 @@ The current UI is text-only. The old ElevenLabs SDK dependency and token functio
 
 ## Remaining release gates
 
+- Review and maintain `config/hte-assistant-sources.json`; the CI check rejects non-HTTPS or non-HTE-host sources.
 - Configure provider secrets in Supabase.
 - Create and populate the approved HTE vector store.
 - Type-check the Edge Function with Deno.
