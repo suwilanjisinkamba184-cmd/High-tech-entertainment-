@@ -30,7 +30,7 @@ The new `supabase/functions/hte-assistant` endpoint:
 - uses only the OpenAI `file_search` tool against the configured HTE vector store;
 - does not configure `web_search`, browser tools, arbitrary HTTP tools, or general function tools;
 - sets `store: false` on Responses API requests;
-- fails closed when no HTE retrieval result is returned;
+- fails closed when no HTE retrieval result is returned, when the approved file-ID list is missing, or when any retrieved file ID is not explicitly allowlisted;
 - returns only an answer and source filenames, with no provider credentials.
 
 The endpoint is not production-ready until the required secrets are configured and the knowledge base is populated and reviewed.
@@ -41,6 +41,7 @@ Configure these in the existing Supabase project; do not create a new project:
 
 - `OPENAI_API_KEY`: secret API key for the chosen model provider.
 - `HTE_KNOWLEDGE_VECTOR_STORE_ID`: ID of the dedicated, approved HTE-only vector store.
+- `HTE_KNOWLEDGE_ALLOWED_FILE_IDS`: comma-separated immutable OpenAI file IDs for every reviewed document permitted in answers. The gateway rejects empty, unknown, or mixed approved/unapproved retrieval results.
 - `HTE_ASSISTANT_MODEL`: optional model override. Default in code: `gpt-6.2-astra`.
 
 Existing Supabase URL and publishable/anon key configuration is reused. Do not place the OpenAI key or vector-store ID in Android BuildConfig.
