@@ -12,7 +12,7 @@ This guide explains how to validate the Flutter presentation preview while prese
 - Kotlin/Jetpack Compose owns Android capabilities; Media3 remains the single audio playback engine.
 - The C++ HTE Sonic Engine is optional and disabled by default.
 - The Account screen routes to the existing Member Center/Founder Studio rather than creating a second permission system.
-- New download initiation from the Flutter preview is intentionally unavailable until a trusted server-side gateway flow is approved. Do not work around this by embedding privileged keys or weakening backend checks.
+- Eligible Flutter track downloads open the existing first-party HTE delivery page. The Android bridge accepts only a valid track UUID and a fixed first-party destination; the page performs rights/branding checks and requests short-lived delivery through the already-deployed trusted gateway. Flutter does not generate gateway signatures or persist signed delivery URLs. Browser-delivered files are stored by the browser in system Downloads and are separate from app-managed DownloadManager records shown by the Library. Video downloads remain disabled until rights-aware video delivery is approved. Do not bypass this route, embed privileged keys, or weaken backend checks.
 
 ## Safe test installation
 
@@ -30,9 +30,9 @@ The CI-generated Android test APK is debug-signed. It is not a production update
 2. Open the Flutter preview from the sparkle action.
 3. Check Home, Discover, Videos, Library and Account at compact width and enlarged text.
 4. Open the expanded player and queue; verify the mini-player and navigation remain accessible.
-5. Test HTE-hosted audio/video and the YouTube/Spotify handoff paths with valid catalogue links.
+5. Test HTE-hosted audio/video and the YouTube/Spotify handoff paths with valid catalogue links. For an eligible track, verify the first-party HTE secure-download page opens; separately verify the Library's app-managed offline-download list and completed local audio playback. Browser-saved files remain in system Downloads.
 6. Open the full account centre and verify existing profile, settings and Founder Studio access.
-7. Confirm existing offline downloads remain visible/usable through the existing native experience.
+7. Confirm existing app-managed offline downloads remain visible/usable in Library, and confirm browser-delivered downloads are stored separately in system Downloads.
 8. Leave Sonic Engine disabled unless a dedicated performance test is being run.
 
 ## Rollback
