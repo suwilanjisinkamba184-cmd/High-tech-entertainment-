@@ -189,8 +189,11 @@ Deno.serve(async (req) => {
   }
 
   const answer = outputText(payload);
-  if (!answer || !hasFileCitation(payload)) {
+  if (!answer) {
     return respond({ error: "HTE Assistant could not prepare a response. Please try again." }, 502, origin);
+  }
+  if (!hasFileCitation(payload)) {
+    return respond({ answer: NOT_IN_KNOWLEDGE, sources: [] }, 200, origin);
   }
 
   const sources = [...new Set(retrieved
