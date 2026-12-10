@@ -5,6 +5,7 @@ on:
     paths:
       - "supabase/functions/hte-assistant/**"
       - "supabase/config.toml"
+      - "config/hte-assistant-sources.json"
       - ".github/workflows/validate-hte-assistant.yml"
   push:
     branches:
@@ -12,6 +13,7 @@ on:
     paths:
       - "supabase/functions/hte-assistant/**"
       - "supabase/config.toml"
+      - "config/hte-assistant-sources.json"
       - ".github/workflows/validate-hte-assistant.yml"
   workflow_dispatch:
 
@@ -70,5 +72,25 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
+      - name: Validate strict HTE source allowlist
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const manifest = JSON.parse(readFileSync('config/hte-assistant-sources.json', 'utf8'));
+          if (manifest.policy !== 'strict-hte-only' || manifest.external_web_search !== false || manifest.arbitrary_url_fetching !== false) {
+            throw new Error('HTE Assistant source policy must remain strict and web-disabled.');
+          }
+          const allowedHost = 'suwilanjisinkamba184-cmd.github.io';
+          for (const source of manifest.sources ?? []) {
+            const url = new URL(source.url);
+            if (url.protocol !== 'https:' || url.hostname !== allowedHost) {
+              throw new Error('Unapproved HTE knowledge source: ' + source.id);
+            }
+          }
+          if (!manifest.sources?.some((source) => source.id === 'hte-privacy-policy')) {
+            throw new Error('The published HTE privacy policy must remain an approved source.');
+          }
+          console.log('Approved HTE source manifest validated.');
+          NODE
       - name: Type-check HTE Assistant Edge Function
         run: deno check --no-lock supabase/functions/hte-assistant/index.ts
