@@ -92,5 +92,7 @@ jobs:
           }
           console.log('Approved HTE source manifest validated.');
           NODE
+      - name: Test HTE knowledge allowlist policy
+        run: deno test --no-lock supabase/functions/hte-assistant/knowledge-policy_test.ts
       - name: Type-check HTE Assistant Edge Function
         run: deno check --no-lock supabase/functions/hte-assistant/index.ts
