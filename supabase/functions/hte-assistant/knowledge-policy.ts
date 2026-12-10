@@ -15,3 +15,23 @@ export function allRetrievedFilesAreApproved(
     typeof result.file_id === "string" && allowedFileIds.has(result.file_id)
   );
 }
+
+export function createUserRateLimiter(maxRequests: number, windowMs: number) {
+  const buckets = new Map<string, { count: number; resetAt: number }>();
+  return (userId: string, now = Date.now()): boolean => {
+    if (!userId || maxRequests < 1 || windowMs < 1) return false;
+    let bucket = buckets.get(userId);
+    if (!bucket || now >= bucket.resetAt) {
+      bucket = { count: 0, resetAt: now + windowMs };
+      buckets.set(userId, bucket);
+    }
+    if (bucket.count >= maxRequests) return false;
+    bucket.count += 1;
+    if (buckets.size > 2_000) {
+      for (const [id, value] of buckets) {
+        if (now >= value.resetAt) buckets.delete(id);
+      }
+    }
+    return true;
+  };
+};
