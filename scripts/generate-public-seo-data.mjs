@@ -8,7 +8,7 @@ const source = await readFile(configPath, 'utf8');
 const url = source.match(/url:\s*['"]([^'"]+)['"]/)?.[1];
 const key = source.match(/publishableKey:\s*['"]([^'"]+)['"]/)?.[1];
 
-async function fetchPublic(table, select) {
+async function fetchPublic(table, select, filters = {}) {
   if (!url || !key) return [];
   const pageSize = 100;
   const maxRows = 10000;
@@ -21,7 +21,8 @@ async function fetchPublic(table, select) {
         order: 'created_at.desc',
         limit: String(pageSize),
         offset: String(offset),
-        is_published: 'eq.true'
+        is_published: 'eq.true',
+        ...filters
       }).toString();
       const response = await fetch(endpoint, {
         headers: { apikey: key, Authorization: 'Bearer ' + key, Accept: 'application/json' },
@@ -69,7 +70,19 @@ const data = {
 // is unavailable or a query/schema regression has removed those records.
 const normalizeArtistName = value => String(value || '').normalize('NFD')
   .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
-const founderProfile = data.artists.find(artist => normalizeArtistName(artist.name) === 'l junior zm');
+const founderArtistId = '08003652-dd97-4346-bd62-342da0e4b940';
+let founderProfile = data.artists.find(artist =>
+  artist.id === founderArtistId || normalizeArtistName(artist.name) === 'l junior zm'
+);
+if (!founderProfile) {
+  const exactFounderRows = await fetchPublic(
+    'artists',
+    'id,name,bio,image_url,created_at',
+    { id: 'eq.' + founderArtistId }
+  );
+  founderProfile = exactFounderRows[0];
+  if (founderProfile) data.artists.push(founderProfile);
+}
 if (!url || !key) {
   throw new Error('HTE public SEO generation requires the configured Supabase URL and publishable key.');
 }
