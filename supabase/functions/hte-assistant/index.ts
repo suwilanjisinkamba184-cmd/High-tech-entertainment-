@@ -33,6 +33,25 @@ function getPublishableKey(): string {
   return (Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
 }
 
+function getAllowedFileIds(): Set<string> {
+  return new Set(
+    (Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS") ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter(Boolean),
+  );
+}
+
+function allRetrievedFilesAreApproved(
+  results: Record<string, unknown>[],
+  allowedFileIds: Set<string>,
+): boolean {
+  if (results.length === 0 || allowedFileIds.size === 0) return false;
+  return results.every((result) =>
+    typeof result.file_id === "string" && allowedFileIds.has(result.file_id)
+  );
+}
+
 function hasFileCitation(payload: Record<string, unknown>): boolean {
   const output = Array.isArray(payload.output) ? payload.output : [];
   for (const item of output) {
@@ -105,14 +124,15 @@ Deno.serve(async (req) => {
   const publishableKey = getPublishableKey();
   const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
   const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
+  const allowedFileIds = getAllowedFileIds();
   const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "gpt-6.2-astra").trim();
 
   if (!supabaseUrl || !publishableKey) {
     console.error("HTE Assistant is missing Supabase server configuration.");
     return respond({ error: "HTE Assistant is not configured yet." }, 503, origin);
   }
-  if (!openAiKey || !vectorStoreId) {
-    console.error("HTE Assistant requires OPENAI_API_KEY and HTE_KNOWLEDGE_VECTOR_STORE_ID.");
+  if (!openAiKey || !vectorStoreId || allowedFileIds.size === 0) {
+    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, and HTE_KNOWLEDGE_ALLOWED_FILE_IDS.");
     return respond({ error: "HTE Assistant is being prepared. Its approved knowledge service is not active yet." }, 503, origin);
   }
 
@@ -183,8 +203,9 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Fail closed: no retrieved HTE evidence means no model-generated factual answer.
-  if (retrieved.length === 0) {
+  // Fail closed: every retrieved file must be explicitly approved by its immutable
+  // OpenAI file ID. A mixed or unrecognised result set is rejected in full.
+  if (!allRetrievedFilesAreApproved(retrieved, allowedFileIds)) {
     return respond({ answer: NOT_IN_KNOWLEDGE, sources: [] }, 200, origin);
   }
 
