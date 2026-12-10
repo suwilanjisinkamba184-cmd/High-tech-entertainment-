@@ -9,8 +9,16 @@
     "jsxImportSource": "react",
     "allowJs": true,
     "baseUrl": ".",
-    "types": ["astro/client"]
+    "types": [
+      "astro/client"
+    ],
+    "allowImportingTsExtensions": true
   },
-  "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  "include": [
+    ".astro/types.d.ts",
+    "**/*"
+  ],
+  "exclude": [
+    "dist"
+  ]
 }
