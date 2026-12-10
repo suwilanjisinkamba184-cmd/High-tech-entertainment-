@@ -465,8 +465,9 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
   };
 
   const recordPlay = async (trackId:string) => {
-    try { await recordAudienceEvent(supabase(),'track_play',trackId); }
-    catch { console.warn('HTE public listening activity could not be recorded.'); }
+    void recordAudienceEvent(supabase(),'track_play',trackId).catch(() => {
+      console.warn('HTE public listening activity could not be recorded.');
+    });
     if (!userId) return;
     const playKey = userId + ':' + trackId;
     if (recordedPlays.current.has(playKey)) return;
