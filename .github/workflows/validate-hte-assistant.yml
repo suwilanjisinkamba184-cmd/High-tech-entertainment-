@@ -1,0 +1,30 @@
+name: Validate HTE Assistant gateway
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/hte-assistant/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-hte-assistant.yml"
+  push:
+    branches:
+      - "feature/hte-assistant-core-2026-12-10"
+    paths:
+      - "supabase/functions/hte-assistant/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-hte-assistant.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deno-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check HTE Assistant Edge Function
+        run: deno check --no-lock supabase/functions/hte-assistant/index.ts
