@@ -33,6 +33,25 @@ function getPublishableKey(): string {
   return (Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
 }
 
+function hasFileCitation(payload: Record<string, unknown>): boolean {
+  const output = Array.isArray(payload.output) ? payload.output : [];
+  for (const item of output) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    if (record.type !== "message" || !Array.isArray(record.content)) continue;
+    for (const part of record.content) {
+      if (!part || typeof part !== "object") continue;
+      const content = part as Record<string, unknown>;
+      if (!Array.isArray(content.annotations)) continue;
+      if (content.annotations.some((annotation) =>
+        !!annotation && typeof annotation === "object" &&
+        (annotation as Record<string, unknown>).type === "file_citation"
+      )) return true;
+    }
+  }
+  return false;
+}
+
 function outputText(payload: Record<string, unknown>): string {
   if (typeof payload.output_text === "string") return payload.output_text.trim();
   const output = Array.isArray(payload.output) ? payload.output : [];
@@ -170,7 +189,7 @@ Deno.serve(async (req) => {
   }
 
   const answer = outputText(payload);
-  if (!answer) {
+  if (!answer || !hasFileCitation(payload)) {
     return respond({ error: "HTE Assistant could not prepare a response. Please try again." }, 502, origin);
   }
 
