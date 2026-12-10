@@ -62,7 +62,7 @@ Do not point the assistant at an entire Supabase database or unrestricted storag
 
 ## Android integration status
 
-The new Compose chat UI and authenticated gateway repository are wired into the native Universe shell. The previous ElevenLabs implementation is retained in source as a temporary rollback path, but it is no longer the active assistant screen in this branch.
+The new Compose chat UI and authenticated gateway repository are wired into the native Universe shell. Explicit play, download, search and navigation commands are handled locally against the app's already-loaded catalogue and existing rights-checked callbacks; those commands do not ask the model to access the device or database. The previous ElevenLabs implementation is retained in source as a temporary rollback path, but it is no longer the active assistant screen in this branch.
 
 The current UI is text-only. The old ElevenLabs SDK dependency and token function are intentionally retained until the new service passes acceptance tests and a separate cleanup is reviewed. This avoids removing the rollback path prematurely.
 
