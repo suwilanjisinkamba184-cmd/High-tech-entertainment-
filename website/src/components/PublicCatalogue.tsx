@@ -243,6 +243,59 @@ function videoEmbed(value?:string|null) {
   return '';
 }
 
+const ANALYTICS_VISITOR_KEY = 'hte.analytics.visitor.v1';
+const ANALYTICS_SESSION_KEY = 'hte.analytics.session.v1';
+
+function createAnalyticsId() {
+  if (typeof crypto === 'undefined' || typeof crypto.getRandomValues !== 'function') {
+    throw new Error('Secure browser randomness is unavailable; audience analytics is disabled.');
+  }
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = new Uint8Array(16);
+  crypto.getRandomValues(bytes);
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20)
+  ].join('-');
+}
+
+function getAnalyticsIdentity() {
+  try {
+    let visitorId = localStorage.getItem(ANALYTICS_VISITOR_KEY);
+    if (!visitorId || !/^[0-9a-f-]{36}$/i.test(visitorId)) {
+      visitorId = createAnalyticsId();
+      localStorage.setItem(ANALYTICS_VISITOR_KEY, visitorId);
+    }
+    let sessionId = sessionStorage.getItem(ANALYTICS_SESSION_KEY);
+    if (!sessionId || !/^[0-9a-f-]{36}$/i.test(sessionId)) {
+      sessionId = createAnalyticsId();
+      sessionStorage.setItem(ANALYTICS_SESSION_KEY, sessionId);
+    }
+    return { visitorId, sessionId };
+  } catch {
+    return { visitorId: createAnalyticsId(), sessionId: createAnalyticsId() };
+  }
+}
+
+async function recordAudienceEvent(db:SupabaseClient,eventType:'page_view'|'track_play',trackId?:string) {
+  const identity = getAnalyticsIdentity();
+  const { error } = await db.from('hte_audience_events').insert({
+    visitor_id: identity.visitorId,
+    session_id: identity.sessionId,
+    event_type: eventType,
+    track_id: trackId || null,
+    page_path: window.location.pathname.slice(0,300),
+    source: 'website'
+  });
+  if (error) throw error;
+}
+
 function readSavedIds(key = GUEST_SAVED_KEY) {
   try {
     const parsed:unknown = JSON.parse(localStorage.getItem(key) || '[]');
@@ -270,6 +323,19 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
   useEffect(() => {
     setSavedIds(readSavedIds());
     setSavedReady(true);
+  },[]);
+
+  useEffect(() => {
+    let db:SupabaseClient;
+    try { db = supabase(); } catch { return; }
+    const pageKey = 'hte.analytics.page.' + window.location.pathname;
+    try {
+      if (sessionStorage.getItem(pageKey)) return;
+      sessionStorage.setItem(pageKey, '1');
+    } catch { /* Analytics remains best-effort when browser storage is unavailable. */ }
+    void recordAudienceEvent(db,'page_view').catch(() => {
+      try { sessionStorage.removeItem(pageKey); } catch { /* Ignore storage failures. */ }
+    });
   },[]);
 
   useEffect(() => {
@@ -399,6 +465,9 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
   };
 
   const recordPlay = async (trackId:string) => {
+    void recordAudienceEvent(supabase(),'track_play',trackId).catch(() => {
+      console.warn('HTE public listening activity could not be recorded.');
+    });
     if (!userId) return;
     const playKey = userId + ':' + trackId;
     if (recordedPlays.current.has(playKey)) return;

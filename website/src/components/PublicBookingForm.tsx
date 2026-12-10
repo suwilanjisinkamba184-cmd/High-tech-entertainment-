@@ -71,11 +71,11 @@ export default function PublicBookingForm() {
   return <form className="public-booking-form" onSubmit={submit} ref={formRef}>
     <div className="booking-honeypot" aria-hidden="true"><label>Leave this field empty<input name="website" type="text" tabIndex={-1} autoComplete="off" /></label></div>
     <div className="public-booking-grid">
-      <label>Full name<input name="name" type="text" required maxLength={100} autoComplete="name" placeholder="Your name" /></label>
-      <label>Email address<input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>
+      <label>Full name <span className="required-label">Required</span><input name="name" type="text" required maxLength={100} autoComplete="name" placeholder="Your name" /></label>
+      <label>Email address <span className="required-label">Required</span><input name="email" type="email" required maxLength={254} autoComplete="email" placeholder="you@example.com" /></label>
       <label>Phone / WhatsApp <span className="optional-label">Optional</span><input name="phone" type="tel" maxLength={40} autoComplete="tel" placeholder="+260…" /></label>
       <fieldset className="booking-service-fieldset">
-      <legend>Choose your service</legend>
+      <legend>Choose your service <span className="required-label">Required</span></legend>
       <div className="booking-service-options">
         {['Studio session','Beat production','Recording & engineering','Mixing and mastering','Artist development','Artist promotion','Spotify & digital promotion','Music video / content','Software development','Collaboration','Other'].map(service=><label className="booking-service-option" key={service}>
           <input type="radio" name="service" value={service} required />
@@ -86,7 +86,7 @@ export default function PublicBookingForm() {
     </fieldset>
       <label>Preferred date <span className="optional-label">Optional</span><input name="date" type="date" /></label>
       <label>Preferred time <span className="optional-label">Optional</span><input name="time" type="time" /></label>
-      <label className="booking-field-full">Project details<textarea name="details" required maxLength={4000} rows={5} placeholder="Tell us what you need, your project goals and any useful details…" /></label>
+      <label className="booking-field-full">Project details <span className="required-label">Required</span><textarea name="details" required maxLength={4000} rows={5} placeholder="Tell us what you need, your project goals and any useful details…" /></label>
     </div>
     <div className="public-booking-actions"><button className="button button-gold" type="submit" disabled={submitting}>{submitting ? 'Sending request…' : 'Send booking request'} <span>↗</span></button><p className="booking-disclaimer">A request is not a confirmed appointment. Our team will contact you to discuss availability and next steps.</p></div>
     <p className={'booking-status ' + (status?.kind || '')} role={status?.kind === 'error' ? 'alert' : 'status'} aria-live={status?.kind === 'error' ? 'assertive' : 'polite'}>{status?.message || ''}</p>
