@@ -19,6 +19,50 @@ permissions:
   contents: read
 
 jobs:
+  android-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: hte-universe-native
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL || vars.SUPABASE_URL || 'https://wqrxacjbsldbnoekbkbf.supabase.co' }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY || vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_hB_aRh-dnicpRQq3wiRtWg_JTdhmMda' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+          pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
+      - name: Validate Flutter UI module
+        working-directory: hte-universe-flutter
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build Flutter module AARs
+        run: bash ../.github/scripts/build-hte-flutter-aar.sh
+      - uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
+        with:
+          packages: |
+            platform-tools
+            platforms/android-37.0
+            build-tools/37.0.0
+            ndk;28.2.13676358
+            cmake;3.22.1
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.0'
+      - name: Compile, test and lint native Android app
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebugAndroidTest :app:lintDebug --console=plain
+
   deno-check:
     runs-on: ubuntu-latest
     steps:
