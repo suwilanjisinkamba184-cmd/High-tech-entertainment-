@@ -842,7 +842,9 @@ fun UniverseShell() {
     selectedVideo?.let { VideoPlayerDialog(video = it, quality = videoQuality, onDismiss = { selectedVideo = null }) }
     selectedSpotifyUrl?.let { url -> SpotifyEmbedDialog(url = url, onDismiss = { selectedSpotifyUrl = null }) }
     if (showVoiceAssistant) {
-        HteAssistantDialog(onDismiss = { showVoiceAssistant = false })}
+        HteAssistantDialog(onDismiss = { showVoiceAssistant = false })
+    }
+}
 
 @Composable
 private fun UniverseTopBar(searchQuery: String, onQueryChange: (String) -> Unit, onOpenFlutter: () -> Unit) {
