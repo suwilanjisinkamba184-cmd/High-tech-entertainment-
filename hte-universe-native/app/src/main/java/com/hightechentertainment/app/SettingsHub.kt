@@ -201,8 +201,8 @@ fun HteSettingsScreen(
             item {
                 SettingsCard {
                     SettingsActionRow(
-                        "HTE AI Voice Assistant",
-                        "Search music, navigate HTE Universe and control playback by voice.",
+                        "HTE Assistant",
+                        "Ask about official HTE information, search the catalogue, play music and navigate HTE Universe.",
                         onVoiceAssistant
                     )
                 }
