@@ -36,7 +36,9 @@ void main() {
       await tester.tap(find.text('Library').last);
       await tester.pumpAndSettle();
 
-      expect(find.text('Library unavailable'), findsOneWidget);
+      expect(find.text('Online library unavailable'), findsOneWidget);
+      expect(find.text('Your local offline downloads remain available below.'), findsOneWidget);
+      expect(find.text('Offline downloads'), findsOneWidget);
       expect(find.textContaining('will be added in the media migration stage'), findsNothing);
     });
 
