@@ -76,7 +76,7 @@ class _HteShellState extends State<HteShell> {
   }
 
   // Shared shell-level feedback for actions initiated outside the Library page.
-  // The Library page keeps its own scoped helper for its independent actions.
+  // The catalogue page keeps its own scoped helper for its independent actions.
   void _showLibraryMessage(String message) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
