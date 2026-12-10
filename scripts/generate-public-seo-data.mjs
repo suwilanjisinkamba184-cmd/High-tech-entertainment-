@@ -65,7 +65,7 @@ const data = {
 };
 
 // The founder profile and public catalogue are expected production content.
-// Do not silently publish a build with empty profile routes when the public API
+// Guard against refusing to publish empty catalogue/profile routes when the public API
 // is unavailable or a query/schema regression has removed those records.
 const normalizeArtistName = value => String(value || '').normalize('NFD')
   .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
