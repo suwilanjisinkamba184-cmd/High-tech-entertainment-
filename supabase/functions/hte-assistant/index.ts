@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { allRetrievedFilesAreApproved, parseAllowedFileIds } from "./knowledge-policy.ts";
 
 const OFFICIAL_ORIGINS = new Set([
   "https://suwilanjisinkamba184-cmd.github.io",
@@ -31,25 +32,6 @@ function getPublishableKey(): string {
     // Older projects may still expose the legacy anon key.
   }
   return (Deno.env.get("SUPABASE_ANON_KEY") ?? "").trim();
-}
-
-function getAllowedFileIds(): Set<string> {
-  return new Set(
-    (Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS") ?? "")
-      .split(",")
-      .map((id) => id.trim())
-      .filter(Boolean),
-  );
-}
-
-function allRetrievedFilesAreApproved(
-  results: Record<string, unknown>[],
-  allowedFileIds: Set<string>,
-): boolean {
-  if (results.length === 0 || allowedFileIds.size === 0) return false;
-  return results.every((result) =>
-    typeof result.file_id === "string" && allowedFileIds.has(result.file_id)
-  );
 }
 
 function hasFileCitation(payload: Record<string, unknown>): boolean {
@@ -124,7 +106,7 @@ Deno.serve(async (req) => {
   const publishableKey = getPublishableKey();
   const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
   const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
-  const allowedFileIds = getAllowedFileIds();
+  const allowedFileIds = parseAllowedFileIds(Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS"));
   const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "gpt-6.2-astra").trim();
 
   if (!supabaseUrl || !publishableKey) {
