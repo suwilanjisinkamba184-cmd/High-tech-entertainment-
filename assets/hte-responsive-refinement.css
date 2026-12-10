@@ -159,3 +159,54 @@ img,video,iframe{max-width:100%}
   .admin-page .hte-ai-voice-row>*{flex:1 1 120px}
   .admin-page .admin-footer{padding:16px 12px;text-align:center}
 }
+
+
+/* HTE brand marks: keep the wide wordmark proportional on narrow screens. */
+.nav .brand .brand-wordmark-image {
+  display: block;
+  width: auto;
+  height: 38px;
+  max-width: min(220px, 42vw);
+  max-height: 42px;
+  object-fit: contain;
+  object-position: left center;
+  flex: 0 1 auto;
+}
+.admin-page .admin-brand-logo {
+  display: block;
+  width: 44px;
+  height: 44px;
+  max-width: none;
+  object-fit: contain;
+  object-position: center;
+  flex: 0 0 44px;
+}
+.admin-page .admin-sidebar-brand img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  object-position: center;
+  flex: 0 0 44px;
+}
+@media (max-width: 760px) {
+  .nav .brand {
+    flex: 0 1 auto;
+    max-width: min(68vw, 260px);
+  }
+  .nav .brand .brand-wordmark-image {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 40px;
+    object-fit: contain;
+  }
+}
+@media (max-width: 560px) {
+  .admin-page .admin-brand-logo,
+  .admin-page .admin-sidebar-brand img {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+}
