@@ -63,5 +63,21 @@ const data = {
   tracks: await fetchPublic('tracks', 'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'),
   videos: await fetchPublic('videos', 'id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
 };
+
+// The founder profile and public catalogue are expected production content.
+// Do not silently publish a build with empty profile routes when the public API
+// is unavailable or a query/schema regression has removed those records.
+const normalizeArtistName = value => String(value || '').normalize('NFD')
+  .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+const founderProfile = data.artists.find(artist => normalizeArtistName(artist.name) === 'l junior zm');
+if (!url || !key) {
+  throw new Error('HTE public SEO generation requires the configured Supabase URL and publishable key.');
+}
+if (!data.artists.length || !data.tracks.length) {
+  throw new Error(`HTE public SEO generation returned incomplete catalogue data: ${data.artists.length} artists and ${data.tracks.length} tracks. Refusing to publish empty catalogue/profile routes.`);
+}
+if (!founderProfile) {
+  throw new Error('The published L Junior ZM artist profile was not returned by Supabase. Check its publication status and public SELECT policy before deploying.');
+}
 await writeFile(outputPath, JSON.stringify(data, null, 2) + '\n', 'utf8');
-console.log(`HTE SEO data prepared: ${data.artists.length} published artists, ${data.releases.length} published releases and ${data.tracks.length} published tracks and ${data.videos.length} published videos.`);
+console.log(`HTE SEO data prepared: ${data.artists.length} published artists, ${data.releases.length} published releases, ${data.tracks.length} published tracks and ${data.videos.length} published videos. Founder profile: ${founderProfile.id}.`);
