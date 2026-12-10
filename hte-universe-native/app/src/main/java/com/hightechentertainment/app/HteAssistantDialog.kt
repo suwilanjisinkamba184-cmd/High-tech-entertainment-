@@ -123,7 +123,7 @@ fun HteAssistantDialog(
                 return "Opening Account."
             }
             normalized.startsWith("search videos for ") || normalized.startsWith("find videos ") -> {
-                val query = command.substringAfter(" ", "").let { it.substringAfter(" ", "") }.trim()
+                val query = if (normalized.startsWith("search videos for ")) command.substring(18).trim() else command.substring(12).trim()
                 if (query.isBlank()) return "Tell me which HTE videos to search for."
                 onSearchVideos(query)
                 onNavigate("VIDEOS")
