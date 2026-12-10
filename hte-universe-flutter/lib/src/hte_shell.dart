@@ -75,6 +75,13 @@ class _HteShellState extends State<HteShell> {
     setState(() => _catalogueFuture = _loadCatalogue());
   }
 
+  // Shared shell-level feedback for actions initiated outside the Library page.
+  // The Library page keeps its own scoped helper for its independent actions.
+  void _showLibraryMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   void _selectDestination(int index) {
     if (index < 0 || index >= HteDestination.values.length) return;
     setState(() => _selectedIndex = index);
