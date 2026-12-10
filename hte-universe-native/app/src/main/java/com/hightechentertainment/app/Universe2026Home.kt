@@ -115,7 +115,7 @@ fun MusicHomeScreen(
                         )
                     }
                     IconButton(onClick = onVoice) {
-                        Icon(Icons.Outlined.GraphicEq, contentDescription = "Open HTE AI Voice Assistant", tint = U26Gold)
+                        Icon(Icons.Outlined.GraphicEq, contentDescription = "Open HTE Assistant", tint = U26Gold)
                     }
                     IconButton(onClick = onProfile) {
                         Icon(Icons.Outlined.Person, contentDescription = "Open account", tint = U26Silver)
