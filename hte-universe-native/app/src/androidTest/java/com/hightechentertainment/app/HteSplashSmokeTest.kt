@@ -37,7 +37,7 @@ class HteSplashSmokeTest {
     @Test
     fun homeVoiceEntryOpensCompactAssistant() {
         composeRule.waitUntil(timeoutMillis = 25_000) {
-            composeRule.onAllNodesWithContentDescription("Open HTE AI Voice Assistant")
+            composeRule.onAllNodesWithContentDescription("Open HTE Assistant")
                 .fetchSemanticsNodes().isNotEmpty()
         }
         composeRule.onNodeWithContentDescription("Open HTE AI Voice Assistant").performClick()
