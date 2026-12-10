@@ -6,6 +6,26 @@ ROOT_DIR="$(cd "$SCRIPT_DIR/../.." && pwd)"
 MODULE_DIR="$ROOT_DIR/hte-universe-flutter-module"
 SOURCE_DIR="$ROOT_DIR/hte-universe-flutter"
 
+# Keep Flutter's public Supabase client configuration identical to the values
+# supplied to the native Gradle build. These are public client values only;
+# never pass a service-role key or other privileged credential here.
+SUPABASE_URL_VALUE="${SUPABASE_URL:-https://wqrxacjbsldbnoekbkbf.supabase.co}"
+SUPABASE_PUBLISHABLE_KEY_VALUE="${SUPABASE_PUBLISHABLE_KEY:-sb_publishable_hB_aRh-dnicpRQq3wiRtWg_JTdhmMda}"
+
+python3 - "$SUPABASE_URL_VALUE" "$SUPABASE_PUBLISHABLE_KEY_VALUE" <<'PY'
+import sys
+from urllib.parse import urlparse
+
+url, key = (value.strip() for value in sys.argv[1:])
+parsed = urlparse(url)
+if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+    raise SystemExit("SUPABASE_URL must be a valid HTTPS URL.")
+if not key or key.lower() in {"your-key", "your_supabase_key", "placeholder"}:
+    raise SystemExit("SUPABASE_PUBLISHABLE_KEY is missing or is a placeholder.")
+if not (key.startswith("sb_publishable_") or key.startswith("eyJ")):
+    raise SystemExit("SUPABASE_PUBLISHABLE_KEY must be a Supabase publishable key or legacy anon JWT.")
+PY
+
 rm -rf "$MODULE_DIR"
 flutter create --template module --project-name hte_universe_flutter_module "$MODULE_DIR"
 cp "$ROOT_DIR/.github/templates/hte-flutter-module-pubspec.yaml" "$MODULE_DIR/pubspec.yaml"
@@ -37,7 +57,9 @@ trap cleanup EXIT
 (
   cd "$MODULE_DIR"
   flutter pub get
-  flutter build aar
+  flutter build aar \
+    --dart-define="SUPABASE_URL=$SUPABASE_URL_VALUE" \
+    --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE"
 )
 
 REPO_DIR="$MODULE_DIR/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter"
