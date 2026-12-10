@@ -33,64 +33,68 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
     <section class="booking-help"><h2>Prefer a direct conversation?</h2><p>Message High-Tech Entertainment on WhatsApp to discuss your idea and the right service.</p><a class="btn gold" href="https://wa.me/260766739286" target="_blank" rel="noopener noreferrer">Chat on WhatsApp ↗</a></section>
   </main>
 </SiteLayout>
-<script>
-  import { createClient } from '@supabase/supabase-js';
-  const form = document.querySelector<HTMLFormElement>('#public-booking-form');
-  const status = document.querySelector<HTMLElement>('#booking-status');
-  let client: ReturnType<typeof createClient> | null = null;
-  form?.addEventListener('submit', async (event) => {
-    event.preventDefault();
+<script is:inline>
+  (() => {
+    const form = document.getElementById('public-booking-form');
+    const status = document.getElementById('booking-status');
     if (!form || !status) return;
-    const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
-    if (button?.disabled) return;
-    const config = (window as Window & { HTE_SUPABASE_CONFIG?: { url: string; publishableKey: string } }).HTE_SUPABASE_CONFIG;
-    if (!config?.url || !config?.publishableKey) {
-      status.textContent = 'Booking service is temporarily unavailable. Please contact High-Tech Entertainment directly.';
-      status.className = 'booking-status error';
-      return;
-    }
-    const values = new FormData(form);
-    if (String(values.get('website') || '').trim()) return;
-    const startedAt = Date.now();
-    if (button) { button.disabled = true; button.textContent = 'Sending request…'; }
-    status.textContent = 'Sending your booking request…';
-    status.className = 'booking-status info';
-    try {
-      client ??= createClient(config.url, config.publishableKey, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
-      const { data, error } = await client.functions.invoke('public-booking-request', { body: {
-        name: String(values.get('name') || '').trim(),
-        email: String(values.get('email') || '').trim(),
-        phone: String(values.get('phone') || '').trim(),
-        service: String(values.get('service') || '').trim(),
-        date: String(values.get('date') || '').trim(),
-        time: String(values.get('time') || '').trim(),
-        details: String(values.get('details') || '').trim(),
-        website: '',
-        started_at: startedAt
-      }});
-      if (error) throw error;
-      if (data?.saved !== true) throw new Error(data?.error || 'Your request could not be saved.');
-      form.reset();
-      status.textContent = data.email_sent === true
-        ? 'Your request has been received. We will contact you to confirm the details and availability.'
-        : (data.error || 'Your request has been saved. Our team will review it in Founder Studio and follow up.');
-      status.className = 'booking-status success';
-    } catch (error) {
-      console.error('HTE public booking submission failed', error);
-      let message = 'We could not submit your request. Please try again or contact High-Tech Entertainment directly.';
-      const context = (error as { context?: Response })?.context;
-      if (context && typeof context.clone === 'function') {
-        const body = await context.clone().json().catch(() => null);
-        if (typeof body?.error === 'string' && body.error.trim()) message = body.error;
-      } else if (error instanceof Error && error.message && !error.message.includes('Edge Function returned')) {
-        message = error.message;
+    form.dataset.startedAt = String(Date.now());
+    let client = null;
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const button = form.querySelector('button[type="submit"]');
+      if (button && button.disabled) return;
+      const values = new FormData(form);
+      const config = window.HTE_SUPABASE_CONFIG;
+      const supabaseApi = window.supabase;
+      if (!config || !config.url || !config.publishableKey || !supabaseApi || typeof supabaseApi.createClient !== 'function') {
+        status.textContent = 'Booking service is temporarily unavailable. Please contact High-Tech Entertainment directly.';
+        status.className = 'booking-status error';
+        return;
       }
-      status.textContent = message;
-      status.className = 'booking-status error';
-    } finally {
-      if (button) { button.disabled = false; button.textContent = 'Send booking request ↗'; }
-    }
-  });
+      if (button) { button.disabled = true; button.textContent = 'Sending request…'; }
+      status.textContent = 'Sending your booking request…';
+      status.className = 'booking-status info';
+      try {
+        client = client || supabaseApi.createClient(config.url, config.publishableKey, {
+          auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+        });
+        const { data, error } = await client.functions.invoke('public-booking-request', { body: {
+          name: String(values.get('name') || '').trim(),
+          email: String(values.get('email') || '').trim(),
+          phone: String(values.get('phone') || '').trim(),
+          service: String(values.get('service') || '').trim(),
+          date: String(values.get('date') || '').trim(),
+          time: String(values.get('time') || '').trim(),
+          details: String(values.get('details') || '').trim(),
+          website: String(values.get('website') || ''),
+          started_at: Number(form.dataset.startedAt || 0)
+        }});
+        if (error) throw error;
+        if (!data || data.saved !== true) throw new Error((data && data.error) || 'Your request could not be saved.');
+        form.reset();
+        form.dataset.startedAt = String(Date.now());
+        status.textContent = data.email_sent === true
+          ? 'Your request has been received. We will contact you to confirm the details and availability.'
+          : (data.error || 'Your request has been saved. Our team will review it in Founder Studio and follow up.');
+        status.className = 'booking-status success';
+      } catch (error) {
+        console.error('HTE public booking submission failed', error);
+        let message = 'We could not submit your request. Please try again or contact High-Tech Entertainment directly.';
+        const context = error && error.context;
+        if (context && typeof context.clone === 'function') {
+          const body = await context.clone().json().catch(() => null);
+          if (body && typeof body.error === 'string' && body.error.trim()) message = body.error;
+        } else if (error instanceof Error && error.message && !error.message.includes('Edge Function returned')) {
+          message = error.message;
+        }
+        status.textContent = message;
+        status.className = 'booking-status error';
+      } finally {
+        if (button) { button.disabled = false; button.textContent = 'Send booking request ↗'; }
+      }
+    });
+  })();
 </script>
 <style>
   .focused-route{width:min(1080px,calc(100% - 36px));margin:0 auto;padding:clamp(36px,7vw,86px) 0 72px}
