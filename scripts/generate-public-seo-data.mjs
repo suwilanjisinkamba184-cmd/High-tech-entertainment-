@@ -68,7 +68,7 @@ const data = {
 // Guard against refusing to publish empty catalogue/profile routes when the public API
 // is unavailable or a query/schema regression has removed those records.
 const normalizeArtistName = value => String(value || '').normalize('NFD')
-  .replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/\\s+/g, ' ').trim();
+  .replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 const founderProfile = data.artists.find(artist => normalizeArtistName(artist.name) === 'l junior zm');
 if (!url || !key) {
   throw new Error('HTE public SEO generation requires the configured Supabase URL and publishable key.');
