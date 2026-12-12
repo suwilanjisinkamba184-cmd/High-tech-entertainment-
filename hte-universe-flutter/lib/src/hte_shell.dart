@@ -1347,7 +1347,1185 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
     final mediaId = record['mediaId']?.toString().trim() ?? '';
     final oldId = record['id'];
     final title = record['title']?.toString() ?? 'HTE download';
-    if (!RegExp(r'^[0-9a-fA-F-]{36}
+    if (!widget.backendConfigured ||
+        !RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(mediaId)) {
+      return;
+    }
+    try {
+      // Obtain a fresh URL after the Edge Function rechecks track rights.
+      final freshUrl =
+          await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
+      final newId = await _downloads.enqueueTemporaryDownload(
+        downloadUrl: freshUrl.toString(),
+        title: title,
+        mediaId: mediaId,
+      );
+      if (oldId is num && newId != null) {
+        await _downloads.removeDownloadById(oldId.toInt());
+      }
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('A fresh authorised download has been queued.'),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'A fresh authorised download could not be created. Check the connection and try again.',
+            ),
+          ),
+        );
+      }
+    }
+  }
+
+  String _sizeLabel(int bytes) {
+    if (bytes <= 0) return '';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FractionallySizedBox(
+      heightFactor: 0.82,
+      child: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(22, 4, 16, 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Offline downloads', style: Theme.of(context).textTheme.titleLarge),
+                        const SizedBox(height: 3),
+                        Text(
+                          'App-managed downloads · available without signing in',
+                          style: Theme.of(context).textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Refresh downloads',
+                    onPressed: _refresh,
+                    icon: const Icon(Icons.refresh),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: FutureBuilder<List<Map<Object?, Object?>>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return _StatusPanel(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Downloads unavailable',
+                      detail: 'Android could not read the local download list.',
+                      action: _refresh,
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const _StatusPanel(
+                      icon: Icons.sync,
+                      title: 'Loading offline downloads',
+                      detail: 'Reading files saved on this phone.',
+                      loading: true,
+                    );
+                  }
+                  final records = snapshot.data!;
+                  if (records.isEmpty) {
+                    return ListView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.all(22),
+                      children: const [
+                        SizedBox(height: 70),
+                        _EmptyPanel(
+                          title: 'No offline downloads yet',
+                          detail: 'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
+                        ),
+                      ],
+                    );
+                  }
+                  return RefreshIndicator(
+                    onRefresh: _refresh,
+                    child: ListView.separated(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
+                      itemCount: records.length,
+                      separatorBuilder: (_, _) => const Divider(height: 12),
+                      itemBuilder: (context, index) {
+                        final record = records[index];
+                        final title = record['title']?.toString() ?? 'HTE download';
+                        final status = record['status']?.toString() ?? 'Unknown';
+                        final mediaType = record['mediaType']?.toString() ?? 'audio';
+                        final localUri = record['localUri']?.toString() ?? '';
+                        final id = record['id'];
+                        final mediaId = record['mediaId']?.toString() ?? '';
+                        final canRetry = widget.backendConfigured &&
+                            status.toLowerCase() == 'failed' &&
+                            mediaType.toLowerCase() == 'audio' &&
+                            RegExp(r'^[0-9a-fA-F-]{36}
+                        final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
+                        final downloaded = status.toLowerCase() == 'downloaded';
+                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
+                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
+                        final detail = [
+                          status,
+                          if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
+                          if (total > 0) 'of ${_sizeLabel(total)}',
+                        ].join(' · ');
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: HteColors.surface,
+                                child: Icon(
+                                  mediaType.toLowerCase() == 'video'
+                                      ? Icons.movie_outlined
+                                      : Icons.music_note_rounded,
+                                  color: HteColors.gold,
+                                ),
+                              ),
+                              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              trailing: Wrap(
+                                spacing: 0,
+                                children: [
+                                  if (canRetry)
+                                    IconButton(
+                                      tooltip: 'Retry with a fresh authorised URL',
+                                      onPressed: () => _retry(record),
+                                      icon: const Icon(Icons.refresh, color: HteColors.gold),
+                                    ),
+                                  if (canPlay)
+                                    IconButton(
+                                      tooltip: 'Play offline',
+                                      onPressed: () => _play(record),
+                                      icon: const Icon(Icons.play_circle_outline, color: HteColors.gold),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Remove download',
+                                    onPressed: id is num ? () => _remove(record) : null,
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (progress != null && !downloaded)
+                              LinearProgressIndicator(value: progress),
+                            if (mediaType.toLowerCase() == 'video')
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Video downloads are not enabled in this release.',
+                                  style: TextStyle(color: HteColors.secondaryText, fontSize: 11),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SignedInLibrary extends StatefulWidget {
+  const _SignedInLibrary({
+    required this.onPlayTrack,
+    required this.onOpenDownloads,
+    super.key,
+  });
+
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  final VoidCallback onOpenDownloads;
+
+  @override
+  State<_SignedInLibrary> createState() => _SignedInLibraryState();
+}
+
+class _SignedInLibraryState extends State<_SignedInLibrary> {
+  final HteLibraryRepository _repository = HteLibraryRepository();
+  late Future<HteLibrarySnapshot> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _repository.load();
+    HteLibraryRepository.revision.addListener(_onLibraryChanged);
+  }
+
+  @override
+  void dispose() {
+    HteLibraryRepository.revision.removeListener(_onLibraryChanged);
+    super.dispose();
+  }
+
+  void _onLibraryChanged() {
+    if (mounted) _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final next = _repository.load();
+    setState(() => _future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder presents a safe, customer-friendly error state.
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<_PlaylistDraft?> _promptPlaylist({HtePlaylist? playlist}) async {
+    final name = TextEditingController(text: playlist?.name ?? '');
+    final description = TextEditingController(text: playlist?.description ?? '');
+    final result = await showDialog<_PlaylistDraft>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(playlist == null ? 'Create playlist' : 'Rename playlist'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: name,
+              autofocus: true,
+              maxLength: 80,
+              decoration: const InputDecoration(labelText: 'Playlist name'),
+            ),
+            TextField(
+              controller: description,
+              maxLength: 240,
+              maxLines: 2,
+              decoration: const InputDecoration(labelText: 'Description (optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = name.text.trim();
+              if (value.isEmpty) return;
+              Navigator.of(dialogContext).pop(
+                _PlaylistDraft(name: value, description: description.text.trim()),
+              );
+            },
+            child: Text(playlist == null ? 'Create' : 'Save'),
+          ),
+        ],
+      ),
+    );
+    name.dispose();
+    description.dispose();
+    return result;
+  }
+
+  Future<void> _createPlaylist() async {
+    final draft = await _promptPlaylist();
+    if (draft == null) return;
+    try {
+      await _repository.createPlaylist(name: draft.name, description: draft.description);
+      _showMessage('Playlist created.');
+    } catch (_) {
+      _showMessage('Could not create the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _renamePlaylist(HtePlaylist playlist) async {
+    final draft = await _promptPlaylist(playlist: playlist);
+    if (draft == null) return;
+    try {
+      await _repository.renamePlaylist(
+        playlistId: playlist.id,
+        name: draft.name,
+        description: draft.description,
+      );
+      _showMessage('Playlist updated.');
+    } catch (_) {
+      _showMessage('Could not update the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _deletePlaylist(HtePlaylist playlist) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Delete playlist?'),
+        content: Text('“${playlist.name}” and its saved track list will be deleted.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await _repository.deletePlaylist(playlist.id);
+      _showMessage('Playlist deleted.');
+    } catch (_) {
+      _showMessage('Could not delete the playlist. Please try again.');
+    }
+  }
+
+  Future<void> _removeFavourite(HteTrack track) async {
+    try {
+      await _repository.removeFavorite(track.id);
+      _showMessage('Removed from favourites.');
+    } catch (_) {
+      _showMessage('Could not remove this favourite. Please try again.');
+    }
+  }
+
+  Future<void> _openPlaylist(HtePlaylist playlist) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (context) => _PlaylistTracksSheet(
+        playlist: playlist,
+        repository: _repository,
+        onPlayTrack: widget.onPlayTrack,
+      ),
+    );
+  }
+
+  Widget _buildFavourites(List<HteTrack> tracks) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: tracks.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(22),
+              children: const [
+                SizedBox(height: 100),
+                _EmptyPanel(
+                  title: 'No favourites saved yet',
+                  detail: 'Use the track menu in Discover to save music here.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              itemCount: tracks.length,
+              separatorBuilder: (_, _) => const Divider(height: 18),
+              itemBuilder: (context, index) {
+                final track = tracks[index];
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: _TrackArtwork(url: track.coverUrl),
+                  title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(track.artist),
+                  onTap: () => widget.onPlayTrack(track, tracks),
+                  trailing: IconButton(
+                    tooltip: 'Remove ${track.title} from favourites',
+                    onPressed: () => _removeFavourite(track),
+                    icon: const Icon(Icons.favorite, color: HteColors.gold),
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  Widget _buildPlaylists(List<HtePlaylist> playlists) {
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: playlists.isEmpty
+          ? ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(22),
+              children: const [
+                SizedBox(height: 100),
+                _EmptyPanel(
+                  title: 'No playlists yet',
+                  detail: 'Create a playlist, then add tracks from Discover.',
+                ),
+              ],
+            )
+          : ListView.separated(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(22, 8, 22, 28),
+              itemCount: playlists.length,
+              separatorBuilder: (_, _) => const Divider(height: 18),
+              itemBuilder: (context, index) {
+                final playlist = playlists[index];
+                final count = playlist.trackCount.toString() +
+                    (playlist.trackCount == 1 ? ' track' : ' tracks');
+                final description = playlist.description;
+                return ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const CircleAvatar(
+                    backgroundColor: HteColors.surface,
+                    child: Icon(Icons.queue_music_rounded, color: HteColors.gold),
+                  ),
+                  title: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(
+                    '$count${description == null || description.isEmpty ? '' : ' · $description'}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  onTap: () => _openPlaylist(playlist),
+                  trailing: PopupMenuButton<String>(
+                    tooltip: 'Playlist actions',
+                    onSelected: (value) {
+                      if (value == 'rename') _renamePlaylist(playlist);
+                      if (value == 'delete') _deletePlaylist(playlist);
+                    },
+                    itemBuilder: (context) => const [
+                      PopupMenuItem(value: 'rename', child: Text('Rename')),
+                      PopupMenuItem(value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
+                );
+              },
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return DefaultTabController(
+      length: 2,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 14),
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 12,
+              runSpacing: 10,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
+                    const SizedBox(height: 4),
+                    Text('Favourites and playlists', style: Theme.of(context).textTheme.bodySmall),
+                  ],
+                ),
+                OutlinedButton.icon(
+                  onPressed: widget.onOpenDownloads,
+                  icon: const Icon(Icons.download_done_outlined),
+                  label: const Text('Downloads'),
+                ),
+                FilledButton.icon(
+                  onPressed: _createPlaylist,
+                  icon: const Icon(Icons.add),
+                  label: const Text('New playlist'),
+                ),
+              ],
+            ),
+          ),
+          const TabBar(
+            tabs: [
+              Tab(icon: Icon(Icons.favorite_border), text: 'Favourites'),
+              Tab(icon: Icon(Icons.queue_music), text: 'Playlists'),
+            ],
+          ),
+          Expanded(
+            child: FutureBuilder<HteLibrarySnapshot>(
+              future: _future,
+              builder: (context, snapshot) {
+                if (snapshot.hasError) {
+                  return _StatusPanel(
+                    icon: Icons.cloud_off_outlined,
+                    title: 'Could not load your library',
+                    detail: 'Check your connection and try again.',
+                    action: _refresh,
+                  );
+                }
+                if (!snapshot.hasData) {
+                  return const _StatusPanel(
+                    icon: Icons.sync,
+                    title: 'Loading your library',
+                    detail: 'Fetching your saved tracks and playlists.',
+                    loading: true,
+                  );
+                }
+                final library = snapshot.data!;
+                return TabBarView(
+                  children: [
+                    _buildFavourites(library.favourites),
+                    _buildPlaylists(library.playlists),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PlaylistTracksSheet extends StatefulWidget {
+  const _PlaylistTracksSheet({
+    required this.playlist,
+    required this.repository,
+    required this.onPlayTrack,
+  });
+
+  final HtePlaylist playlist;
+  final HteLibraryRepository repository;
+  final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+
+  @override
+  State<_PlaylistTracksSheet> createState() => _PlaylistTracksSheetState();
+}
+
+class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
+  late Future<List<HteTrack>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = widget.repository.loadPlaylistTracks(widget.playlist.id);
+  }
+
+  Future<void> _reload() async {
+    final next = widget.repository.loadPlaylistTracks(widget.playlist.id);
+    if (!mounted) return;
+    setState(() => _future = next);
+    try {
+      await next;
+    } catch (_) {
+      // FutureBuilder presents a safe error state.
+    }
+  }
+
+  Future<void> _removeTrack(HteTrack track) async {
+    try {
+      await widget.repository.removeTrackFromPlaylist(widget.playlist.id, track.id);
+      await _reload();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not remove this track. Please try again.')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.76,
+        child: Column(
+          children: [
+            ListTile(
+              title: Text(widget.playlist.name),
+              subtitle: Text('${widget.playlist.trackCount} saved tracks'),
+            ),
+            Expanded(
+              child: FutureBuilder<List<HteTrack>>(
+                future: _future,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return const _StatusPanel(
+                      icon: Icons.cloud_off_outlined,
+                      title: 'Could not load this playlist',
+                      detail: 'Check your connection and try again.',
+                    );
+                  }
+                  if (!snapshot.hasData) {
+                    return const _StatusPanel(
+                      icon: Icons.sync,
+                      title: 'Loading playlist',
+                      detail: 'Fetching saved tracks.',
+                      loading: true,
+                    );
+                  }
+                  final tracks = snapshot.data!;
+                  if (tracks.isEmpty) {
+                    return const _EmptyPanel(
+                      title: 'This playlist is empty',
+                      detail: 'Add tracks from Discover to start listening.',
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.fromLTRB(22, 4, 22, 28),
+                    itemCount: tracks.length,
+                    separatorBuilder: (_, _) => const Divider(height: 18),
+                    itemBuilder: (context, index) {
+                      final track = tracks[index];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: _TrackArtwork(url: track.coverUrl),
+                        title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        subtitle: Text(track.artist),
+                        onTap: () => widget.onPlayTrack(track, tracks),
+                        trailing: IconButton(
+                          tooltip: 'Remove ${track.title} from playlist',
+                          onPressed: () => _removeTrack(track),
+                          icon: const Icon(Icons.remove_circle_outline, color: HteColors.secondaryText),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _PlaylistDraft {
+  const _PlaylistDraft({required this.name, required this.description});
+
+  final String name;
+  final String description;
+}
+
+class _AccountPage extends StatefulWidget {
+  const _AccountPage({required this.backendConfigured});
+
+  final bool backendConfigured;
+
+  @override
+  State<_AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<_AccountPage> {
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  String? _message;
+
+  Future<void> _openMemberCenter() async {
+    try {
+      await HteAuthRepository.openMemberCenter(
+        backendConfigured: widget.backendConfigured,
+      );
+    } on MissingPluginException {
+      if (mounted) setState(() => _error = 'The full account centre is not available in this build.');
+    } on PlatformException {
+      if (mounted) setState(() => _error = 'The full account centre could not be opened. Please try again.');
+    }
+  }
+
+  @override
+  void dispose() {
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _run(Future<void> Function() action, {String? successMessage}) async {
+    if (_busy) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+      _message = null;
+    });
+    try {
+      await action();
+      if (mounted && successMessage != null) setState(() => _message = successMessage);
+    } catch (error) {
+      if (mounted) setState(() => _error = _safeAuthError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  String _safeAuthError(Object error) {
+    if (error is AuthException) {
+      final message = error.message.toLowerCase();
+      if (message.contains('invalid login') || message.contains('invalid credentials')) {
+        return 'The email or password is incorrect.';
+      }
+      if (message.contains('email not confirmed')) {
+        return 'Please confirm your email address before signing in.';
+      }
+      if (message.contains('already registered') || message.contains('already exists')) {
+        return 'An account already exists for this email. Try signing in.';
+      }
+      if (message.contains('rate limit') || message.contains('too many')) {
+        return 'Too many attempts. Please wait a moment and try again.';
+      }
+    }
+    return 'The account request failed. Check your connection and try again.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!widget.backendConfigured) {
+      return const _StatusPanel(
+        icon: Icons.cloud_off_outlined,
+        title: 'Account service unavailable',
+        detail: 'Supabase could not be initialized. Retry the app after checking configuration and internet access.',
+      );
+    }
+
+    return StreamBuilder<AuthState>(
+      stream: HteAuthRepository.authChanges,
+      builder: (context, snapshot) {
+        final user = snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
+        return Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(26),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 460),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Icon(Icons.account_circle_outlined, size: 48, color: HteColors.gold),
+                  const SizedBox(height: 16),
+                  Text(
+                    user == null ? 'HTE member account' : 'Your HTE account',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium,
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : _openMemberCenter,
+                    icon: const Icon(Icons.manage_accounts_outlined),
+                    label: const Text('Open full account centre'),
+                  ),
+                  const SizedBox(height: 12),
+                  if (user != null) ...[
+                    Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
+                    const SizedBox(height: 20),
+                    const _StatusPanel(
+                      icon: Icons.verified_user_outlined,
+                      title: 'Signed in',
+                      detail: 'Founder Studio access is still enforced by Supabase roles and row-level security.',
+                    ),
+                    const SizedBox(height: 18),
+                    const _AccountNotifications(),
+                    const SizedBox(height: 16),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _run(HteAuthRepository.signOut),
+                      icon: const Icon(Icons.logout),
+                      label: const Text('Sign out'),
+                    ),
+                  ] else ...[
+                    TextField(
+                      controller: _email,
+                      keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: const InputDecoration(labelText: 'Email address'),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _password,
+                      obscureText: true,
+                      autofillHints: const [AutofillHints.password],
+                      decoration: const InputDecoration(labelText: 'Password'),
+                    ),
+                    const SizedBox(height: 16),
+                    FilledButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                                () => HteAuthRepository.signInWithPassword(
+                                  email: _email.text,
+                                  password: _password.text,
+                                ),
+                              ),
+                      child: Text(_busy ? 'Please wait…' : 'Sign in'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                                () => HteAuthRepository.signUp(
+                                  email: _email.text,
+                                  password: _password.text,
+                                ),
+                                successMessage: 'Account request submitted. If email confirmation is enabled, check your inbox.',
+                              ),
+                      child: const Text('Create account'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => _run(HteAuthRepository.signInWithGoogle),
+                      icon: const Icon(Icons.login),
+                      label: const Text('Continue with Google'),
+                    ),
+                  ],
+                  if (_busy) ...[
+                    const SizedBox(height: 16),
+                    const LinearProgressIndicator(),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 14),
+                    Text(_error!, style: const TextStyle(color: HteColors.danger), textAlign: TextAlign.center),
+                  ],
+                  if (_message != null) ...[
+                    const SizedBox(height: 14),
+                    Text(_message!, style: const TextStyle(color: HteColors.gold), textAlign: TextAlign.center),
+                  ],
+                  const SizedBox(height: 18),
+                  Text(
+                    'Use your existing HTE Universe account. Authentication and permissions remain managed by Supabase.',
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: HteColors.secondaryText),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _AccountNotifications extends StatefulWidget {
+  const _AccountNotifications();
+
+  @override
+  State<_AccountNotifications> createState() => _AccountNotificationsState();
+}
+
+class _AccountNotificationsState extends State<_AccountNotifications> {
+  late Future<List<Map<String, dynamic>>> _future;
+
+  @override
+  void initState() {
+    super.initState();
+    _future = _load();
+  }
+
+  Future<List<Map<String, dynamic>>> _load() async {
+    final rows = await Supabase.instance.client
+        .from('app_notifications')
+        .select('id,title,body,category,created_at')
+        .order('created_at', ascending: false)
+        .limit(50);
+    return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList(growable: false);
+  }
+
+  void _refresh() => setState(() => _future = _load());
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+    future: _future,
+    builder: (context, snapshot) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(children: [
+            const Icon(Icons.notifications_active_outlined, color: HteColors.gold, size: 19),
+            const SizedBox(width: 8),
+            Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.titleMedium)),
+            IconButton(
+              tooltip: 'Refresh notifications',
+              onPressed: _refresh,
+              icon: const Icon(Icons.refresh_rounded, size: 19),
+            ),
+          ]),
+          if (snapshot.hasError)
+            const _StatusPanel(
+              icon: Icons.cloud_off_outlined,
+              title: 'Notifications unavailable',
+              detail: 'Your notifications could not be loaded. Check your connection and try again.',
+            )
+          else if (!snapshot.hasData)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16),
+              child: Center(child: CircularProgressIndicator(color: HteColors.gold)),
+            )
+          else if (snapshot.data!.isEmpty)
+            const _EmptyPanel(
+              title: 'You are all caught up',
+              detail: 'HTE announcements and account updates will appear here.',
+            )
+          else
+            for (final notification in snapshot.data!.take(8))
+              Card(
+                color: HteColors.surface,
+                child: ListTile(
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  leading: CircleAvatar(
+                    backgroundColor: HteColors.surfaceRaised,
+                    child: Icon(
+                      switch (notification['category']?.toString()) {
+                        'release' => Icons.new_releases_outlined,
+                        'account' => Icons.person_outline_rounded,
+                        _ => Icons.campaign_outlined,
+                      },
+                      color: HteColors.gold,
+                      size: 19,
+                    ),
+                  ),
+                  title: Text(
+                    notification['title']?.toString() ?? 'HTE Universe',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  ),
+                  subtitle: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 4),
+                      Text(notification['body']?.toString() ?? '',
+                        maxLines: 4, overflow: TextOverflow.ellipsis),
+                      if (DateTime.tryParse(notification['created_at']?.toString() ?? '') case final date?)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 5),
+                          child: Text(
+                            date.toLocal().toString().substring(0, 16),
+                            style: const TextStyle(color: HteColors.secondaryText, fontSize: 10),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+        ],
+      );
+    },
+  );
+}
+
+class _HtePoster extends StatefulWidget {
+  const _HtePoster({required this.thumbnailUrl, required this.videoUrl});
+
+  final String? thumbnailUrl;
+  final String videoUrl;
+
+  @override
+  State<_HtePoster> createState() => _HtePosterState();
+}
+
+class _HtePosterState extends State<_HtePoster> {
+  int _index = 0;
+  bool _advancing = false;
+
+  List<String> get _candidates => htePosterCandidates(
+        suppliedThumbnailUrl: widget.thumbnailUrl,
+        videoUrl: widget.videoUrl,
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final candidates = _candidates;
+    if (_index >= candidates.length) {
+      return const SizedBox(
+        width: 72,
+        height: 52,
+        child: Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 72,
+        height: 52,
+        child: Image.network(
+          candidates[_index],
+          fit: BoxFit.cover,
+          errorBuilder: (context, error, stackTrace) {
+            if (!_advancing && _index < candidates.length - 1) {
+              _advancing = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _index += 1);
+                _advancing = false;
+              });
+            } else if (_index == candidates.length - 1 && !_advancing) {
+              _advancing = true;
+              WidgetsBinding.instance.addPostFrameCallback((_) {
+                if (mounted) setState(() => _index = candidates.length);
+                _advancing = false;
+              });
+            }
+            return const Icon(Icons.ondemand_video_outlined, color: HteColors.gold);
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _TrackArtwork extends StatelessWidget {
+  const _TrackArtwork({required this.url});
+
+  final String? url;
+
+  @override
+  Widget build(BuildContext context) {
+    final uri = HteMediaUrlPolicy.parseSecureUri(url);
+    if (uri == null) {
+      return const CircleAvatar(
+        backgroundColor: HteColors.surfaceRaised,
+        child: Icon(Icons.music_note, color: HteColors.gold),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(10),
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: Image.network(
+          uri.toString(),
+          fit: BoxFit.cover,
+          errorBuilder: (_, _, _) => const Icon(Icons.music_note, color: HteColors.gold),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusPanel extends StatelessWidget {
+  const _StatusPanel({
+    required this.icon,
+    required this.title,
+    required this.detail,
+    this.action,
+    this.loading = false,
+  });
+
+  final IconData icon;
+  final String title;
+  final String detail;
+  final VoidCallback? action;
+  final bool loading;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: HteColors.surface,
+      child: Padding(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: HteColors.gold),
+                const SizedBox(width: 10),
+                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(detail, style: Theme.of(context).textTheme.bodyMedium),
+            if (loading) ...[
+              const SizedBox(height: 14),
+              const LinearProgressIndicator(),
+            ],
+            if (action != null) ...[
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                onPressed: action,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Retry'),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EmptyPanel extends StatelessWidget {
+  const _EmptyPanel({required this.title, required this.detail});
+
+  final String title;
+  final String detail;
+
+  @override
+  Widget build(BuildContext context) => Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(Icons.search_off, size: 36, color: HteColors.secondaryText),
+              const SizedBox(height: 12),
+              Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+              const SizedBox(height: 8),
+              Text(detail, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
+}
+
+class _CountPill extends StatelessWidget {
+  const _CountPill({required this.label, required this.count});
+
+  final String label;
+  final int count;
+
+  @override
+  Widget build(BuildContext context) => Chip(
+        label: Text('$label · $count'),
+        avatar: const Icon(Icons.circle, size: 8, color: HteColors.gold),
+        side: const BorderSide(color: HteColors.divider),
+        backgroundColor: HteColors.surfaceRaised,
+      );
+}
+
+
+).hasMatch(mediaId)) return;
+    try {
+      // Ask the Edge Function for a new signed URL; never reuse a failed/expired URL.
+      final freshUrl = await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
+      final newId = await _downloads.enqueueTemporaryDownload(
+        downloadUrl: freshUrl.toString(),
+        title: title,
+        mediaId: mediaId,
+      );
+      if (oldId is num && newId != null) {
+        await _downloads.removeDownloadById(oldId.toInt());
+      }
+      await _refresh();
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A fresh authorised download has been queued.')),
+        );
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('A fresh authorised download could not be created. Check the connection and try again.')),
+        );
+      }
+    }
+  }
+
+  Future<void> _play(Map<Object?, Object?> record) async {
     final id = record['id'];
     if (id is! num) return;
     try {
@@ -1450,10 +2628,75 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         final mediaType = record['mediaType']?.toString() ?? 'audio';
                         final localUri = record['localUri']?.toString() ?? '';
                         final id = record['id'];
-                        final mediaId = record['mediaId']?.toString() ?? '';
-                        final canRetry = widget.backendConfigured && status.toLowerCase() == 'failed' &&
-                            mediaType.toLowerCase() == 'audio' &&
-                            RegExp(r'^[0-9a-fA-F-]{36} = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
+                        final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
+                        final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
+                        final downloaded = status.toLowerCase() == 'downloaded';
+                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
+                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
+                        final detail = [
+                          status,
+                          if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
+                          if (total > 0) 'of ${_sizeLabel(total)}',
+                        ].join(' · ');
+                        return Column(
+                          children: [
+                            ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: CircleAvatar(
+                                backgroundColor: HteColors.surface,
+                                child: Icon(
+                                  mediaType.toLowerCase() == 'video'
+                                      ? Icons.movie_outlined
+                                      : Icons.music_note_rounded,
+                                  color: HteColors.gold,
+                                ),
+                              ),
+                              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              trailing: Wrap(
+                                spacing: 0,
+                                children: [
+                                  if (canPlay)
+                                    IconButton(
+                                      tooltip: 'Play offline',
+                                      onPressed: () => _play(record),
+                                      icon: const Icon(Icons.play_circle_outline, color: HteColors.gold),
+                                    ),
+                                  IconButton(
+                                    tooltip: 'Remove download',
+                                    onPressed: id is num ? () => _remove(record) : null,
+                                    icon: const Icon(Icons.delete_outline),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (progress != null && !downloaded)
+                              LinearProgressIndicator(value: progress),
+                            if (mediaType.toLowerCase() == 'video')
+                              const Align(
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  'Video downloads are not enabled in this release.',
+                                  style: TextStyle(color: HteColors.secondaryText, fontSize: 11),
+                                ),
+                              ),
+                          ],
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+).hasMatch(mediaId);
+                        final received =
+                            (record['downloadedBytes'] as num?)?.toInt() ?? 0;
                         final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
                         final downloaded = status.toLowerCase() == 'downloaded';
                         final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
