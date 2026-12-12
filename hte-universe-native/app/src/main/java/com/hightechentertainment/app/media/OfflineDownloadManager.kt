@@ -141,7 +141,11 @@ class OfflineDownloadManager(context: Context) {
         val mediaId = parts.getOrNull(3)?.let { Uri.decode(it) }?.takeIf(String::isNotBlank)
         val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: return@mapNotNull null
         cursor.use {
-            if (!it.moveToFirst()) return@mapNotNull OfflineDownloadRecord(id, title, mediaType, "Missing", mediaId = mediaId)
+            if (!it.moveToFirst()) {
+                // The system download was removed outside the app; forget its stale metadata.
+                preferences.edit { remove(key) }
+                return@mapNotNull null
+            }
             val statusIndex = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
             val uriIndex = it.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
             val downloadedIndex = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)

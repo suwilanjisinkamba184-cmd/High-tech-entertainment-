@@ -1900,6 +1900,18 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                             setLayerType(View.LAYER_TYPE_HARDWARE, null)
                             webChromeClient = WebChromeClient()
                             webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView?,
+                                    request: android.webkit.WebResourceRequest?
+                                ): Boolean {
+                                    val target = request?.url?.toString() ?: return true
+                                    return !isAllowedEmbeddedPlayerUrl(target)
+                                }
+
+                                @Suppress("DEPRECATION")
+                                override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean =
+                                    !isAllowedEmbeddedPlayerUrl(url.orEmpty())
+
                                 override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
                                     webViewLoading = true
                                     webViewError = false

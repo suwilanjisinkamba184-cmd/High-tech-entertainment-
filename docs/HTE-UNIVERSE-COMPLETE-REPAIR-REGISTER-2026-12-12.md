@@ -10,6 +10,7 @@ This register consolidates the actionable findings from the integration review, 
 
 - PR #246 website catalogue analytics and fail-closed SEO safeguards are merged into `main` and are being retained in this integration branch.
 - PR #251 responsive HTE wordmark and Founder Studio logo sizing are merged into `main` and are being retained in this integration branch.
+- PR #241 update-checksum and embedded-player URL hardening, and PR #243 media-URL credential rejection and stale-download cleanup, are being integrated into this same application repair branch.
 - The website changes are source integration only; this repair branch does not deploy the live GitHub Pages site.
 - Preserve GitHub Pages hosting, canonical URLs, sitemap/indexing safeguards, the existing Supabase project and data policies.
 
@@ -26,12 +27,16 @@ This register consolidates the actionable findings from the integration review, 
 | Local native build workflow | Document and execute Flutter 3.47.0 AAR generation before native Gradle build. | README updated in #252; verify clean-checkout workflow. |
 | Optional-backend startup | Guard Supabase initialization and every account/session handler when public backend configuration is absent or client initialization fails. Preview must open without crashing. | Source has a readiness guard, but initialization ordering and failure paths need targeted tests and re-review. |
 | Queue selection after filtering | Preserve the selected original queue item when unsupported media entries are filtered. If the selected entry is rejected, return an error rather than silently playing another track. | Unresolved; add regression test for mixed webm/mp3 queue and startIndex. |
+| Embedded player navigation | Allow only HTTPS URLs on approved YouTube/player hosts in the Android embedded-player WebView; reject credentials and unapproved destinations. | Added host allowlist and navigation interception; requires native tests and device validation. |
+| Playable media URL credentials | Reject HTTPS media URLs containing embedded user information for both audio and video. | Added credential rejection and unit coverage; requires native test run. |
+| Stale offline download metadata | Remove app metadata when DownloadManager no longer contains the referenced download. | Implemented; requires Android device validation. |
+| Update APK checksum | Require a valid 64-character SHA-256 digest before downloading an update; reject missing or malformed digest. | Implemented fail-closed; requires release metadata and update-flow validation. |
 | Sonic unsupported audio formats | Bypass Sonic cleanly for unsupported PCM/channel layouts (including multichannel) so Media3 normal playback remains available; retain mono/stereo processing. | Unresolved; Sonic remains disabled by default until repaired and validated. |
 | Download retry and URL freshness | Restore retry for failed app-managed downloads by resolving a fresh authorised URL from stable media identity. Never persist signed temporary URLs. | Unresolved; retry must not reuse expired URLs or weaken entitlement checks. |
 | Playback handoff race | Invalidate pending queue/download resolutions when video or external Spotify/YouTube handoff begins. Older async requests must not restart audio after the handoff. | Unresolved; add deterministic race tests. |
 | Voice assistant architecture | Replace ElevenLabs Conversation SDK path with the agreed in-app HTE assistant, “Hey HTE” activation and Kokoro/Sherpa-ONNX speech. HTE-only sources; no Google TTS. Include microphone permission, offline model lifecycle, cancellation, retry, and accessible manual activation. | Unresolved; current VoiceAssistantDialog still imports ElevenLabs. |
 | Voice startup retry race | Keep a failed startup attempt guarded until its asynchronous cleanup finishes; ignore terminal callbacks from older attempts so they cannot tear down a newer session. | Unresolved and relevant while legacy SDK code remains; re-evaluate during the replacement. |
-| Security/build/test gates | Verify app integrity and security policy wiring, URL/transport allowlists, dependency compatibility, API 34/35/36, Flutter, Kotlin, C++ DSP, CodeQL and GitHub Pages workflows on the final candidate. | No fresh checks reported for #252 head at last status query. |
+| Security/build/test gates | Verify app integrity and security policy wiring, URL/transport allowlists, dependency compatibility, API 34/35/36, Flutter, Kotlin, C++ DSP, CodeQL and GitHub Pages workflows on the final candidate. | Fresh checks are running on the consolidated PR #239 head; completion and final status must be verified before merge. |
 | Physical acceptance | Test launch/fallback, auth, audio, video, provider handoff, offline downloads, account/Founder Studio, accessibility, backgrounding, and upgrade on supported retail devices. | NOT RUN / outstanding. |
 
 ## Remaining review findings — minor / functional / stability
