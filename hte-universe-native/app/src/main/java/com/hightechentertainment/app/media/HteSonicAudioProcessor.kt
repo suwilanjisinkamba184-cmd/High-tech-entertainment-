@@ -28,7 +28,9 @@ internal class HteSonicAudioProcessor(
             inputAudioFormat.channelCount !in 1..2 ||
             !HteSonicNative.isAvailable
         ) {
-            throw AudioProcessor.UnhandledAudioFormatException(inputAudioFormat)
+            // Let Media3's normal audio path handle formats Sonic does not support.
+            configured = false
+            return AudioProcessor.AudioFormat.NOT_SET
         }
         configured = true
         return inputAudioFormat
