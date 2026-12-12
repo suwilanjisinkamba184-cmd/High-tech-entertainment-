@@ -248,8 +248,8 @@ fun MemberCenter(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.GraphicEq, null, tint = MemberGold, modifier = Modifier.size(27.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("HTE AI Voice Assistant", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Start a live voice session, then say ‘Hey HTE’ to play music, pause, find videos and request eligible downloads. Minimise the assistant while you browse.", color = MemberMuted, fontSize = 11.sp)
+                        Text("HTE Assistant", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Ask questions about official HTE information or use text commands to search the catalogue, play music and navigate HTE Universe. Voice features are being developed separately.", color = MemberMuted, fontSize = 11.sp)
                     }
                 }
                 Button(

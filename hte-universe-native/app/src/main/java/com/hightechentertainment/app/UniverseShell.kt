@@ -842,7 +842,7 @@ fun UniverseShell() {
     selectedVideo?.let { VideoPlayerDialog(video = it, quality = videoQuality, onDismiss = { selectedVideo = null }) }
     selectedSpotifyUrl?.let { url -> SpotifyEmbedDialog(url = url, onDismiss = { selectedSpotifyUrl = null }) }
     if (showVoiceAssistant) {
-        VoiceAssistantDialog(
+        HteAssistantDialog(
             tracks = tracks,
             favouriteTracks = tracks.filter { it.id in favouriteTrackIds },
             videos = videos,
@@ -871,7 +871,7 @@ fun UniverseShell() {
                 }
             },
             onSearch = { searchQuery = it; selectedTab = UniverseTab.DISCOVER },
-            onSearchVideos = { videoSearchQuery = it },
+            onSearchVideos = { videoSearchQuery = it; selectedTab = UniverseTab.VIDEOS },
             onDismiss = { showVoiceAssistant = false }
         )
     }

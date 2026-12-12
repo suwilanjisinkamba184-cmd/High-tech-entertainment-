@@ -66,7 +66,7 @@ The review grouped 27 minor comments across these areas; the list above consolid
 
 ## Protected boundaries
 
-- Do not modify PR #289.
+- PR #289 does not exist in this repository and is not part of the build or integration plan; do not add it as a dependency.
 - Do not change package ID `com.hightechentertainment.app`, production signing keys/certificate, Supabase project/schema/RLS/secrets, or Media3 as playback authority.
 - Keep Compose as the production launcher/fallback until Flutter parity is physically verified.
 - Keep Sonic disabled by default until its stability and performance gates pass.
