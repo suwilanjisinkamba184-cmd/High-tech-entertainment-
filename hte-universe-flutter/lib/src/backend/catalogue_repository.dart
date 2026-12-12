@@ -174,49 +174,15 @@ class HteCatalogueRepository {
 
   final SupabaseClient _client;
 
-  /// Creates a fresh, short-lived HTE download URL using the server-side rights checks.
+  /// Obtain a short-lived download URL from the HTE rights-checking Edge Function.
+  /// The signed URL is passed straight to DownloadManager and is not persisted.
   Future<Uri> prepareTemporaryTrackDownload(String trackId) async {
-    if (!RegExp(r'^[0-9a-fA-F-]{36}
-    final tracks = await _client
-        .from('tracks')
-        .select('id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds,download_allowed,download_branding_status,branded_audio_url')
-        .eq('is_published', true);
-    final videos = await _client
-        .from('videos')
-        .select('id,title,description,artist,video_url,thumbnail_url,youtube_id,source_platform,download_url')
-        .eq('is_published', true);
-    final releases = await _client
-        .from('releases')
-        .select('id,title,slug,cover_url,release_date,description')
-        .eq('is_published', true);
-    final artists = await _client
-        .from('artists')
-        .select('id,name,slug,bio,image_url');
-
-    return HteCatalogue(
-      tracks: _mapRows(tracks, HteTrack.fromJson),
-      videos: _mapRows(videos, HteVideo.fromJson),
-      releases: _mapRows(releases, HteRelease.fromJson),
-      artists: _mapRows(artists, HteArtist.fromJson),
-    );
-  }
-}
-
-List<T> _mapRows<T>(
-  List<dynamic> rows,
-  T Function(Map<String, dynamic>) factory,
-) =>
-    rows
-        .map((row) => factory(Map<String, dynamic>.from(row as Map)))
-        .toList(growable: false);
-
-int? _intValue(dynamic value) {
-  if (value is int) return value;
-  if (value is num) return value.toInt();
-  return int.tryParse(value?.toString() ?? '');
-}
-).hasMatch(trackId)) {
-      throw ArgumentError.value(trackId, 'trackId', 'A valid HTE track ID is required');
+    if (!RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(trackId)) {
+      throw ArgumentError.value(
+        trackId,
+        'trackId',
+        'A valid HTE track ID is required',
+      );
     }
     final response = await _client.functions.invoke(
       'hte-download-delivery',
@@ -226,7 +192,9 @@ int? _intValue(dynamic value) {
     if (payload is! Map) {
       throw StateError('The HTE download service returned an invalid response.');
     }
-    final uri = HteMediaUrlPolicy.temporaryDownloadUri(payload['downloadUrl']?.toString());
+    final uri = HteMediaUrlPolicy.temporaryDownloadUri(
+      payload['downloadUrl']?.toString(),
+    );
     if (uri == null) {
       throw StateError('The HTE download service did not return an approved temporary URL.');
     }

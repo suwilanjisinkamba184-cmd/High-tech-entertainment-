@@ -1217,7 +1217,7 @@ class _LibraryPage extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
-                onPressed: () => _showOfflineDownloads(context),
+                onPressed: () => _showOfflineDownloads(context, backendConfigured),
                 icon: const Icon(Icons.download_done_outlined),
                 label: const Text('Offline downloads'),
               ),
@@ -1264,7 +1264,7 @@ class _LibraryPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: () => _showOfflineDownloads(context),
+                      onPressed: () => _showOfflineDownloads(context, backendConfigured),
                       icon: const Icon(Icons.download_done_outlined),
                       label: const Text('View offline downloads'),
                     ),
@@ -1278,19 +1278,19 @@ class _LibraryPage extends StatelessWidget {
         return _SignedInLibrary(
           key: ValueKey(user.id),
           onPlayTrack: onPlayTrack,
-          onOpenDownloads: () => _showOfflineDownloads(context),
+          onOpenDownloads: () => _showOfflineDownloads(context, backendConfigured),
         );
       },
     );
   }
 }
 
-void _showOfflineDownloads(BuildContext context) {
+void _showOfflineDownloads(BuildContext context, bool backendConfigured) {
   showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _OfflineDownloadsSheet(backendConfigured: widget.backendConfigured),
+    builder: (_) => _OfflineDownloadsSheet(backendConfigured: backendConfigured),
   );
 }
 
@@ -1352,7 +1352,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
       return;
     }
     try {
-      // Obtain a fresh URL after the Edge Function rechecks track rights.
+      // Request a new signed URL so the server rechecks download rights.
       final freshUrl =
           await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
       final newId = await _downloads.enqueueTemporaryDownload(
@@ -1366,19 +1366,32 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
       await _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('A fresh authorised download has been queued.'),
-          ),
+          const SnackBar(content: Text('A fresh authorised download has been queued.')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'A fresh authorised download could not be created. Check the connection and try again.',
-            ),
+            content: Text('A fresh authorised download could not be created. Check the connection and try again.'),
           ),
+        );
+      }
+    }
+  }
+
+  Future<void> _play(Map<Object?, Object?> record) async {
+    final id = record['id'];
+    if (id is! num) return;
+    try {
+      // Native validates completion, audio type and the app-owned local URI.
+      // This also supports legacy records that predate stable media IDs.
+      await _downloads.playDownloadById(id.toInt());
+      if (mounted) Navigator.of(context).pop();
+    } on PlatformException {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('This offline track could not be played.')),
         );
       }
     }
@@ -1474,7 +1487,8 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         final canRetry = widget.backendConfigured &&
                             status.toLowerCase() == 'failed' &&
                             mediaType.toLowerCase() == 'audio' &&
-                            RegExp(r'^[0-9a-fA-F-]{36}
+                            RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(mediaId);
+                        final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
                         final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
                         final downloaded = status.toLowerCase() == 'downloaded';
                         final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
@@ -1649,6 +1663,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
     if (draft == null) return;
     try {
       await _repository.createPlaylist(name: draft.name, description: draft.description);
+      await _refresh();
       _showMessage('Playlist created.');
     } catch (_) {
       _showMessage('Could not create the playlist. Please try again.');
@@ -1664,6 +1679,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
         name: draft.name,
         description: draft.description,
       );
+      await _refresh();
       _showMessage('Playlist updated.');
     } catch (_) {
       _showMessage('Could not update the playlist. Please try again.');
@@ -1691,6 +1707,7 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
     if (confirmed != true) return;
     try {
       await _repository.deletePlaylist(playlist.id);
+      await _refresh();
       _showMessage('Playlist deleted.');
     } catch (_) {
       _showMessage('Could not delete the playlist. Please try again.');
@@ -1715,8 +1732,10 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
         playlist: playlist,
         repository: _repository,
         onPlayTrack: widget.onPlayTrack,
+        onChanged: _refresh,
       ),
     );
+    if (mounted) await _refresh();
   }
 
   Widget _buildFavourites(List<HteTrack> tracks) {
@@ -1896,11 +1915,13 @@ class _PlaylistTracksSheet extends StatefulWidget {
     required this.playlist,
     required this.repository,
     required this.onPlayTrack,
+    required this.onChanged,
   });
 
   final HtePlaylist playlist;
   final HteLibraryRepository repository;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
+  final VoidCallback onChanged;
 
   @override
   State<_PlaylistTracksSheet> createState() => _PlaylistTracksSheetState();
@@ -1917,8 +1938,8 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
 
   Future<void> _reload() async {
     final next = widget.repository.loadPlaylistTracks(widget.playlist.id);
-    if (!mounted) return;
     setState(() => _future = next);
+    widget.onChanged();
     try {
       await next;
     } catch (_) {
@@ -2498,199 +2519,3 @@ class _CountPill extends StatelessWidget {
 }
 
 
-).hasMatch(mediaId)) return;
-    try {
-      // Ask the Edge Function for a new signed URL; never reuse a failed/expired URL.
-      final freshUrl = await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
-      final newId = await _downloads.enqueueTemporaryDownload(
-        downloadUrl: freshUrl.toString(),
-        title: title,
-        mediaId: mediaId,
-      );
-      if (oldId is num && newId != null) {
-        await _downloads.removeDownloadById(oldId.toInt());
-      }
-      await _refresh();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A fresh authorised download has been queued.')),
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A fresh authorised download could not be created. Check the connection and try again.')),
-        );
-      }
-    }
-  }
-
-  Future<void> _play(Map<Object?, Object?> record) async {
-    final id = record['id'];
-    if (id is! num) return;
-    try {
-      // Native validates completion, audio type and the app-owned local URI.
-      // This also supports legacy records that predate stable media IDs.
-      await _downloads.playDownloadById(id.toInt());
-      if (mounted) Navigator.of(context).pop();
-    } on PlatformException {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This offline track could not be played.')),
-        );
-      }
-    }
-  }
-
-  String _sizeLabel(int bytes) {
-    if (bytes <= 0) return '';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(0)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FractionallySizedBox(
-      heightFactor: 0.82,
-      child: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(22, 4, 16, 12),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('Offline downloads', style: Theme.of(context).textTheme.titleLarge),
-                        const SizedBox(height: 3),
-                        Text(
-                          'App-managed downloads · available without signing in',
-                          style: Theme.of(context).textTheme.bodySmall,
-                        ),
-                      ],
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'Refresh downloads',
-                    onPressed: _refresh,
-                    icon: const Icon(Icons.refresh),
-                  ),
-                ],
-              ),
-            ),
-            Expanded(
-              child: FutureBuilder<List<Map<Object?, Object?>>>(
-                future: _future,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return _StatusPanel(
-                      icon: Icons.cloud_off_outlined,
-                      title: 'Downloads unavailable',
-                      detail: 'Android could not read the local download list.',
-                      action: _refresh,
-                    );
-                  }
-                  if (!snapshot.hasData) {
-                    return const _StatusPanel(
-                      icon: Icons.sync,
-                      title: 'Loading offline downloads',
-                      detail: 'Reading files saved on this phone.',
-                      loading: true,
-                    );
-                  }
-                  final records = snapshot.data!;
-                  if (records.isEmpty) {
-                    return ListView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(22),
-                      children: const [
-                        SizedBox(height: 70),
-                        _EmptyPanel(
-                          title: 'No offline downloads yet',
-                          detail: 'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
-                        ),
-                      ],
-                    );
-                  }
-                  return RefreshIndicator(
-                    onRefresh: _refresh,
-                    child: ListView.separated(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      padding: const EdgeInsets.fromLTRB(18, 4, 18, 24),
-                      itemCount: records.length,
-                      separatorBuilder: (_, _) => const Divider(height: 12),
-                      itemBuilder: (context, index) {
-                        final record = records[index];
-                        final title = record['title']?.toString() ?? 'HTE download';
-                        final status = record['status']?.toString() ?? 'Unknown';
-                        final mediaType = record['mediaType']?.toString() ?? 'audio';
-                        final localUri = record['localUri']?.toString() ?? '';
-                        final id = record['id'];
-                        final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
-                        final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
-                        final downloaded = status.toLowerCase() == 'downloaded';
-                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
-                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
-                        final detail = [
-                          status,
-                          if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
-                          if (total > 0) 'of ${_sizeLabel(total)}',
-                        ].join(' · ');
-                        return Column(
-                          children: [
-                            ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: CircleAvatar(
-                                backgroundColor: HteColors.surface,
-                                child: Icon(
-                                  mediaType.toLowerCase() == 'video'
-                                      ? Icons.movie_outlined
-                                      : Icons.music_note_rounded,
-                                  color: HteColors.gold,
-                                ),
-                              ),
-                              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              trailing: Wrap(
-                                spacing: 0,
-                                children: [
-                                  if (canPlay)
-                                    IconButton(
-                                      tooltip: 'Play offline',
-                                      onPressed: () => _play(record),
-                                      icon: const Icon(Icons.play_circle_outline, color: HteColors.gold),
-                                    ),
-                                  IconButton(
-                                    tooltip: 'Remove download',
-                                    onPressed: id is num ? () => _remove(record) : null,
-                                    icon: const Icon(Icons.delete_outline),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            if (progress != null && !downloaded)
-                              LinearProgressIndicator(value: progress),
-                            if (mediaType.toLowerCase() == 'video')
-                              const Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Video downloads are not enabled in this release.',
-                                  style: TextStyle(color: HteColors.secondaryText, fontSize: 11),
-                                ),
-                              ),
-                          ],
-                        );
-                      },
-                    ),
-                  );
-                },
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
