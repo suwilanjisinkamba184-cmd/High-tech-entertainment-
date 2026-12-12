@@ -137,8 +137,15 @@ class OfflineDownloadManager(context: Context) {
         val mediaType = parts.getOrNull(0) ?: "audio"
         // Uri.decode is backward-compatible with metadata written by earlier app builds.
         val title = Uri.decode(parts.getOrNull(1) ?: "HTE download")
-        val sourceUrl = parts.getOrNull(2)?.let { Uri.decode(it) }
         val mediaId = parts.getOrNull(3)?.let { Uri.decode(it) }?.takeIf(String::isNotBlank)
+        val legacySourceUrl = parts.getOrNull(2)?.let { Uri.decode(it) }
+        if (!legacySourceUrl.isNullOrBlank()) {
+            // Migrate older metadata and discard any signed temporary URL persisted by prior builds.
+            preferences.edit {
+                putString(key, "$mediaType|${Uri.encode(title)}||${Uri.encode(mediaId.orEmpty())}")
+            }
+        }
+        val sourceUrl: String? = null
         val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: return@mapNotNull null
         cursor.use {
             if (!it.moveToFirst()) {
@@ -163,7 +170,7 @@ class OfflineDownloadManager(context: Context) {
                 DownloadManager.STATUS_SUCCESSFUL -> "Downloaded"
                 else -> "Failed"
             }
-            OfflineDownloadRecord(id, title, mediaType, status, localUri, downloadedBytes, totalBytes, reason, sourceUrl, mediaId)
+            OfflineDownloadRecord(id, title, mediaType, status, localUri, downloadedBytes, totalBytes, reason, null, mediaId)
         }
     }.sortedByDescending { it.id }
 

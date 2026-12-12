@@ -96,6 +96,22 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
   Future<void> openTrackDownloadPage(String trackId) =>
       _methods.invokeMethod<void>('openTrackDownloadPage', {'trackId': trackId});
 
+  /// Enqueue a freshly staged HTE temporary URL immediately; it is never stored in app metadata.
+  Future<int?> enqueueTemporaryDownload({
+    required String downloadUrl,
+    required String title,
+    required String mediaId,
+  }) async {
+    final uri = HteMediaUrlPolicy.temporaryDownloadUri(downloadUrl);
+    if (uri == null) throw ArgumentError.value(downloadUrl, 'downloadUrl', 'Not an approved temporary HTE URL');
+    return _methods.invokeMethod<int>('enqueueDownload', {
+      'sourceUrl': uri.toString(),
+      'title': title,
+      'mediaType': 'audio',
+      'mediaId': mediaId,
+    });
+  }
+
   Future<List<Map<Object?, Object?>>> _list() async {
     final result = await _methods.invokeListMethod<Object?>('listDownloads');
     return (result ?? const <Object?>[])
