@@ -6,6 +6,13 @@ import androidx.media3.common.audio.BaseAudioProcessor
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+internal fun supportsSonicAudioFormat(
+    encoding: Int,
+    channelCount: Int,
+    nativeAvailable: Boolean,
+): Boolean =
+    encoding == C.ENCODING_PCM_16BIT && channelCount in 1..2 && nativeAvailable
+
 /**
  * Media3 PCM16 processor backed by the HTE Sonic C++ engine.
  * Non-PCM16 formats are rejected so Media3 can choose its normal compatible path.
@@ -24,9 +31,11 @@ internal class HteSonicAudioProcessor(
         private set
 
     override fun onConfigure(inputAudioFormat: AudioProcessor.AudioFormat): AudioProcessor.AudioFormat {
-        if (inputAudioFormat.encoding != C.ENCODING_PCM_16BIT ||
-            inputAudioFormat.channelCount !in 1..2 ||
-            !HteSonicNative.isAvailable
+        if (!supportsSonicAudioFormat(
+                inputAudioFormat.encoding,
+                inputAudioFormat.channelCount,
+                HteSonicNative.isAvailable,
+            )
         ) {
             // Let Media3's normal audio path handle formats Sonic does not support.
             configured = false
