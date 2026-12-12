@@ -2,13 +2,8 @@ name: HTE Buffer Social Publishing Schedule
 
 on:
   schedule:
-    # Africa/Lusaka (UTC+2). Run five minutes before each target slot.
-    - cron: "25 6 * * *"   # 08:30 CAT
-    - cron: "55 9 * * *"   # 12:00 CAT
-    - cron: "55 11 * * *"  # 14:00 CAT
-    - cron: "55 13 * * *"  # 16:00 CAT
-    - cron: "55 15 * * *"  # 18:00 CAT
-    - cron: "55 19 * * *"  # 22:00 CAT
+    # One weekday posting slot at 12:00 Africa/Lusaka; avoid repeated daily blasts.
+    - cron: "55 9 * * 1-5"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -47,8 +42,8 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install Pillow cairosvg requests
 
-      - name: Render today's HTE promo video
-        if: ${{ env.SCHEDULE_CRON == '25 6 * * *' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+      - name: Render weekly HTE promo video
+        if: ${{ env.SCHEDULE_CRON == '55 9 * * 1' || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
         run: python scripts/create_daily_marketing_video.py
 
       - name: Validate Buffer API access and schedule content
@@ -72,12 +67,7 @@ jobs:
           from zoneinfo import ZoneInfo
           local_tz = ZoneInfo("Africa/Lusaka")
           slots = {
-              "25 6 * * *": "08:30",
-              "55 9 * * *": "12:00",
-              "55 11 * * *": "14:00",
-              "55 13 * * *": "16:00",
-              "55 15 * * *": "18:00",
-              "55 19 * * *": "22:00",
+              "55 9 * * 1-5": "12:00",
           }
           if cron not in slots:
               if not dry_run:
@@ -170,12 +160,14 @@ jobs:
                   return
               raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
 
-          # Publish a text post to both Facebook Pages at every daily slot.
-          for channel in fb_channels:
-              create_post(channel, text)
+          # Publish one Facebook post per weekday and alternate the two Pages.
+          # The main HTE Page receives Mon/Wed/Fri; the music-promotion Page Tue/Thu.
+          target_channel = fb_channels[1] if now_local.weekday() % 2 == 0 else fb_channels[0]
+          facebook_metadata = "metadata: { facebook: { type: post } }"
+          create_post(target_channel, text, facebook_metadata)
 
-          # One original daily HTE video is scheduled to YouTube at the first slot.
-          if slot_local == "08:30":
+          # Publish one original HTE promotional video to YouTube each Monday.
+          if now_local.weekday() == 0:
               output = pathlib.Path("output")
               videos = sorted(output.glob("*.mp4"))
               if not videos:
