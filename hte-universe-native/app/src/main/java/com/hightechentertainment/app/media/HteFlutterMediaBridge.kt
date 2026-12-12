@@ -31,6 +31,7 @@ class HteFlutterMediaBridge(
     private val mainHandler = Handler(Looper.getMainLooper())
     private val mainExecutor = Executor { command -> mainHandler.post(command) }
     private val downloads = OfflineDownloadManager(appContext)
+    private val playbackRequestGate = PlaybackRequestGate()
     private var mediaController: MediaController? = null
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var eventSink: EventChannel.EventSink? = null
@@ -146,6 +147,7 @@ class HteFlutterMediaBridge(
             "openTrackDownloadPage" -> openTrackDownloadPage(call, result)
             "openVideo" -> openVideo(call, result)
             "closeVideo" -> {
+                playbackRequestGate.begin()
                 HteVideoPlayerActivity.closeActive()
                 result.success(true)
             }
@@ -255,6 +257,7 @@ class HteFlutterMediaBridge(
     }
 
     private fun setQueue(call: MethodCall, result: MethodChannel.Result) {
+        val requestGeneration = playbackRequestGate.begin()
         val items = call.argument<List<Map<String, Any?>>>("items")
         if (items.isNullOrEmpty()) {
             result.error("invalid_argument", "The playback queue is empty.", null)
@@ -289,6 +292,10 @@ class HteFlutterMediaBridge(
                         .build()
                 }
                 mainExecutor.execute mainThread@{
+                    if (!playbackRequestGate.isCurrent(requestGeneration)) {
+                        result.error("playback_request_superseded", "The playback request was superseded by a newer video or external-player handoff.", null)
+                        return@mainThread
+                    }
                     if (requestedStartIndex !in items.indices) {
                         result.error("invalid_start_index", "The selected queue item is no longer available.", null)
                         return@mainThread
@@ -336,6 +343,8 @@ class HteFlutterMediaBridge(
             result.error("invalid_url", "Only secure HTTPS links can be opened.", null)
             return
         }
+        // Invalidate queue resolution that may still be running in the background.
+        playbackRequestGate.begin()
         // Pause HTE playback before handing audio/video to YouTube or Spotify.
         mediaController?.pause()
         runCatching {
@@ -352,6 +361,8 @@ class HteFlutterMediaBridge(
             result.error("invalid_media_url", "Only valid secure HTTPS video URLs can be played.", null)
             return
         }
+        // Invalidate queue resolution that may still be running in the background.
+        playbackRequestGate.begin()
         // Do not let the background audio session play over the video soundtrack.
         mediaController?.pause()
         runCatching {
