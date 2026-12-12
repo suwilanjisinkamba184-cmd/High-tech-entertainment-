@@ -156,6 +156,23 @@ data class FounderSocialConnectionDto(
 )
 
 @Serializable
+data class FounderAnalyticsDto(
+    @SerialName("total_plays") val totalPlays: Long = 0,
+    @SerialName("unique_listeners") val uniqueListeners: Long = 0,
+    @SerialName("ad_impressions") val adImpressions: Long = 0,
+    @SerialName("published_tracks") val publishedTracks: Long = 0,
+    @SerialName("total_tracks") val totalTracks: Long = 0,
+    @SerialName("top_track_title") val topTrackTitle: String? = null,
+    @SerialName("top_track_plays") val topTrackPlays: Long = 0,
+    @SerialName("page_views") val pageViews: Long = 0,
+    @SerialName("unique_viewers") val uniqueViewers: Long = 0,
+    @SerialName("registered_members") val registeredMembers: Long = 0,
+    @SerialName("artist_subscribers") val artistSubscribers: Long = 0,
+    @SerialName("track_downloads") val trackDownloads: Long = 0,
+    @SerialName("page_views_30d") val pageViews30d: Long = 0
+)
+
+@Serializable
 data class FounderVoiceDto(
     @SerialName("voice_id") val voiceId: String,
     val name: String,
@@ -441,6 +458,29 @@ class FounderStudioRepository {
         requireOwner()
         return client.from("contact_messages").select().decodeList<FounderInboxMessageDto>()
             .sortedByDescending { it.createdAt.orEmpty() }
+    }
+
+    suspend fun getBookings(): List<BookingDto> {
+        requireOwner()
+        return client.from("bookings").select().decodeList<BookingDto>()
+            .sortedByDescending { it.createdAt.orEmpty() }
+    }
+
+    suspend fun setBookingStatus(bookingId: String, status: String) {
+        requireOwner()
+        require(status in setOf("pending", "confirmed", "declined", "completed", "cancelled")) {
+            "Choose a valid booking status."
+        }
+        client.from("bookings").update({ set("status", status) }) {
+            filter { eq("id", bookingId) }
+        }
+    }
+
+    suspend fun getAnalytics(): FounderAnalyticsDto {
+        requireOwner()
+        return client.postgrest.rpc("hte_admin_get_analytics")
+            .decodeList<FounderAnalyticsDto>()
+            .firstOrNull() ?: FounderAnalyticsDto()
     }
 
     suspend fun getAudioAds(): List<FounderAudioAdDto> {

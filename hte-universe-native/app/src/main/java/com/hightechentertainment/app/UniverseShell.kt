@@ -936,7 +936,9 @@ private fun HomeScreen(
         onDownloadTrack = onDownloadTrack, onDownloadVideo = onDownloadVideo,
         favouriteTrackIds = favouriteTrackIds, onToggleFavourite = onToggleFavourite,
         onRefresh = onRefresh,
-        recommendationsRevision = recommendationsRevision
+        recommendationsRevision = recommendationsRevision,
+        recentlyPlayedTracks = recentlyPlayedTrackIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } },
+        catalogueError = catalogueError
     )
 }
 
