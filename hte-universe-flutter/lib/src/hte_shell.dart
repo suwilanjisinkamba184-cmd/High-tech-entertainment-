@@ -15,8 +15,8 @@ import 'media/android_media_ports.dart';
 import 'media/media_models.dart';
 import 'media/media_ports.dart';
 import 'media/media_url_policy.dart';
-import 'media/poster_candidates.dart';
 import 'media/player_time_format.dart';
+import 'media/poster_candidates.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
