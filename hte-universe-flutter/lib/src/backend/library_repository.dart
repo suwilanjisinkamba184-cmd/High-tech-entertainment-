@@ -210,29 +210,32 @@ class HteLibraryRepository {
         .eq('playlist_id', playlistId)
         .eq('track_id', trackId)
         .maybeSingle();
-    if (existing != null) return;
+    if (existing == null) {
+      final positions = await _client
+          .from('playlist_tracks')
+          .select('position')
+          .eq('playlist_id', playlistId)
+          .order('position', ascending: false)
+          .limit(1);
+      final nextPosition = positions.isEmpty
+          ? 0
+          : ((positions.first['position'] as num?)?.toInt() ?? -1) + 1;
 
-    final positions = await _client
-        .from('playlist_tracks')
-        .select('position')
-        .eq('playlist_id', playlistId)
-        .order('position', ascending: false)
-        .limit(1);
-    final nextPosition = positions.isEmpty
-        ? 0
-        : ((positions.first['position'] as num?)?.toInt() ?? -1) + 1;
+      await _client.from('playlist_tracks').insert({
+        'playlist_id': playlistId,
+        'track_id': trackId,
+        'position': nextPosition,
+      });
+    }
 
-    await _client.from('playlist_tracks').insert({
-      'playlist_id': playlistId,
-      'track_id': trackId,
-      'position': nextPosition,
-    });
-    await _client
-        .from('playlists')
-        .update({'updated_at': DateTime.now().toUtc().toIso8601String()})
-        .eq('id', playlistId)
-        .eq('user_id', userId);
-    _notifyChanged();
+    // The membership insert is already committed. Always notify observers even
+    // if the secondary playlist timestamp update fails; a retry sees the
+    // existing membership and repairs the timestamp without inserting twice.
+    try {
+      await _touchPlaylist(playlistId, userId);
+    } finally {
+      _notifyChanged();
+    }
   }
 
   Future<void> removeTrackFromPlaylist(String playlistId, String trackId) async {
@@ -242,12 +245,21 @@ class HteLibraryRepository {
         .delete()
         .eq('playlist_id', playlistId)
         .eq('track_id', trackId);
+    try {
+      await _touchPlaylist(playlistId, userId);
+    } finally {
+      // Deletion has already committed; refresh observers even if timestamp
+      // maintenance fails so the removed item does not remain visible.
+      _notifyChanged();
+    }
+  }
+
+  Future<void> _touchPlaylist(String playlistId, String userId) async {
     await _client
         .from('playlists')
         .update({'updated_at': DateTime.now().toUtc().toIso8601String()})
         .eq('id', playlistId)
         .eq('user_id', userId);
-    _notifyChanged();
   }
 
   void _notifyChanged() {
