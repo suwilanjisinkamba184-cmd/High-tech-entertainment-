@@ -17,6 +17,14 @@ using hte::sonic::Engine;
 using hte::sonic::Parameters;
 
 namespace {
+float peak(const std::array<std::int16_t, 9600>& samples) {
+    float maximum = 0.0F;
+    for (const auto sample : samples) {
+        maximum = std::max(maximum, std::abs(static_cast<float>(sample) / 32768.0F));
+    }
+    return maximum;
+}
+
 float rms(const std::array<std::int16_t, 9600>& samples) {
     double sum = 0.0;
     for (std::size_t i = 1000; i < samples.size(); ++i) {
