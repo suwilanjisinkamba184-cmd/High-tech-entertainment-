@@ -300,7 +300,10 @@ class HteFlutterMediaBridge(
                         result.error("invalid_start_index", "The selected queue item is no longer available.", null)
                         return@mainThread
                     }
-                    val startIndex = playableItems.indexOfFirst { it.first == requestedStartIndex }
+                    val startIndex = resolvePlayableQueueStartIndex(
+                        playableItems.map { it.first },
+                        requestedStartIndex,
+                    )
                     if (startIndex < 0) {
                         result.error("invalid_media", "The selected track could not be played. Choose another track.", null)
                         return@mainThread
