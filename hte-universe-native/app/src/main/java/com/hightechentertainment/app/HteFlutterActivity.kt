@@ -68,7 +68,7 @@ class HteFlutterActivity : FlutterActivity() {
                             auth.stopAutoRefreshForCurrentSession()
                             val session = auth.currentSessionOrNull()
                             result.success(session?.let {
-                                mapOf("accessToken" to it.accessToken, "refreshToken" to it.refreshToken)
+                                mapOf("accessToken" to it.accessToken, "refreshToken" to it.refreshToken, "userId" to auth.currentUserOrNull()?.id)
                             })
                         } catch (_: Exception) {
                             result.error("auth_session_unavailable", "Couldn't load the saved account session.", null)
@@ -164,6 +164,7 @@ class HteFlutterActivity : FlutterActivity() {
             if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
                 payload["accessToken"] = accessToken
                 payload["refreshToken"] = refreshToken
+                payload["userId"] = SupabaseClientProvider.client.auth.currentUserOrNull()?.id
             }
         }
         navigationChannel?.invokeMethod("memberCenterSessionUpdated", payload)
