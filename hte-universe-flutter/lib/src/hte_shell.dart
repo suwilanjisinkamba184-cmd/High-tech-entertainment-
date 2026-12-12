@@ -1290,12 +1290,14 @@ void _showOfflineDownloads(BuildContext context) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => const _OfflineDownloadsSheet(),
+    builder: (_) => _OfflineDownloadsSheet(backendConfigured: widget.backendConfigured),
   );
 }
 
 class _OfflineDownloadsSheet extends StatefulWidget {
-  const _OfflineDownloadsSheet();
+  const _OfflineDownloadsSheet({required this.backendConfigured});
+
+  final bool backendConfigured;
 
   @override
   State<_OfflineDownloadsSheet> createState() => _OfflineDownloadsSheetState();
@@ -1303,7 +1305,6 @@ class _OfflineDownloadsSheet extends StatefulWidget {
 
 class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
   final HteAndroidOfflineMediaPort _downloads = HteAndroidOfflineMediaPort();
-  final HteCatalogueRepository _catalogue = HteCatalogueRepository();
   late Future<List<Map<Object?, Object?>>> _future;
 
   @override
@@ -1450,7 +1451,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         final localUri = record['localUri']?.toString() ?? '';
                         final id = record['id'];
                         final mediaId = record['mediaId']?.toString() ?? '';
-                        final canRetry = status.toLowerCase() == 'failed' &&
+                        final canRetry = widget.backendConfigured && status.toLowerCase() == 'failed' &&
                             mediaType.toLowerCase() == 'audio' &&
                             RegExp(r'^[0-9a-fA-F-]{36} = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
                         final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
@@ -2486,7 +2487,7 @@ class _CountPill extends StatelessWidget {
 ).hasMatch(mediaId)) return;
     try {
       // Ask the Edge Function for a new signed URL; never reuse a failed/expired URL.
-      final freshUrl = await _catalogue.prepareTemporaryTrackDownload(mediaId);
+      final freshUrl = await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
       final newId = await _downloads.enqueueTemporaryDownload(
         downloadUrl: freshUrl.toString(),
         title: title,
