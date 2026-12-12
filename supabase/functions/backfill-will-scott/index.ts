@@ -1,12 +1,11 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const PROJECT_REF = "wqrxacjbsldbnoekbkbf";
 const CHANNEL_HANDLE = "willscottzm412";
 const ARTIST_NAME = "Will Scott ZM";
 const ARTIST_SLUG = "will-scott-zm";
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-supabase-access-token",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-backfill-secret",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const reply = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
@@ -25,11 +24,12 @@ function cleanTitle(value: string) {
   const candidate = parts.length > 1 ? parts[parts.length - 1] : normalized;
   return candidate.replace(/\s*\((?:official\s+)?(?:music\s+)?(?:video|audio|lyric\s+video|visualizer)\)\s*/ig, " ").replace(/\s+/g, " ").trim() || normalized;
 }
-async function validateManagementToken(token: string) {
-  const response = await fetch(`https://api.supabase.com/v1/projects/${PROJECT_REF}`, {
-    headers: { authorization: `Bearer ${token}` },
-  });
-  return response.ok;
+// Constant-time string comparison so the secret cannot be guessed by timing.
+function safeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
 }
 async function youtube(apiKey: string, endpoint: string, params: Record<string,string>) {
   const url = new URL("https://www.googleapis.com/youtube/v3/" + endpoint);
@@ -46,10 +46,10 @@ Deno.serve(async (req) => {
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const projectUrl = Deno.env.get("SUPABASE_URL") || "";
   if (!youtubeKey || !serviceKey || !projectUrl) return reply({ error: "YouTube catalogue sync is not configured." }, 503);
-  const token = req.headers.get("x-supabase-access-token") || "";
-  let authorised = false;
-  try { authorised = !!token && await validateManagementToken(token); } catch { authorised = false; }
-  if (!authorised) return reply({ error: "Unauthorized sync request." }, 401);
+  const backfillSecret = Deno.env.get("BACKFILL_SHARED_SECRET") || "";
+  if (!backfillSecret) return reply({ error: "YouTube catalogue sync is not configured." }, 503);
+  const providedSecret = req.headers.get("x-backfill-secret") || "";
+  if (!safeEqual(providedSecret, backfillSecret)) return reply({ error: "Unauthorized sync request." }, 401);
   let body: any;
   try { body = await req.json(); } catch { return reply({ error: "Invalid sync request." }, 400); }
   if (body?.action !== "backfill") return reply({ error: "Unknown sync action." }, 400);
@@ -182,6 +182,6 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("Will Scott ZM catalogue backfill failed", error);
-    return reply({ error: error instanceof Error ? error.message : "Artist catalogue backfill failed." }, 500);
+    return reply({ error: "Artist catalogue backfill failed." }, 500);
   }
 });
