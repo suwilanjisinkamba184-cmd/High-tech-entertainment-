@@ -145,7 +145,6 @@ class OfflineDownloadManager(context: Context) {
                 putString(key, "$mediaType|${Uri.encode(title)}||${Uri.encode(mediaId.orEmpty())}")
             }
         }
-        val sourceUrl: String? = null
         val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: return@mapNotNull null
         cursor.use {
             if (!it.moveToFirst()) {
