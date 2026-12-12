@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.*
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -17,6 +18,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -136,6 +142,9 @@ fun MemberCenter(
             isWorking = true
             try {
                 val mimeType = context.contentResolver.getType(uri).orEmpty()
+                require(mimeType in setOf("image/jpeg", "image/png", "image/webp")) {
+                    "Choose a JPG, PNG or WebP image."
+                }
                 val (stagedFile, measuredSize) = stageProfileImage(context, uri)
                 try {
                     val updatedProfile = stagedFile.inputStream().use { stream ->
@@ -248,8 +257,8 @@ fun MemberCenter(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Outlined.GraphicEq, null, tint = MemberGold, modifier = Modifier.size(27.dp))
                     Column(Modifier.weight(1f)) {
-                        Text("HTE AI Voice Assistant", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Start a live voice session, then say ‘Hey HTE’ to play music, pause, find videos and request eligible downloads. Minimise the assistant while you browse.", color = MemberMuted, fontSize = 11.sp)
+                        Text("HTE Assistant", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Ask questions about official HTE information or use text commands to search the catalogue, play music and navigate HTE Universe. Voice features are being developed separately.", color = MemberMuted, fontSize = 11.sp)
                     }
                 }
                 Button(
@@ -257,9 +266,9 @@ fun MemberCenter(
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MemberGold, contentColor = Color.Black)
                 ) {
-                    Icon(Icons.Outlined.Mic, null)
+                    Icon(Icons.Outlined.ChatBubbleOutline, null)
                     Spacer(Modifier.width(8.dp))
-                    Text("Open HTE AI Voice Assistant")
+                    Text("Open HTE Assistant")
                 }
             }
         }
@@ -281,13 +290,16 @@ fun MemberCenter(
                         scope.launch {
                             isWorking = true
                             statusMessage = null
-                            captureAccountRequest { if (createAccount) AuthRepository().signUp(email, password) else AuthRepository().signIn(email, password) }
-                                .onSuccess {
-                                    isSignedIn = auth.currentUserOrNull() != null
-                                    statusMessage = if (createAccount && !isSignedIn) "Account created. Check your email if confirmation is required." else "Authentication request completed."
-                                }
-                                .onFailure { statusMessage = it.toHteUserMessage("Sign-in could not be completed. Please try again.") }
-                            isWorking = false
+                            try {
+                                captureAccountRequest { if (createAccount) AuthRepository().signUp(email, password) else AuthRepository().signIn(email, password) }
+                                    .onSuccess {
+                                        isSignedIn = auth.currentUserOrNull() != null
+                                        statusMessage = if (createAccount && !isSignedIn) "Account created. Check your email if confirmation is required." else "Authentication request completed."
+                                    }
+                                    .onFailure { statusMessage = it.toHteUserMessage("Sign-in could not be completed. Please try again.") }
+                            } finally {
+                                isWorking = false
+                            }
                         }
                     }, enabled = !isWorking, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MemberGold, contentColor = Color.Black)) {
                         Text(if (isWorking) "Please wait…" else if (createAccount) "Create account" else "Sign in")
@@ -295,13 +307,16 @@ fun MemberCenter(
                     OutlinedButton(onClick = {
                         scope.launch {
                             isWorking = true
-                            captureAccountRequest { AuthRepository().signInWithGoogle(context) }
-                                .onSuccess { native ->
-                                    isSignedIn = auth.currentUserOrNull() != null
-                                    statusMessage = if (native && isSignedIn) "Google sign-in successful. Welcome to HTE Universe." else if (native) "Google verification completed. Loading your HTE account…" else "Continue in the Google sign-in tab. HTE Universe will reopen automatically when sign-in completes."
-                                }
-                                .onFailure { statusMessage = it.toHteUserMessage("Google sign-in could not complete. Check Google Play services and try again.") }
-                            isWorking = false
+                            try {
+                                captureAccountRequest { AuthRepository().signInWithGoogle(context) }
+                                    .onSuccess { native ->
+                                        isSignedIn = auth.currentUserOrNull() != null
+                                        statusMessage = if (native && isSignedIn) "Google sign-in successful. Welcome to HTE Universe." else if (native) "Google verification completed. Loading your HTE account…" else "Continue in the Google sign-in tab. HTE Universe will reopen automatically when sign-in completes."
+                                    }
+                                    .onFailure { statusMessage = it.toHteUserMessage("Google sign-in could not complete. Check Google Play services and try again.") }
+                            } finally {
+                                isWorking = false
+                            }
                         }
                     }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) {
                         Row(
@@ -356,11 +371,16 @@ fun MemberCenter(
                     }
                     OutlinedButton(onClick = {
                         scope.launch {
-                            captureAccountRequest { AuthRepository().signOut() }
-                                .onSuccess { isSignedIn = false; statusMessage = "You have signed out." }
-                                .onFailure { statusMessage = "Sign-out failed. Please try again." }
+                            isWorking = true
+                            try {
+                                captureAccountRequest { AuthRepository().signOut() }
+                                    .onSuccess { isSignedIn = false; statusMessage = "You have signed out." }
+                                    .onFailure { statusMessage = "Sign-out failed. Please try again." }
+                            } finally {
+                                isWorking = false
+                            }
                         }
-                    }, modifier = Modifier.fillMaxWidth()) { Icon(Icons.AutoMirrored.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text("Sign out") }
+                    }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) { Icon(Icons.AutoMirrored.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text(if (isWorking) "Please wait…" else "Sign out") }
                 }
             }
             if (role.equals("owner", true)) {
@@ -372,36 +392,50 @@ fun MemberCenter(
                         OutlinedTextField(value = artistVideoUrl, onValueChange = { artistVideoUrl = it; artistVideoStatus = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Public YouTube video URL") }, placeholder = { Text("https://www.youtube.com/watch?v=...") }, singleLine = true, enabled = !artistVideoSubmitting)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = artistVideoRightsConfirmed, onCheckedChange = { artistVideoRightsConfirmed = it })
-                            Text("I own this video or have permission from the rights holder to submit and share it on HTE.", color = MemberMuted, fontSize = 11.sp)
+                            Text(
+                                "I own this video or have permission from the rights holder to submit and share it on HTE.",
+                                color = MemberMuted,
+                                fontSize = 11.sp,
+                                modifier = Modifier.weight(1f)
+                                    .clickable(role = Role.Checkbox, onClickLabel = "Confirm video submission rights") {
+                                        artistVideoRightsConfirmed = !artistVideoRightsConfirmed
+                                    }
+                                    .semantics { stateDescription = if (artistVideoRightsConfirmed) "Checked" else "Not checked" }
+                            )
                         }
                         Button(onClick = {
                             scope.launch {
                                 artistVideoSubmitting = true; artistVideoStatus = null; artistVideoSuccess = false
-                                captureAccountRequest {
-                                    require(artistVideoUrl.isNotBlank()) { "Enter a public YouTube video URL." }
-                                    require(artistVideoRightsConfirmed) { "Confirm that you own or are authorised to submit this video." }
-                                    val canonicalVideoUrl = when (val route = YouTubeLinkClassifier.classify(artistVideoUrl)) {
-                                        is YouTubeSubmissionRoute.SingleVideo -> route.canonicalWatchUrl
-                                        is YouTubeSubmissionRoute.Playlist -> throw IllegalArgumentException("Playlist links cannot be submitted as a single video. Paste an individual video link.")
-                                        is YouTubeSubmissionRoute.Channel -> throw IllegalArgumentException("Channel links cannot be submitted as a single video. Paste an individual video link.")
-                                        is YouTubeSubmissionRoute.Invalid -> throw IllegalArgumentException(route.userMessage)
-                                    }
-                                    SupabaseClientProvider.client.functions.invoke("submit-public-video", body = buildJsonObject {
-                                        put("url", canonicalVideoUrl)
-                                        put("rights_confirmed", true)
-                                    })
-                                }.onSuccess {
-                                    artistVideoUrl = ""; artistVideoRightsConfirmed = false; artistVideoSuccess = true
-                                    artistVideoStatus = "Your video has been published to the shared HTE catalogue."
-                                    onVideoSubmitted()
-                                }.onFailure { artistVideoStatus = it.toHteUserMessage("Video submission failed. Check the YouTube link and try again.") }
-                                artistVideoSubmitting = false
+                                try {
+                                    captureAccountRequest {
+                                        require(artistVideoUrl.isNotBlank()) { "Enter a public YouTube video URL." }
+                                        require(artistVideoRightsConfirmed) { "Confirm that you own or are authorised to submit this video." }
+                                        val canonicalVideoUrl = when (val route = YouTubeLinkClassifier.classify(artistVideoUrl)) {
+                                            is YouTubeSubmissionRoute.SingleVideo -> route.canonicalWatchUrl
+                                            is YouTubeSubmissionRoute.Playlist -> throw IllegalArgumentException("Playlist links cannot be submitted as a single video. Paste an individual video link.")
+                                            is YouTubeSubmissionRoute.Channel -> throw IllegalArgumentException("Channel links cannot be submitted as a single video. Paste an individual video link.")
+                                            is YouTubeSubmissionRoute.Invalid -> throw IllegalArgumentException(route.userMessage)
+                                        }
+                                        SupabaseClientProvider.client.functions.invoke("submit-public-video", body = buildJsonObject {
+                                            put("url", canonicalVideoUrl)
+                                            put("rights_confirmed", true)
+                                        })
+                                    }.onSuccess {
+                                        artistVideoUrl = ""; artistVideoRightsConfirmed = false; artistVideoSuccess = true
+                                        artistVideoStatus = "Your video has been published to the shared HTE catalogue."
+                                        onVideoSubmitted()
+                                    }.onFailure { artistVideoStatus = it.toHteUserMessage("Video submission failed. Check the YouTube link and try again.") }
+                                } finally {
+                                    artistVideoSubmitting = false
+                                }
                             }
                         }, enabled = !artistVideoSubmitting && artistVideoUrl.isNotBlank() && artistVideoRightsConfirmed, modifier = Modifier.fillMaxWidth(), colors = ButtonDefaults.buttonColors(containerColor = MemberGold, contentColor = Color.Black)) {
                             if (artistVideoSubmitting) CircularProgressIndicator(Modifier.size(17.dp), color = Color.Black, strokeWidth = 2.dp) else Icon(Icons.Outlined.VideoLibrary, null)
                             Spacer(Modifier.width(8.dp)); Text(if (artistVideoSubmitting) "Verifying video…" else "Submit video to HTE")
                         }
-                        artistVideoStatus?.let { Text(it, color = if (artistVideoSuccess) Color(0xFF8BCB9B) else MemberGold, fontSize = 11.sp) }
+                        artistVideoStatus?.let {
+                            Text(it, color = if (artistVideoSuccess) Color(0xFF8BCB9B) else MemberGold, fontSize = 11.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                        }
                         Text("Only public YouTube videos can be submitted. HTE embeds the original video; it does not copy or re-upload YouTube media.", color = MemberMuted, fontSize = 10.sp)
                     }
                 }
@@ -457,7 +491,9 @@ fun MemberCenter(
                 }
             }
         }
-        statusMessage?.let { message -> item { Text(message, color = MemberGold, fontSize = 12.sp) } }
+        statusMessage?.let { message ->
+            item { Text(message, color = MemberGold, fontSize = 12.sp, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) }
+        }
     }
 
     if (showSettings) {

@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    branches: [main]
+    branches: [main, 'release/**', 'feat/**']
   schedule:
     - cron: '23 4 * * 2'
   workflow_dispatch:
@@ -46,68 +46,57 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Set up Flutter for Android host analysis
+        if: matrix.language == 'java-kotlin'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+          pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
+
+      - name: Resolve Flutter dependencies for Android analysis
+        if: matrix.language == 'java-kotlin'
+        working-directory: hte-universe-flutter
+        run: flutter pub get
+
       - name: Set up Gradle 9.6 for Android analysis
         if: matrix.language == 'java-kotlin'
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
 
-      # Reuse the Android SDK manager available on GitHub-hosted Ubuntu runners.
-      # Android 37 preview is published as android-37.0, not android-37.
-      - name: Install Android SDK 37 preview using the runner SDK manager
+      - name: Install Android SDK 37 for analysis
         if: matrix.language == 'java-kotlin'
-        shell: bash
+        uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
+        with:
+          packages: |
+            platform-tools
+            platforms/android-37.0
+            build-tools/37.0.0
+            ndk;28.2.13676358
+            cmake;3.22.1
+
+      - name: Link and validate Android SDK 37
+        if: matrix.language == 'java-kotlin'
         run: |
           set -euo pipefail
-
-          SDKMANAGER="$(command -v sdkmanager || true)"
-          if [[ -z "$SDKMANAGER" ]]; then
-            for sdk_root in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" /usr/local/lib/android/sdk /opt/android-sdk; do
-              [[ -n "$sdk_root" && -d "$sdk_root/cmdline-tools" ]] || continue
-              SDKMANAGER="$(find "$sdk_root/cmdline-tools" -type f -name sdkmanager -print -quit)"
-              [[ -n "$SDKMANAGER" ]] && break
-            done
+          test -d "$ANDROID_HOME/platforms/android-37.0"
+          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
+            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
           fi
+          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
 
-          if [[ -z "$SDKMANAGER" || ! -x "$SDKMANAGER" ]]; then
-            echo "::error::Android sdkmanager was not found on the GitHub-hosted runner."
-            exit 1
-          fi
-
-          SDKMANAGER="$(readlink -f "$SDKMANAGER")"
-          SDK_ROOT="${SDKMANAGER%/cmdline-tools/*}"
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
-
-          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null || true
-
-          installed=false
-          for attempt in 1 2 3; do
-            echo "Installing Android SDK 37 preview (attempt $attempt/3)"
-            if "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-37.0" "build-tools;37.0.0"; then
-              installed=true
-              break
-            fi
-            if [[ "$attempt" -lt 3 ]]; then
-              sleep $((attempt * 15))
-            fi
-          done
-
-          if [[ "$installed" != true ]]; then
-            echo "::error::Android SDK 37.0 installation failed after three attempts."
-            exit 1
-          fi
-
-          test -d "$SDK_ROOT/platforms/android-37.0"
-          if [[ ! -e "$SDK_ROOT/platforms/android-37" ]]; then
-            ln -s "$SDK_ROOT/platforms/android-37.0" "$SDK_ROOT/platforms/android-37"
-          fi
-          test -x "$SDK_ROOT/build-tools/37.0.0/aapt"
+      - name: Build Flutter module AARs for Android analysis
+        if: matrix.language == 'java-kotlin'
+        run: bash .github/scripts/build-hte-flutter-aar.sh
 
       - name: Build Android sources for CodeQL
         if: matrix.language == 'java-kotlin'
         working-directory: hte-universe-native
-        run: gradle --no-daemon :app:assembleDebug
+        run: gradle --no-daemon :app:assembleDebug --stacktrace
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4

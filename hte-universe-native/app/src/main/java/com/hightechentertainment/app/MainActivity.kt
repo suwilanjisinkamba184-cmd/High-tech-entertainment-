@@ -19,10 +19,11 @@ import com.hightechentertainment.app.data.SupabaseClientProvider
 import com.hightechentertainment.app.media.HtePlaybackController
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import com.hightechentertainment.app.ui.design.HteTheme
+import androidx.media3.common.util.UnstableApi
 
 private val Obsidian = com.hightechentertainment.app.ui.design.HteColors.Obsidian
 
-internal const val HTE_STARTUP_TAGLINE = "Music. Beats. Production. Beyond."
+internal const val HTE_STARTUP_TAGLINE = "Music. Creativity. Connection."
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +72,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+@androidx.annotation.OptIn(UnstableApi::class)
 @Composable
 private fun HteUniverseApp() {
     var splashFinished by remember { mutableStateOf(false) }

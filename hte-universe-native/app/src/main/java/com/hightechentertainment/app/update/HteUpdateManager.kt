@@ -68,6 +68,9 @@ internal fun isNativeReleaseNewer(tag: String, currentVersionName: String, curre
 
 private class RetryableUpdateCheckException(message: String) : java.io.IOException(message)
 
+internal fun hasValidPublishedUpdateChecksum(value: String?): Boolean =
+    value?.matches(Regex("[a-fA-F0-9]{64}")) == true
+
 class HteUpdateManager(private val context: Context) {
     private val updateDirectory = File(context.filesDir, "updates")
 
@@ -151,6 +154,9 @@ class HteUpdateManager(private val context: Context) {
         onProgress: (HteDownloadProgress) -> Unit
     ): File = withContext(Dispatchers.IO) {
         require(url.startsWith("https://")) { "Updates must be downloaded over HTTPS." }
+        require(hasValidPublishedUpdateChecksum(expectedSha256)) {
+            "This update has no valid published SHA-256 checksum, so it was not downloaded."
+        }
         updateDirectory.mkdirs()
         val partial = File(updateDirectory, "HTE-Universe-update.apk.part")
         val complete = File(updateDirectory, "HTE-Universe-update.apk")

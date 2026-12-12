@@ -5,12 +5,18 @@ on:
     branches: [main]
     paths:
       - "hte-universe-native/**"
+      - "hte-universe-flutter/**"
+      - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
   pull_request:
     branches: [main]
     paths:
       - "hte-universe-native/**"
+      - "hte-universe-flutter/**"
+      - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
   workflow_dispatch:
@@ -35,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        api-level: [34, 35]
+        api-level: [34, 35, 36]
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
@@ -57,12 +63,27 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+          pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
+      - name: Validate Flutter UI module
+        working-directory: hte-universe-flutter
+        run: |
+          set -euo pipefail
+          flutter pub get
+          flutter analyze
+          flutter test
       - uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
         with:
           packages: |
             platform-tools
             platforms/android-37.0
             build-tools/37.0.0
+            ndk;28.2.13676358
+            cmake;3.22.1
       - name: Validate Android SDK 37 installation
         run: |
           set -euo pipefail
@@ -72,6 +93,14 @@ jobs:
           fi
           test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -d "$ANDROID_HOME/ndk/28.2.13676358"
+          test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+      - name: Build Flutter module AARs for native Android integration
+        run: |
+          set -euo pipefail
+          bash ../.github/scripts/build-hte-flutter-aar.sh
+          test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_debug/1.0/flutter_debug-1.0.aar
+          test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_release/1.0/flutter_release-1.0.aar
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
@@ -150,8 +179,40 @@ jobs:
             hte-universe-native/app/build/outputs/androidTest-results/**
       - name: Run debug lint
         run: gradle --no-daemon :app:lintDebug --console=plain
+      # Build a side-by-side debug package for physical-device acceptance; never replace production.
+      - name: Assemble isolated Android 14 device-test APK
+        if: matrix.api-level == 34 && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:assembleDebug --console=plain
+          APK="app/build/outputs/apk/debug/app-debug.apk"
+          SIGNER="$ANDROID_HOME/build-tools/37.0.0/apksigner"
+          AAPT="$ANDROID_HOME/build-tools/37.0.0/aapt"
+          test -s "$APK"
+          BADGING=$("$AAPT" dump badging "$APK")
+          printf '%s\\n' "$BADGING" | grep -F "package: name='com.hightechentertainment.app.dev' versionCode='55' versionName='4.3.1-dev'"
+          DEBUG_CERT=$("$SIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
+          TRUSTED_CERT_SHA256="6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa"
+          test -n "$DEBUG_CERT"
+          test "$DEBUG_CERT" != "$TRUSTED_CERT_SHA256"
+          mkdir -p app/build/outputs/apk/debug
+          sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
+          echo "PASS: isolated .dev APK uses a non-production debug certificate."
+      - name: Upload isolated Android 14 device-test APK
+        if: matrix.api-level == 34 && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-artifact@v6
+        with:
+          name: hte-universe-4.3.1-build55-android14-device-test-debug
+          path: |
+            hte-universe-native/app/build/outputs/apk/debug/app-debug.apk
+            hte-universe-native/app/build/outputs/apk/debug/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
       - name: Run release lint
         run: gradle --no-daemon :app:lintRelease --console=plain
+      - name: Assemble unsigned minified release for R8 validation
+        if: matrix.api-level == 35 && env.BUILD_SIGNED_CANDIDATE != 'true' && env.PUBLISH_RELEASE != 'true'
+        run: gradle --no-daemon :app:assembleRelease --console=plain
 
       # Same-repository PRs build a signed production candidate for installation testing.
       # No debug APK is produced or presented as the installable application.

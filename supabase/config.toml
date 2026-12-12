@@ -26,3 +26,6 @@ verify_jwt = false
 
 [functions.sync-artist-catalogue]
 verify_jwt = false
+
+[functions.hte-assistant]
+verify_jwt = true

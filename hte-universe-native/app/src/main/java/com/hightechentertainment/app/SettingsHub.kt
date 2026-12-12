@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hightechentertainment.app.media.HteAudioEffects
 import com.hightechentertainment.app.media.HtePlaybackService
+import com.hightechentertainment.app.media.HteSonicNative
 import com.hightechentertainment.app.media.OfflineDownloadManager
 import com.hightechentertainment.app.update.HteDownloadProgress
 import com.hightechentertainment.app.update.HteUpdateInfo
@@ -73,12 +74,20 @@ fun HteSettingsScreen(
     var eqEnabled by remember { mutableStateOf(settingsStore.equalizerEnabled) }
     var eqPreset by remember { mutableStateOf(settingsStore.equalizerPreset) }
     var eqBands by remember { mutableStateOf(settingsStore.equalizerBands()) }
+    var sonicEnabled by remember { mutableStateOf(settingsStore.sonicEngineEnabled) }
+    var sonicBassBoost by remember { mutableStateOf(settingsStore.sonicBassBoostDb) }
+    var sonicStereoWidth by remember { mutableStateOf(settingsStore.sonicStereoWidth) }
+    var sonicCompressor by remember { mutableStateOf(settingsStore.sonicCompressorAmount) }
     var showCustomEqualizer by remember { mutableStateOf(false) }
     var networkPolicy by remember { mutableStateOf(settingsStore.networkPolicy) }
     var updateNetworkPolicy by remember { mutableStateOf(settingsStore.updateNetworkPolicy) }
     var streamingQuality by remember { mutableStateOf(settingsStore.streamingQuality) }
     var videoQuality by remember { mutableStateOf(settingsStore.videoQuality) }
     var downloads by remember { mutableStateOf(emptyList<com.hightechentertainment.app.media.OfflineDownloadRecord>()) }
+    var isLoadingDownloads by remember { mutableStateOf(true) }
+    var downloadsError by remember { mutableStateOf<String?>(null) }
+    var deletingDownloadId by remember { mutableStateOf<Long?>(null) }
+    var deleteDownloadConfirmation by remember { mutableStateOf<com.hightechentertainment.app.media.OfflineDownloadRecord?>(null) }
     var showClearDownloads by remember { mutableStateOf(false) }
     var showClearData by remember { mutableStateOf(false) }
     var updateInfo by remember { mutableStateOf<HteUpdateInfo?>(null) }
@@ -105,7 +114,19 @@ fun HteSettingsScreen(
     }
 
     fun refreshDownloads() {
-        scope.launch { downloads = withContext(Dispatchers.IO) { downloadManager.getDownloads() } }
+        scope.launch {
+            isLoadingDownloads = true
+            downloadsError = null
+            try {
+                downloads = withContext(Dispatchers.IO) { downloadManager.getDownloads() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                downloadsError = "Downloaded files could not be loaded. Check your device storage and try again."
+            } finally {
+                isLoadingDownloads = false
+            }
+        }
     }
     fun checkForUpdates() {
         scope.launch {
@@ -157,9 +178,16 @@ fun HteSettingsScreen(
         refreshDownloads()
         checkForUpdates()
     }
-    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId) {
+    fun applyEqualizerIfCompatible(enabled: Boolean, bands: List<Int>) {
+        if (!HtePlaybackService.isSonicEngineSelected) {
+            HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, enabled, bands)
+        }
+    }
+    DisposableEffect(eqEnabled, eqBands, HtePlaybackService.activeAudioSessionId, HtePlaybackService.isSonicEngineSelected) {
         val session = HtePlaybackService.activeAudioSessionId
-        if (session > 0) HteAudioEffects.apply(session, eqEnabled, eqBands)
+        if (session > 0 && !HtePlaybackService.isSonicEngineSelected) {
+            HteAudioEffects.apply(session, eqEnabled, eqBands)
+        }
         onDispose { }
     }
 
@@ -189,8 +217,8 @@ fun HteSettingsScreen(
             item {
                 SettingsCard {
                     SettingsActionRow(
-                        "HTE AI Voice Assistant",
-                        "Search music, navigate HTE Universe and control playback by voice.",
+                        "HTE Assistant",
+                        "Ask about official HTE information, search the catalogue, play music and navigate HTE Universe.",
                         onVoiceAssistant
                     )
                 }
@@ -206,10 +234,80 @@ fun HteSettingsScreen(
                         autoplay = it; settingsStore.autoplayNext = it; onSettingsChanged()
                     }
                     SettingsDivider()
-                    SettingsSwitch("Equalizer", "Apply sound processing to HTE music playback", eqEnabled) {
+                    SettingsSwitch(
+                        "Equalizer",
+                        if (sonicEnabled || HtePlaybackService.isSonicEngineSelected) "Control the 10-band EQ inside HTE Sonic; changes apply when the playback service restarts."
+                        else "Apply Android sound processing to HTE music playback.",
+                        eqEnabled,
+                    ) {
                         eqEnabled = it; settingsStore.equalizerEnabled = it
-                        val applied = HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
-                        if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        if (HtePlaybackService.isSonicEngineSelected) {
+                            statusMessage = "Equalizer setting saved for HTE Sonic. Restart the playback service to apply it."
+                        } else {
+                            val applied = HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, it, eqBands)
+                            if (it && !applied) statusMessage = "Start music playback to activate the equalizer on this device."
+                        }
+                    }
+                    SettingsDivider()
+                    SettingsSwitch(
+                        "HTE Sonic Engine",
+                        if (HteSonicNative.isAvailable) "Enable HTE's native C++ equalizer, bass, compressor and stereo processing."
+                        else "Native DSP library is not available in this installation.",
+                        sonicEnabled,
+                        enabled = HteSonicNative.isAvailable,
+                    ) { enabled ->
+                        sonicEnabled = enabled
+                        settingsStore.sonicEngineEnabled = enabled
+                        statusMessage = if (enabled) {
+                            "HTE Sonic Engine enabled in settings. Restart HTE Universe playback to activate the native processor."
+                        } else {
+                            "HTE Sonic Engine disabled in settings. Restart HTE Universe playback to return to Android audio effects."
+                        }
+                        onSettingsChanged()
+                    }
+                    Text(
+                        when {
+                            !HteSonicNative.isAvailable -> "ENGINE STATUS · Native DSP library unavailable; Android audio effects remain in use."
+                            HtePlaybackService.isSonicEngineSelected -> "ENGINE STATUS · HTE Sonic Engine is selected for this Media3 session; supported decoded PCM streams are processed."
+                            sonicEnabled -> "ENGINE STATUS · Enabled; restart playback service to activate native processing."
+                            else -> "ENGINE STATUS · Disabled; Android Equalizer remains available."
+                        },
+                        color = SettingsMuted,
+                        fontSize = 10.sp,
+                    )
+                    if (sonicEnabled && HteSonicNative.isAvailable) {
+                        Text("HTE SONIC CONTROLS", color = SettingsGold, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
+                        Text("These values are saved immediately and applied when the Media3 playback service next starts.", color = SettingsMuted, fontSize = 10.sp)
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Bass enhancement", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${sonicBassBoost.toInt()} dB", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicBassBoost, onValueChange = {
+                                sonicBassBoost = it
+                                settingsStore.sonicBassBoostDb = it
+                            }, valueRange = -6f..9f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Stereo width", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${(sonicStereoWidth * 100).toInt()}%", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicStereoWidth, onValueChange = {
+                                sonicStereoWidth = it
+                                settingsStore.sonicStereoWidth = it
+                            }, valueRange = 0f..1.5f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Compressor", color = SettingsSilver, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                                Text("${(sonicCompressor * 100).toInt()}%", color = SettingsGold, fontSize = 12.sp)
+                            }
+                            Slider(value = sonicCompressor, onValueChange = {
+                                sonicCompressor = it
+                                settingsStore.sonicCompressorAmount = it
+                            }, valueRange = 0f..1f, colors = SliderDefaults.colors(thumbColor = SettingsGold, activeTrackColor = SettingsGold))
+                        }
                     }
                     Text("SOUND PROFILE", color = SettingsGold, fontSize = 10.sp, letterSpacing = 1.5.sp, fontWeight = FontWeight.Bold)
                     SettingsChips(listOf("FLAT", "BASS", "VOCAL", "STUDIO", "AFROBEAT", "DANCEHALL", "DRILL", "GOSPEL"), eqPreset) { preset ->
@@ -225,7 +323,7 @@ fun HteSettingsScreen(
                             else -> List(10) { 0 }
                         }
                         eqBands = values; settingsStore.setEqualizerBands(values)
-                        HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, eqEnabled, values)
+                        applyEqualizerIfCompatible(eqEnabled, values)
                     }
                     TextButton(
                         onClick = { showCustomEqualizer = !showCustomEqualizer },
@@ -258,7 +356,7 @@ fun HteSettingsScreen(
                                         val updated = eqBands.toMutableList().also { it[index] = value.toInt() }
                                         eqBands = updated; eqPreset = "CUSTOM"
                                         settingsStore.equalizerPreset = "CUSTOM"; settingsStore.setEqualizerBands(updated)
-                                        HteAudioEffects.apply(HtePlaybackService.activeAudioSessionId, eqEnabled, updated)
+                                        applyEqualizerIfCompatible(eqEnabled, updated)
                                     },
                                     valueRange = -12f..12f,
                                     enabled = eqEnabled,
@@ -285,15 +383,16 @@ fun HteSettingsScreen(
                 SettingsSection("NETWORK & DOWNLOADS", "Control data use and offline files")
                 SettingsCard {
                     Text("Media download network", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    SettingsChips(listOf("WIFI_ONLY", "WIFI + MOBILE"), if (networkPolicy == "WIFI_ONLY") "WIFI_ONLY" else "WIFI + MOBILE") {
-                        networkPolicy = if (it == "WIFI_ONLY") "WIFI_ONLY" else "WIFI_AND_MOBILE"
+                    SettingsChips(listOf("Wi-Fi only", "Wi-Fi + mobile"), if (networkPolicy == "WIFI_ONLY") "Wi-Fi only" else "Wi-Fi + mobile") {
+                        networkPolicy = if (it == "Wi-Fi only") "WIFI_ONLY" else "WIFI_AND_MOBILE"
                         settingsStore.networkPolicy = networkPolicy
                         onSettingsChanged()
                     }
                     Text("Update download network", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    SettingsChips(listOf("WIFI_ONLY", "WIFI + MOBILE"), if (updateNetworkPolicy == "WIFI_ONLY") "WIFI_ONLY" else "WIFI + MOBILE") {
-                        updateNetworkPolicy = if (it == "WIFI_ONLY") "WIFI_ONLY" else "WIFI_AND_MOBILE"
+                    SettingsChips(listOf("Wi-Fi only", "Wi-Fi + mobile"), if (updateNetworkPolicy == "WIFI_ONLY") "Wi-Fi only" else "Wi-Fi + mobile") {
+                        updateNetworkPolicy = if (it == "Wi-Fi only") "WIFI_ONLY" else "WIFI_AND_MOBILE"
                         settingsStore.updateNetworkPolicy = updateNetworkPolicy
+                        onSettingsChanged()
                     }
                     SettingsDivider()
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -310,27 +409,44 @@ fun HteSettingsScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Downloaded files", color = Color.White, fontWeight = FontWeight.SemiBold)
-                            Text("${downloads.size} saved or in-progress items", color = SettingsMuted, fontSize = 11.sp)
+                            Text(
+                                when {
+                                    isLoadingDownloads -> "Checking this device…"
+                                    downloadsError != null -> "Could not refresh downloads"
+                                    else -> "${downloads.size} saved or in-progress items"
+                                },
+                                color = SettingsMuted,
+                                fontSize = 11.sp
+                            )
                         }
-                        TextButton(onClick = { refreshDownloads() }) { Text("Refresh", color = SettingsGold) }
+                        TextButton(onClick = { refreshDownloads() }, enabled = !isLoadingDownloads) { Text("Refresh", color = SettingsGold) }
                     }
-                    if (downloads.isNotEmpty()) {
+                    if (isLoadingDownloads) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            CircularProgressIndicator(Modifier.size(18.dp), color = SettingsGold, strokeWidth = 2.dp)
+                            Text("Loading downloaded files…", color = SettingsMuted, fontSize = 11.sp)
+                        }
+                    } else if (downloadsError != null) {
+                        Text(downloadsError.orEmpty(), color = SettingsMuted, fontSize = 11.sp)
+                        TextButton(onClick = { refreshDownloads() }) { Text("Try again", color = SettingsGold) }
+                    } else if (downloads.isNotEmpty()) {
                         downloads.take(8).forEach { record ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(record.title, color = SettingsSilver, fontSize = 12.sp, maxLines = 1)
                                     Text("${record.mediaType.uppercase()} · ${record.status}", color = SettingsMuted, fontSize = 10.sp)
                                 }
-                                IconButton(onClick = {
-                                    scope.launch {
-                                        withContext(Dispatchers.IO) { downloadManager.remove(record.id) }
-                                        refreshDownloads()
-                                    }
-                                }) { Icon(Icons.Outlined.DeleteOutline, "Delete ${record.title}", tint = SettingsGold) }
+                                IconButton(
+                                    onClick = { deleteDownloadConfirmation = record },
+                                    enabled = deletingDownloadId != record.id
+                                ) {
+                                    if (deletingDownloadId == record.id) CircularProgressIndicator(Modifier.size(18.dp), color = SettingsGold, strokeWidth = 2.dp)
+                                    else Icon(Icons.Outlined.DeleteOutline, "Delete ${record.title}", tint = SettingsGold)
+                                }
                             }
                         }
                         if (downloads.size > 8) Text("Showing 8 of ${downloads.size} downloads. Manage the full library in Library.", color = SettingsMuted, fontSize = 10.sp)
-                        TextButton(onClick = { showClearDownloads = true }) { Text("Delete all downloaded files", color = Color(0xFFFF8A80)) }
+                        TextButton(onClick = { showClearDownloads = true }, enabled = deletingDownloadId == null) { Text("Delete all downloaded files", color = Color(0xFFFF8A80)) }
                     } else {
                         Text("No downloaded files are registered on this device.", color = SettingsMuted, fontSize = 11.sp)
                     }
@@ -465,6 +581,34 @@ fun HteSettingsScreen(
         }
     }
 
+    deleteDownloadConfirmation?.let { record ->
+        AlertDialog(
+            onDismissRequest = { deleteDownloadConfirmation = null },
+            title = { Text("Remove downloaded file?") },
+            text = { Text("Remove ‘${record.title}’ from this device? This does not delete the online HTE catalogue item.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleteDownloadConfirmation = null
+                    scope.launch {
+                        deletingDownloadId = record.id
+                        try {
+                            withContext(Dispatchers.IO) { downloadManager.remove(record.id) }
+                            statusMessage = "${record.title} was removed from this device."
+                            refreshDownloads()
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            statusMessage = "Could not remove this download. Please retry."
+                        } finally {
+                            deletingDownloadId = null
+                        }
+                    }
+                }) { Text("Remove", color = Color(0xFFFF8A80)) }
+            },
+            dismissButton = { TextButton(onClick = { deleteDownloadConfirmation = null }) { Text("Cancel") } }
+        )
+    }
+
     if (showClearDownloads) {
         AlertDialog(
             onDismissRequest = { showClearDownloads = false },
@@ -530,13 +674,19 @@ private fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun SettingsSwitch(title: String, subtitle: String, checked: Boolean, onChanged: (Boolean) -> Unit) {
+private fun SettingsSwitch(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChanged: (Boolean) -> Unit,
+) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             Text(subtitle, color = SettingsMuted, fontSize = 11.sp)
         }
-        Switch(checked = checked, onCheckedChange = onChanged, colors = SwitchDefaults.colors(checkedThumbColor = SettingsBackground, checkedTrackColor = SettingsGold))
+        Switch(checked = checked, onCheckedChange = onChanged, enabled = enabled, colors = SwitchDefaults.colors(checkedThumbColor = SettingsBackground, checkedTrackColor = SettingsGold))
     }
 }
 

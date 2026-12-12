@@ -20,30 +20,28 @@ class HteSplashSmokeTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun startupDisplaysOfficialLogoAndApprovedBranding() {
+    fun startupDisplaysApprovedBrandingAndOfficialLogo() {
         // Wait for the final animated branding element so assertions are not
         // racing the splash's staged subtitle/tagline reveal.
         composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithContentDescription("High-Tech Entertainment official logo")
-                .fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithText("HTE UNIVERSE")
+            composeRule.onAllNodesWithText("HTE UNIVERSE")
                     .fetchSemanticsNodes().isNotEmpty() &&
                 composeRule.onAllNodesWithText(HTE_STARTUP_TAGLINE.uppercase())
                     .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("High-Tech Entertainment official logo").fetchSemanticsNode()
         composeRule.onNodeWithText("HTE UNIVERSE").fetchSemanticsNode()
         composeRule.onNodeWithText(HTE_STARTUP_TAGLINE.uppercase()).fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("High-Tech Entertainment official logo").fetchSemanticsNode()
     }
 
     @Test
     fun homeVoiceEntryOpensCompactAssistant() {
         composeRule.waitUntil(timeoutMillis = 25_000) {
-            composeRule.onAllNodesWithContentDescription("Open HTE AI Voice Assistant")
+            composeRule.onAllNodesWithContentDescription("Open HTE Assistant")
                 .fetchSemanticsNodes().isNotEmpty()
         }
-        composeRule.onNodeWithContentDescription("Open HTE AI Voice Assistant").performClick()
-        composeRule.onNodeWithText("HTE AI Voice Assistant").fetchSemanticsNode()
+        composeRule.onNodeWithContentDescription("Open HTE Assistant").performClick()
+        composeRule.onNodeWithText("HTE Assistant").fetchSemanticsNode()
     }
 
     @Test

@@ -1,6 +1,6 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import PublicBookingForm from '~/components/PublicBookingForm';
+import PublicBookingForm from '@/components/PublicBookingForm';
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/bookings/';
 ---
@@ -31,5 +31,6 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
   .booking-form-heading p,.booking-help p{color:#a7a7a7;line-height:1.7}
   .booking-help{margin-top:32px;padding:28px;border:1px solid #ffffff18;border-radius:16px;background:#ffffff05}
   .booking-help h2{font-size:1.45rem}
+  .booking-status{min-height:1.5em}.booking-status.error{color:#ff8e8e}.booking-status.success{color:#9bd7a5}.booking-status.info{color:#d8c18b}
   @media(max-width:560px){.focused-route{width:calc(100% - 24px)}.booking-form-panel{padding:18px}}
 </style>

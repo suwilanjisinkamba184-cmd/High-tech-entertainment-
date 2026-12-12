@@ -2,12 +2,13 @@ package com.hightechentertainment.app.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Looper
 import androidx.annotation.OptIn
+import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
-import com.google.common.util.concurrent.MoreExecutors
 import java.util.IdentityHashMap
 
 @OptIn(markerClass = [UnstableApi::class])
@@ -55,11 +56,14 @@ object HtePlaybackController {
                     // Ignore failures from a connection whose last consumer has already left.
                     if (stillLeased) onError(error)
                 }
-        }, MoreExecutors.directExecutor())
+        }, ContextCompat.getMainExecutor(context))
         return future
     }
 
     fun isConnected(): Boolean = activeController != null
+
+    /** Read-only access for the Flutter platform bridge; playback remains owned by Media3. */
+    fun controllerOrNull(): MediaController? = activeController
 
     /** Executes only actions that the active Media3 player can actually perform. */
     fun performAction(action: String): Boolean {
@@ -80,6 +84,9 @@ object HtePlaybackController {
     fun stop() { activeController?.stop() }
 
     fun release(future: ListenableFuture<MediaController>) {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "MediaController leases must be released on the Android main thread."
+        }
         val shouldRelease = synchronized(this) {
             val leases = connectionLeases[future] ?: return
             if (leases > 1) {
