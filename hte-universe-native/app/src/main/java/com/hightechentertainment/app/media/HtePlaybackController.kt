@@ -2,6 +2,7 @@ package com.hightechentertainment.app.media
 
 import android.content.ComponentName
 import android.content.Context
+import android.os.Looper
 import androidx.annotation.OptIn
 import androidx.core.content.ContextCompat
 import androidx.media3.common.util.UnstableApi
@@ -83,6 +84,9 @@ object HtePlaybackController {
     fun stop() { activeController?.stop() }
 
     fun release(future: ListenableFuture<MediaController>) {
+        check(Looper.myLooper() == Looper.getMainLooper()) {
+            "MediaController leases must be released on the Android main thread."
+        }
         val shouldRelease = synchronized(this) {
             val leases = connectionLeases[future] ?: return
             if (leases > 1) {
