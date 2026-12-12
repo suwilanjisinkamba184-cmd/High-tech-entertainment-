@@ -1,5 +1,10 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import {
+  allRetrievedFilesAreApproved,
+  createUserRateLimiter,
+  parseAllowedFileIds,
+} from "./knowledge-policy.ts";
 
 const OFFICIAL_ORIGINS = new Set([
   "https://suwilanjisinkamba184-cmd.github.io",
@@ -9,6 +14,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
 };
+const allowAssistantRequest = createUserRateLimiter(12, 60_000);
 const NOT_IN_KNOWLEDGE =
   "I don't have that information in the approved HTE knowledge available to me. Please check the official HTE website or contact HTE support.";
 
@@ -105,14 +111,15 @@ Deno.serve(async (req) => {
   const publishableKey = getPublishableKey();
   const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
   const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
+  const allowedFileIds = parseAllowedFileIds(Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS"));
   const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "gpt-6.2-astra").trim();
 
   if (!supabaseUrl || !publishableKey) {
     console.error("HTE Assistant is missing Supabase server configuration.");
     return respond({ error: "HTE Assistant is not configured yet." }, 503, origin);
   }
-  if (!openAiKey || !vectorStoreId) {
-    console.error("HTE Assistant requires OPENAI_API_KEY and HTE_KNOWLEDGE_VECTOR_STORE_ID.");
+  if (!openAiKey || !vectorStoreId || allowedFileIds.size === 0) {
+    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, and HTE_KNOWLEDGE_ALLOWED_FILE_IDS.");
     return respond({ error: "HTE Assistant is being prepared. Its approved knowledge service is not active yet." }, 503, origin);
   }
 
@@ -123,6 +130,9 @@ Deno.serve(async (req) => {
   const { data, error } = await supabase.auth.getUser(accessToken);
   if (error || !data.user) {
     return respond({ error: "Your HTE sign-in session is invalid. Sign in again." }, 401, origin);
+  }
+  if (!allowAssistantRequest(data.user.id)) {
+    return respond({ error: "HTE Assistant is receiving requests too quickly. Please wait one minute and try again." }, 429, origin);
   }
 
   const instructions = [
@@ -183,8 +193,9 @@ Deno.serve(async (req) => {
     }
   }
 
-  // Fail closed: no retrieved HTE evidence means no model-generated factual answer.
-  if (retrieved.length === 0) {
+  // Fail closed: every retrieved file must be explicitly approved by its immutable
+  // OpenAI file ID. A mixed or unrecognised result set is rejected in full.
+  if (!allRetrievedFilesAreApproved(retrieved, allowedFileIds)) {
     return respond({ answer: NOT_IN_KNOWLEDGE, sources: [] }, 200, origin);
   }
 
