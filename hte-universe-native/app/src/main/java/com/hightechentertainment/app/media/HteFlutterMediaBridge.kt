@@ -217,13 +217,13 @@ class HteFlutterMediaBridge(
                 // DownloadManager queries can touch the system downloads provider.
                 // Resolve offline copies off the platform thread before building Media3 items.
                 val downloadRecords = runCatching { downloads.getDownloads() }.getOrDefault(emptyList())
-                val mediaItems = items.mapNotNull { item ->
+                val playableItems = items.mapIndexedNotNull { originalIndex, item ->
                     val id = item["id"] as? String
                     val sourceUrl = item["sourceUrl"] as? String
-                    if (id.isNullOrBlank()) return@mapNotNull null
+                    if (id.isNullOrBlank()) return@mapIndexedNotNull null
                     val downloadedLocalUri = resolveDownloadedLocalUri(downloadRecords, sourceUrl, id)
                     val playbackUri = resolvePlayableAudioUri(sourceUrl, downloadedLocalUri)
-                        ?: return@mapNotNull null
+                        ?: return@mapIndexedNotNull null
                     val metadata = MediaMetadata.Builder()
                         .setTitle(item["title"] as? String ?: "Unknown title")
                         .setArtist(item["artist"] as? String ?: "High-Tech Entertainment")
@@ -233,14 +233,23 @@ class HteFlutterMediaBridge(
                             }
                         }
                         .build()
-                    MediaItem.Builder().setMediaId(id).setUri(playbackUri).setMediaMetadata(metadata).build()
+                    originalIndex to MediaItem.Builder()
+                        .setMediaId(id)
+                        .setUri(playbackUri)
+                        .setMediaMetadata(metadata)
+                        .build()
                 }
                 mainExecutor.execute mainThread@{
-                    if (mediaItems.isEmpty()) {
-                        result.error("invalid_media", "No valid secure HTE audio URLs or completed offline copies were supplied.", null)
+                    if (requestedStartIndex !in items.indices) {
+                        result.error("invalid_start_index", "The selected queue item is no longer available.", null)
                         return@mainThread
                     }
-                    val startIndex = requestedStartIndex.coerceIn(0, mediaItems.lastIndex)
+                    val startIndex = playableItems.indexOfFirst { it.first == requestedStartIndex }
+                    if (startIndex < 0) {
+                        result.error("invalid_media", "The selected track could not be played. Choose another track.", null)
+                        return@mainThread
+                    }
+                    val mediaItems = playableItems.map { it.second }
                     withPlayer(result) { player ->
                         player.setMediaItems(mediaItems, startIndex, 0L)
                         player.prepare()
