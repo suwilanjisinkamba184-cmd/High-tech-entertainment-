@@ -41,9 +41,14 @@ class HteFlutterActivity : FlutterActivity() {
             return
         }
         SupabaseClientProvider.initialize(applicationContext)
-        supabaseReady = true
-        // Flutter owns refresh while its engine is active. Compose resumes ownership on exit.
-        SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
+        // Optional-backend builds must still be able to open the Flutter preview.
+        // Mark Supabase ready only after configuration and client initialization succeed.
+        supabaseReady = BuildConfig.SUPABASE_URL.isNotBlank() &&
+            BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank() &&
+            runCatching {
+                // Flutter owns refresh while its engine is active. Compose resumes ownership on exit.
+                SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
+            }.isSuccess
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
@@ -53,6 +58,10 @@ class HteFlutterActivity : FlutterActivity() {
             setMethodCallHandler { call, result ->
                 when (call.method) {
                     "getNativeSession" -> authScope.launch {
+                        if (!supabaseReady) {
+                            result.error("supabase_unavailable", "Account services are not configured for this build.", null)
+                            return@launch
+                        }
                         try {
                             val auth = SupabaseClientProvider.client.auth
                             auth.loadFromStorage(autoRefresh = false)
@@ -66,6 +75,10 @@ class HteFlutterActivity : FlutterActivity() {
                         }
                     }
                     "syncAuthSession" -> authScope.launch {
+                        if (!supabaseReady) {
+                            result.error("supabase_unavailable", "Account services are not configured for this build.", null)
+                            return@launch
+                        }
                         try {
                             val auth = SupabaseClientProvider.client.auth
                             auth.stopAutoRefreshForCurrentSession()
@@ -94,6 +107,10 @@ class HteFlutterActivity : FlutterActivity() {
                         }
                     }
                     "openMemberCenter" -> authScope.launch {
+                        if (!supabaseReady) {
+                            result.error("supabase_unavailable", "Account services are not configured for this build.", null)
+                            return@launch
+                        }
                         try {
                             val auth = SupabaseClientProvider.client.auth
                             auth.stopAutoRefreshForCurrentSession()
@@ -122,7 +139,9 @@ class HteFlutterActivity : FlutterActivity() {
                             startActivityForResult(intent, MEMBER_CENTER_REQUEST)
                             result.success(true)
                         } catch (_: Exception) {
-                            SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
+                            if (supabaseReady) {
+                                runCatching { SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession() }
+                            }
                             result.error("member_center_open_failed", "Couldn't prepare your account session. Please try again.", null)
                         }
                     }
