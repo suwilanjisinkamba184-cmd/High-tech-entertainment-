@@ -11,6 +11,7 @@ constexpr std::array<float, kBandCount> kFrequencies{
 };
 constexpr float kPi = 3.14159265358979323846F;
 constexpr float kPcmScale = 1.0F / 32768.0F;
+constexpr float kLimiterKneeStart = 0.90F;
 constexpr float kLimiterCeiling = 0.966F;
 }
 
@@ -108,11 +109,16 @@ bool Engine::processPcm16(const std::int16_t* input, std::int16_t* output,
 
         for (int channel = 0; channel < channels_; ++channel) {
             float value = frameSamples[channel];
-            // Soft knee above the limiter ceiling; hard clamp is the final guard.
+            // Begin gain reduction below the final ceiling. The rational soft-knee
+            // curve has unity slope at its start and asymptotically approaches the
+            // ceiling; the clamp below remains only a final numeric safety guard.
             const float magnitude = std::abs(value);
-            if (magnitude > kLimiterCeiling) {
-                const float excess = magnitude - kLimiterCeiling;
-                value = std::copysign(kLimiterCeiling + excess / (1.0F + excess * 12.0F), value);
+            if (magnitude > kLimiterKneeStart) {
+                const float excess = magnitude - kLimiterKneeStart;
+                const float kneeWidth = kLimiterCeiling - kLimiterKneeStart;
+                const float limitedMagnitude =
+                    kLimiterKneeStart + excess / (1.0F + excess / kneeWidth);
+                value = std::copysign(std::min(limitedMagnitude, kLimiterCeiling), value);
             }
             value = std::clamp(value, -kLimiterCeiling, kLimiterCeiling);
             const auto index = frame * static_cast<std::size_t>(channels_) + static_cast<std::size_t>(channel);
