@@ -648,7 +648,8 @@ fun UniverseShell() {
                     favouriteTrackIds = favouriteTrackIds, onToggleFavourite = ::toggleFavourite,
                     onDownloadVideo = { startDownload(it.downloadUrl, it.title, "video") },
                     onRefresh = ::refreshCatalogue,
-                    recommendationsRevision = settingsRevision
+                    recentlyPlayedTrackIds = recentlyPlayedTrackIds,
+                    catalogueError = catalogueError
                 )
                 UniverseTab.DISCOVER -> DiscoverScreen(
                     tracks = tracks, artists = artists, isLoading = isLoading, error = catalogueError,
@@ -926,7 +927,7 @@ private fun HomeScreen(
     onPlayTrack: (TrackDto) -> Unit, onPlayPlaylist: (PlaylistDto) -> Unit, onPlayVideo: (VideoDto) -> Unit,
     onDownloadTrack: (TrackDto) -> Unit, onDownloadVideo: (VideoDto) -> Unit,
     favouriteTrackIds: Set<String>, onToggleFavourite: (TrackDto) -> Unit, onRefresh: () -> Unit,
-    recommendationsRevision: Int
+    recentlyPlayedTrackIds: List<String>, catalogueError: String?
 ) {
     MusicHomeScreen(
         tracks = tracks, artists = artists, releases = releases, videos = videos, playlists = playlists, playlistTracks = playlistTracks,
@@ -936,7 +937,6 @@ private fun HomeScreen(
         onDownloadTrack = onDownloadTrack, onDownloadVideo = onDownloadVideo,
         favouriteTrackIds = favouriteTrackIds, onToggleFavourite = onToggleFavourite,
         onRefresh = onRefresh,
-        recommendationsRevision = recommendationsRevision,
         recentlyPlayedTracks = recentlyPlayedTrackIds.mapNotNull { id -> tracks.firstOrNull { it.id == id } },
         catalogueError = catalogueError
     )
