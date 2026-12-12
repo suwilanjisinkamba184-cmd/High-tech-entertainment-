@@ -1628,7 +1628,6 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
     if (draft == null) return;
     try {
       await _repository.createPlaylist(name: draft.name, description: draft.description);
-      await _refresh();
       _showMessage('Playlist created.');
     } catch (_) {
       _showMessage('Could not create the playlist. Please try again.');
@@ -1644,7 +1643,6 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
         name: draft.name,
         description: draft.description,
       );
-      await _refresh();
       _showMessage('Playlist updated.');
     } catch (_) {
       _showMessage('Could not update the playlist. Please try again.');
@@ -1672,7 +1670,6 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
     if (confirmed != true) return;
     try {
       await _repository.deletePlaylist(playlist.id);
-      await _refresh();
       _showMessage('Playlist deleted.');
     } catch (_) {
       _showMessage('Could not delete the playlist. Please try again.');
@@ -1697,10 +1694,8 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
         playlist: playlist,
         repository: _repository,
         onPlayTrack: widget.onPlayTrack,
-        onChanged: _refresh,
       ),
     );
-    if (mounted) await _refresh();
   }
 
   Widget _buildFavourites(List<HteTrack> tracks) {
@@ -1880,13 +1875,11 @@ class _PlaylistTracksSheet extends StatefulWidget {
     required this.playlist,
     required this.repository,
     required this.onPlayTrack,
-    required this.onChanged,
   });
 
   final HtePlaylist playlist;
   final HteLibraryRepository repository;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
-  final VoidCallback onChanged;
 
   @override
   State<_PlaylistTracksSheet> createState() => _PlaylistTracksSheetState();
@@ -1903,8 +1896,8 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
 
   Future<void> _reload() async {
     final next = widget.repository.loadPlaylistTracks(widget.playlist.id);
+    if (!mounted) return;
     setState(() => _future = next);
-    widget.onChanged();
     try {
       await next;
     } catch (_) {
