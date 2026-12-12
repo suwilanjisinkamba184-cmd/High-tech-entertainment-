@@ -32,7 +32,7 @@ The CI-generated Android test APK is debug-signed. It is not a production update
 4. Open the expanded player and queue; verify the mini-player and navigation remain accessible.
 5. Test HTE-hosted audio/video and the YouTube/Spotify handoff paths with valid catalogue links. For an eligible track, verify the first-party HTE secure-download page opens; separately verify the Library's app-managed offline-download list and completed local audio playback. Browser-saved files remain in system Downloads.
 6. Open the full account centre and verify existing profile, settings and Founder Studio access.
-7. Confirm existing app-managed offline downloads remain visible/usable in Library, and confirm browser-delivered downloads are stored separately in system Downloads.
+7. Confirm existing app-managed offline downloads remain visible/usable in Library, and confirm browser-delivered downloads are stored separately in system Downloads. For upgrade compatibility, prepare an APK signed with the established production certificate and the same application ID, install it in place over the existing production app (do not uninstall, clear storage or reset app data), then verify the pre-existing DownloadManager records remain visible and playable. A debug APK using the separate .dev application ID cannot validate production upgrade compatibility. If a correctly signed candidate APK is not available, mark this gate NOT RUN.
 8. Leave Sonic Engine disabled unless a dedicated performance test is being run.
 
 ## Rollback
