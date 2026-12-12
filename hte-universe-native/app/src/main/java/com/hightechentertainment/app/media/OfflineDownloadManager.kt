@@ -85,6 +85,24 @@ internal fun resolveDownloadedLocalUri(
     return (exactUrlMatch ?: stableIdMatch)?.localUri
 }
 
+internal fun resolveCompletedOfflineAudioDownload(
+    records: List<OfflineDownloadRecord>,
+    downloadId: Long,
+): OfflineDownloadRecord? = records.firstOrNull { record ->
+    if (record.id != downloadId ||
+        record.status != "Downloaded" ||
+        !record.mediaType.equals("audio", ignoreCase = true)
+    ) {
+        false
+    } else {
+        val localUri = runCatching { URI(record.localUri.orEmpty()) }.getOrNull()
+        localUri != null &&
+            localUri.scheme?.lowercase() in setOf("content", "file") &&
+            !localUri.path.isNullOrBlank() &&
+            localUri.rawUserInfo == null
+    }
+}
+
 class OfflineDownloadManager(context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager

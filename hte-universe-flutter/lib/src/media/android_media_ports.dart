@@ -85,6 +85,9 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     });
   }
 
+  Future<void> playDownloadById(int downloadId) =>
+      _methods.invokeMethod<void>('playOfflineDownload', {'downloadId': downloadId});
+
   Future<List<Map<Object?, Object?>>> listDownloads() => _list();
 
   Future<void> removeDownloadById(int id) =>

@@ -1340,21 +1340,12 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
   }
 
   Future<void> _play(Map<Object?, Object?> record) async {
-    final mediaId = record['mediaId']?.toString() ?? '';
-    if (mediaId.isEmpty) return;
-    final title = record['title']?.toString() ?? 'Downloaded track';
-    final sourceUrl = record['sourceUrl']?.toString() ?? '';
-    final item = HteMediaItem(
-      id: mediaId,
-      title: title,
-      artist: 'High-Tech Entertainment',
-      sourceUrl: sourceUrl,
-    );
+    final id = record['id'];
+    if (id is! num) return;
     try {
-      // Media3 resolves the completed app-owned local copy by stable media ID,
-      // so playback still works if the original signed delivery URL has expired.
-      await HteAndroidAudioPlaybackPort().setQueue([item]);
-      await HteAndroidAudioPlaybackPort().play();
+      // Native validates completion, audio type and the app-owned local URI.
+      // This also supports legacy records that predate stable media IDs.
+      await _downloads.playDownloadById(id.toInt());
       if (mounted) Navigator.of(context).pop();
     } on PlatformException {
       if (mounted) {
@@ -1449,12 +1440,12 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         final title = record['title']?.toString() ?? 'HTE download';
                         final status = record['status']?.toString() ?? 'Unknown';
                         final mediaType = record['mediaType']?.toString() ?? 'audio';
-                        final mediaId = record['mediaId']?.toString() ?? '';
+                        final localUri = record['localUri']?.toString() ?? '';
                         final id = record['id'];
                         final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
                         final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
                         final downloaded = status.toLowerCase() == 'downloaded';
-                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && mediaId.isNotEmpty;
+                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
                         final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
                         final detail = [
                           status,

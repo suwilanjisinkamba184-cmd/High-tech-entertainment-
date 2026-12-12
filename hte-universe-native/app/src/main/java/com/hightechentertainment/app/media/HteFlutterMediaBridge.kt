@@ -151,6 +151,7 @@ class HteFlutterMediaBridge(
             }
             "enqueueDownload" -> enqueueDownload(call, result)
             "listDownloads" -> listDownloads(result)
+            "playOfflineDownload" -> playOfflineDownload(call, result)
             "removeDownload" -> {
                 val id = call.argument<Number>("id")?.toLong()
                 if (id == null) result.error("invalid_argument", "A download ID is required.", null)
@@ -200,6 +201,54 @@ class HteFlutterMediaBridge(
             result.error(
                 "downloads_unavailable",
                 "Downloads are temporarily unavailable. Please try again.",
+                null,
+            )
+        }
+    }
+
+    /** Play a completed app-owned audio download, including legacy records without mediaId. */
+    private fun playOfflineDownload(call: MethodCall, result: MethodChannel.Result) {
+        val downloadId = call.argument<Number>("downloadId")?.toLong()
+        if (downloadId == null) {
+            result.error("invalid_download_id", "A valid offline download ID is required.", null)
+            return
+        }
+        try {
+            downloadScheduler.execute {
+                val record = runCatching {
+                    resolveCompletedOfflineAudioDownload(downloads.getDownloads(), downloadId)
+                }.getOrNull()
+                val localUri = record?.localUri?.let { resolvePlayableAudioUri(null, it) }
+                mainExecutor.execute {
+                    if (record == null || localUri == null) {
+                        result.error(
+                            "offline_download_unavailable",
+                            "This completed audio download is no longer available on this device.",
+                            null,
+                        )
+                        return@execute
+                    }
+                    withPlayer(result) { player ->
+                        val metadata = MediaMetadata.Builder()
+                            .setTitle(record.title)
+                            .setArtist("High-Tech Entertainment")
+                            .build()
+                        val item = MediaItem.Builder()
+                            .setMediaId("hte-offline-download-$downloadId")
+                            .setUri(localUri)
+                            .setMediaMetadata(metadata)
+                            .build()
+                        player.setMediaItem(item)
+                        player.prepare()
+                        player.play()
+                        true
+                    }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            result.error(
+                "downloads_unavailable",
+                "Offline playback is temporarily unavailable. Please try again.",
                 null,
             )
         }

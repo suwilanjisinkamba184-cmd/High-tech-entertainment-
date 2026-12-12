@@ -1,8 +1,29 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hte_universe/src/hte_app.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
+  setUp(() {
+    // HteShell subscribes to the native Media3 playback EventChannel even in
+    // backend-disabled preview mode. A widget test has no Android host, so
+    // acknowledge the EventChannel lifecycle without fabricating playback.
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler('hte.universe/playback', (message) async {
+      const codec = StandardMethodCodec();
+      final call = codec.decodeMethodCall(message);
+      if (call.method == 'listen' || call.method == 'cancel') {
+        return codec.encodeSuccessEnvelope(null);
+      }
+      return null;
+    });
+  });
+
+  tearDown(() {
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMessageHandler('hte.universe/playback', null);
+  });
+
   group('HTE responsive shell', () {
     testWidgets('phone layout exposes bottom navigation', (tester) async {
       tester.view.physicalSize = const Size(390, 844);
