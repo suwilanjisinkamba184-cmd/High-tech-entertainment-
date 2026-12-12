@@ -11,7 +11,15 @@ Standalone Android application built from a new Kotlin + Jetpack Compose source 
 
 ## Build
 
-Requires JDK 17, Android SDK 37 and Gradle 9.6.0:
+Requires JDK 17, Android SDK 37, Gradle 9.6.0 and Flutter 3.47.0 (for the embedded Flutter module/AAR):
+
+From the repository root, generate the Flutter AAR repository before invoking the native Gradle build:
+
+```sh
+.github/scripts/build-hte-flutter-aar.sh
+```
+
+Then build and test the native module:
 
 ```sh
 gradle --no-daemon :app:assembleDebug
@@ -27,7 +35,7 @@ gradle --no-daemon :app:testDebugUnitTest
 - Media3 1.11.1
 - Supabase Kotlin 3.9.0
 - Ktor 3.6.1
-- ElevenLabs Android 0.13.1
+- Existing voice integration currently uses ElevenLabs Android 0.13.1; this is not the approved final HTE voice-assistant architecture and must be replaced with the in-app HTE/Kokoro direction before release.
 
 AndroidX Core 1.19.x and Lifecycle 2.11.x are aligned with API 37 and AGP 9.1+. The project now compiles against API 37 while target SDK remains 36, avoiding opt-in to newer runtime behavior until compatibility testing is complete. AGP 9.3.1 is paired with Gradle 9.6.0; Kotlin 2.4.21 is retained with the documented temporary AGP built-in Kotlin/new DSL opt-outs.
 
