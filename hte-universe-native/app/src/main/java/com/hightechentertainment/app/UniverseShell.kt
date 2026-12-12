@@ -90,6 +90,7 @@ import com.hightechentertainment.app.media.isSpotifySource
 import com.hightechentertainment.app.media.spotifyAppUri
 import com.hightechentertainment.app.media.isPlayableInAppAudioUrl
 import com.hightechentertainment.app.media.isPlayableVideoUrl
+import com.hightechentertainment.app.media.isAllowedEmbeddedPlayerUrl
 import com.hightechentertainment.app.media.OfflineDownloadManager
 import com.hightechentertainment.app.media.resolveDownloadedLocalUri
 import com.hightechentertainment.app.media.OfflineDownloadRecord
