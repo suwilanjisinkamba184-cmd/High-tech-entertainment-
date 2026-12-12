@@ -451,3 +451,7 @@ input:focus,select:focus,textarea:focus{border-color:#e0c37e;box-shadow:0 0 0 3p
   .hte-audio-controls{grid-template-columns:38px minmax(0,1fr);gap:9px;}
   .hte-audio-controls .hte-player-time{grid-column:2;}
 }
+
+
+/* Visible required-field indicators shared by public booking and enquiry forms. */
+.required-label{display:inline-flex;align-items:center;margin-left:.45rem;padding:.12rem .42rem;border:1px solid rgba(197,164,90,.48);border-radius:999px;color:#e0c27d;font-size:.65rem;font-weight:800;letter-spacing:.04em;line-height:1.4;vertical-align:middle;white-space:nowrap}

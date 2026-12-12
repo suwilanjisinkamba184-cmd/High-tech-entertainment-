@@ -86,6 +86,15 @@ jobs:
           grep -q 'assets/hte-player.js' account/index.html
           grep -q 'assets/founder-media-preview.js' admin/index.html
           grep -q 'aria-label="Search and filter music"' website/src/components/PublicCatalogue.tsx
+          grep -q 'hte_audience_events' website/src/components/PublicCatalogue.tsx
+          grep -q 'ANALYTICS_VISITOR_KEY' website/src/components/PublicCatalogue.tsx
+          grep -q 'refusing to publish empty catalogue/profile routes' scripts/generate-public-seo-data.mjs
+          grep -q 'founderProfile' scripts/generate-public-seo-data.mjs
+          grep -q 'unable to fetch the complete published' scripts/generate-public-seo-data.mjs
+          grep -q 'safety limit was reached' scripts/generate-public-seo-data.mjs
+          grep -q 'className="required-label"' website/src/components/PublicBookingForm.tsx
+          grep -q 'class="required-label"' website/src/pages/index.astro
+          grep -q '.required-label' website/src/styles/global.css
           test -s website/src/pages/videos/index.astro
           test -s website/src/pages/videos/'[id]-[slug].astro'
           grep -q "videos: await fetchPublic('videos'" scripts/generate-public-seo-data.mjs

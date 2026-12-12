@@ -1,10 +1,17 @@
 # HTE Universe — complete repair register
 
 Date: 12 December 2026  
-Tracking PR: [#252 — HTE Universe repair validation and acceptance gaps](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/252)  
-Integration base: [#239](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)
+Tracking PR: [#239 — consolidated app recovery, assistant and repair integration](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)  
+Single integration destination: [PR #239](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)
 
-This register consolidates the actionable findings from the integration review, subsequent repair notes, and the current source inspection. It is deliberately broader than the first repair patch. A review finding is a lead to verify against the current head, not proof that the issue is still present. Items marked “implemented/documented” still require fresh CI or device evidence where noted.
+This register consolidates the actionable findings from the integration review, subsequent repair notes, and the current source inspection. All application repairs and required app-integration website changes are tracked in PR #239; there is no separate PR #289. It is deliberately broader than the first repair patch. A review finding is a lead to verify against the current head, not proof that the issue is still present. Items marked “implemented/documented” still require fresh CI or device evidence where noted.
+
+## Website changes retained during integration sync
+
+- PR #246 website catalogue analytics and fail-closed SEO safeguards are merged into `main` and are being retained in this integration branch.
+- PR #251 responsive HTE wordmark and Founder Studio logo sizing are merged into `main` and are being retained in this integration branch.
+- The website changes are source integration only; this repair branch does not deploy the live GitHub Pages site.
+- Preserve GitHub Pages hosting, canonical URLs, sitemap/indexing safeguards, the existing Supabase project and data policies.
 
 ## Blocking / major repair work
 
