@@ -15,6 +15,7 @@ import 'media/android_media_ports.dart';
 import 'media/media_models.dart';
 import 'media/media_ports.dart';
 import 'media/media_url_policy.dart';
+import 'media/poster_candidates.dart';
 import 'media/player_time_format.dart';
 
 enum HteDestination {
@@ -325,6 +326,7 @@ class _MiniPlayer extends StatelessWidget {
   Widget build(BuildContext context) {
     return StreamBuilder<HtePlaybackSnapshot>(
       stream: snapshots,
+      initialData: initialSnapshot,
       builder: (context, state) {
         final snapshot = state.data;
         final item = snapshot?.currentItem;
@@ -2301,23 +2303,10 @@ class _HtePosterState extends State<_HtePoster> {
   int _index = 0;
   bool _advancing = false;
 
-  List<String> get _candidates {
-    final candidates = <String>[];
-    final seenQualities = <String>{};
-    final supplied = HteMediaUrlPolicy.parseSecureUri(widget.thumbnailUrl);
-    if (supplied != null &&
-        RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false).hasMatch(supplied.path)) {
-      candidates.add(supplied.toString());
-      if (supplied.pathSegments.isNotEmpty) {
-        seenQualities.add(supplied.pathSegments.last);
-      }
-    }
-    for (final uri in HteMediaUrlPolicy.youtubeThumbnailCandidates(widget.videoUrl)) {
-      final quality = uri.pathSegments.isEmpty ? uri.toString() : uri.pathSegments.last;
-      if (seenQualities.add(quality)) candidates.add(uri.toString());
-    }
-    return candidates.toList(growable: false);
-  }
+  List<String> get _candidates => htePosterCandidates(
+        suppliedThumbnailUrl: widget.thumbnailUrl,
+        videoUrl: widget.videoUrl,
+      );
 
   @override
   Widget build(BuildContext context) {
