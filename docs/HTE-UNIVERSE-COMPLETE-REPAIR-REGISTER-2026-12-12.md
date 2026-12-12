@@ -10,6 +10,7 @@ This register consolidates the actionable findings from the integration review, 
 
 - PR #246 website catalogue analytics and fail-closed SEO safeguards are merged into `main` and are being retained in this integration branch.
 - PR #251 responsive HTE wordmark and Founder Studio logo sizing are merged into `main` and are being retained in this integration branch.
+- PR #205 removes the dedicated Cloudflare download Worker and routes the website download request directly to the existing Supabase `hte-download-delivery` Edge Function. The function uses the hosted platform `cf-connecting-ip` header for fail-closed abuse limiting; this is not an authorization substitute. The change is source-only and does not deploy the function or apply database migrations.
 - PR #241 update-checksum and embedded-player URL hardening, and PR #243 media-URL credential rejection and stale-download cleanup, are being integrated into this same application repair branch.
 - The website changes are source integration only; this repair branch does not deploy the live GitHub Pages site.
 - Preserve GitHub Pages hosting, canonical URLs, sitemap/indexing safeguards, the existing Supabase project and data policies.
@@ -27,6 +28,7 @@ This register consolidates the actionable findings from the integration review, 
 | Local native build workflow | Document and execute Flutter 3.47.0 AAR generation before native Gradle build. | README updated in #252; verify clean-checkout workflow. |
 | Optional-backend startup | Guard Supabase initialization and every account/session handler when public backend configuration is absent or client initialization fails. Preview must open without crashing. | Source has a readiness guard, but initialization ordering and failure paths need targeted tests and re-review. |
 | Queue selection after filtering | Preserve the selected original queue item when unsupported media entries are filtered. If the selected entry is rejected, return an error rather than silently playing another track. | Unresolved; add regression test for mixed webm/mp3 queue and startIndex. |
+| Website temporary downloads | Remove the dedicated Cloudflare Worker; route browser requests directly to the existing Supabase Edge Function and validate trusted client-IP input for abuse limiting. | Implemented in PR #239 from PR #205; Worker source and HMAC proxy helper removed. No live Supabase deployment or migration applied. |
 | Embedded player navigation | Allow only HTTPS URLs on approved YouTube/player hosts in the Android embedded-player WebView; reject credentials and unapproved destinations. | Added host allowlist and navigation interception; requires native tests and device validation. |
 | Playable media URL credentials | Reject HTTPS media URLs containing embedded user information for both audio and video. | Added credential rejection and unit coverage; requires native test run. |
 | Stale offline download metadata | Remove app metadata when DownloadManager no longer contains the referenced download. | Implemented; requires Android device validation. |
