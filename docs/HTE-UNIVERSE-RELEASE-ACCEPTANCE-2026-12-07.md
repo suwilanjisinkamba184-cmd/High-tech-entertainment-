@@ -2,7 +2,7 @@
 
 This matrix separates source/CI evidence from checks that require a physical Android device or an authenticated backend account. A passing CI run is not physical-device acceptance.
 
-The compact-layout widget coverage includes 320×568 phones and 2× text scaling. The home hero uses text-scale-aware sizing and a wrapping eyebrow label. The Flutter preview does not initiate new downloads: the current main-branch Supabase delivery function requires a trusted gateway signature, and this recovery intentionally makes no backend changes. Existing native download handling and Supabase configuration remain untouched.
+The compact-layout widget coverage includes 320×568 phones and 2× text scaling. The home hero uses text-scale-aware sizing and a wrapping eyebrow label. Eligible Flutter catalogue downloads hand off to the existing first-party HTE secure-delivery page; browser-delivered files remain separate from app-managed DownloadManager records. Native OfflineDownloadManager metadata was changed to retain stable media IDs rather than signed temporary URLs, while older metadata remains readable. Supabase project identity, schema, RLS policies, credentials and trusted delivery functions are not changed.
 
 ## Protected invariants
 
@@ -21,7 +21,7 @@ The following GitHub Actions workflows passed on an earlier PR head. They are hi
 - Android/Flutter validation workflow, including API 34, API 35 and API 36 emulator instrumentation, Flutter analysis/tests/AAR generation, Android lint and unsigned R8 validation.
 - HTE Sonic native C++ DSP tests.
 - CodeQL security analysis.
-- Website validation workflow. The PR does not change website files, hosting, SEO or deployment configuration.
+- Website validation workflow. The PR includes limited website build/import configuration changes under website/ (Astro source alias and TypeScript path mapping). These must be validated as GitHub Pages build changes; no SEO content, sitemap policy, hosting provider or deployment destination is intended to change.
 
 These are CI results, not proof of playback on a retail handset. The Android debug test APK is not signed with the production release key and must not be installed as an update over the existing production app. Do not publish build 55 or merge this draft as a production release.
 
