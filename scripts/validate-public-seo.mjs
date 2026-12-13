@@ -67,6 +67,7 @@ for (const privatePage of ['admin/index.html', 'account/index.html']) {
   }
 }
 
+const seenArtistDescriptions = new Set();
 for (const location of locations) {
   const url = new URL(location);
   if (url.origin !== base.origin || !url.pathname.startsWith(base.pathname)) {
@@ -101,7 +102,7 @@ for (const location of locations) {
   if (route.startsWith('videos/') && titleText.length > 60) throw new Error('Video page title exceeds 60 characters: ' + location);
   if (route.startsWith('videos/') && descriptionText.length > 160) throw new Error('Video meta description exceeds 160 characters: ' + location);
   if (route.startsWith('releases/') && descriptionText.length > 160) throw new Error('Release meta description exceeds 160 characters: ' + location);
-  if (route.startsWith('videos/') && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
+  if (route.startsWith('artists/')) {\n    if (seenArtistDescriptions.has(descriptionText)) throw new Error('Artist profile meta descriptions must be unique: ' + location);\n    seenArtistDescriptions.add(descriptionText);\n  }\n  if (route.startsWith('videos/') && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
   if (route.startsWith('artists/') && !html.includes('class="artist-overview"')) throw new Error('Artist page is missing its catalogue overview: ' + location);
   if (!canonicalTag) throw new Error('Sitemap page has no canonical URL: ' + location);
   if (new URL(canonicalTag[1], base).href !== url.href) {
