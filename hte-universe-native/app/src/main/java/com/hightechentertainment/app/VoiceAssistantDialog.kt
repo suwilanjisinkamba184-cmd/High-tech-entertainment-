@@ -1,6 +1,7 @@
 package com.hightechentertainment.app
 
 import android.Manifest
+import android.app.ActivityManager
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -70,13 +71,21 @@ fun VoiceAssistantDialog(
     val scope = rememberCoroutineScope()
     val engine = remember(context) { HteVoiceAssistantEngine(context) }
     val settingsStore = remember(context) { AppSettingsStore(context) }
-    var selectedVoiceId by remember(settingsStore) { mutableStateOf(settingsStore.voiceAssistantVoiceId) }
+    val activityManager = remember(context) { context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager }
+    val recommendedVoiceId = if (activityManager.isLowRamDevice) VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID else VoiceAssistantVoices.DEFAULT_ID
+    val savedVoice = VoiceAssistantVoices.find(settingsStore.voiceAssistantVoiceId)
+    val initialVoiceId = if (activityManager.isLowRamDevice && savedVoice?.engine == VoiceAssistantEngine.KOKORO) {
+        VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID
+    } else savedVoice?.id ?: recommendedVoiceId
+    var selectedVoiceId by remember(settingsStore, recommendedVoiceId) { mutableStateOf(initialVoiceId) }
+    val selectedVoice = VoiceAssistantVoices.resolve(selectedVoiceId)
+    val voiceModelsReady = engine.modelsReady(selectedVoiceId)
     var voiceMenuExpanded by remember { mutableStateOf(false) }
     var listening by remember { mutableStateOf(false) }
     var connecting by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf(false) }
     var minimized by remember { mutableStateOf(false) }
-    var status by remember { mutableStateOf(if (engine.modelsReady()) "Offline voice models ready" else "Voice models not installed") }
+    var status by remember { mutableStateOf(if (voiceModelsReady) "Offline voice models ready" else "Voice models not installed") }
     var progressText by remember { mutableStateOf("") }
     var transcript by remember { mutableStateOf("") }
     var response by remember { mutableStateOf("") }
@@ -158,7 +167,7 @@ fun VoiceAssistantDialog(
     fun startListening() {
         when {
             listening || connecting -> Unit
-            !engine.modelsReady() -> errorMessage = "Download the offline HTE voice models before starting the assistant."
+            !voiceModelsReady -> errorMessage = "Download the offline HTE voice models before starting the assistant."
             ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
                 scope.launch { beginSession() }
             else -> microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
@@ -243,7 +252,7 @@ fun VoiceAssistantDialog(
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Text("ASSISTANT VOICE", color = VoiceGold, fontSize = 9.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.Bold)
                         Box {
-                            OutlinedButton(onClick = { voiceMenuExpanded = true }, enabled = !listening && !connecting, modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { voiceMenuExpanded = true }, enabled = !listening && !connecting && !downloading, modifier = Modifier.fillMaxWidth()) {
                                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
                                     Text(VoiceAssistantVoices.resolve(selectedVoiceId).label, color = Color.White, fontSize = 12.sp)
                                     Text(VoiceAssistantVoices.resolve(selectedVoiceId).description, color = VoiceMuted, fontSize = 10.sp)
@@ -259,14 +268,14 @@ fun VoiceAssistantDialog(
                                 }
                             }
                         }
-                        Text("Kokoro English voices are available; a native Zambian-accented model is not yet included.", color = VoiceMuted, fontSize = 9.sp)
+                        Text(if (selectedVoice.engine == VoiceAssistantEngine.KOKORO) "Kokoro int8 · about 103 MB · higher-quality English synthesis." else "Piper lightweight · about 21 MB · recommended for Android Go and low-memory phones.", color = VoiceMuted, fontSize = 9.sp)
                     }
 
                     if (!engine.modelsReady()) {
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF151B22)), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("OFFLINE VOICE MODELS", color = VoiceGold, fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                                Text("Install the English speech-recognition pack and the approximately 103 MB Kokoro int8 English voice pack once. They are stored on this device for offline use.", color = VoiceMuted, fontSize = 10.sp)
+                                Text("Install the English speech-recognition pack and the selected offline male voice once. The model is stored on this device for offline use.", color = VoiceMuted, fontSize = 10.sp)
                                 if (progressText.isNotBlank()) Text(progressText, color = Color.White, fontSize = 10.sp)
                                 if (downloading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = VoiceGold)
                                 Button(
@@ -275,7 +284,7 @@ fun VoiceAssistantDialog(
                                             downloading = true
                                             errorMessage = null
                                             try {
-                                                engine.installModels { value -> scope.launch { progressText = value } }
+                                                engine.installModels(selectedVoiceId) { value -> scope.launch { progressText = value } }
                                                 status = "Offline voice models ready"
                                             } catch (error: Exception) {
                                                 errorMessage = error.message ?: "The offline voice models could not be installed."
@@ -318,7 +327,7 @@ fun VoiceAssistantDialog(
                         if (!listening) {
                             Button(
                                 onClick = { startListening() },
-                                enabled = !connecting && !downloading && engine.modelsReady(),
+                                enabled = !connecting && !downloading && voiceModelsReady,
                                 modifier = Modifier.weight(1f).height(44.dp),
                                 colors = ButtonDefaults.buttonColors(containerColor = VoiceGold, contentColor = Color.Black),
                                 shape = RoundedCornerShape(14.dp)
