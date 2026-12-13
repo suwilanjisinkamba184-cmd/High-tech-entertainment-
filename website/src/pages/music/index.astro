@@ -7,7 +7,8 @@ import { slugify } from '../../lib/slugify';
 type ArtistRecord={id:string;name:string;bio?:string};
 type ReleaseRecord={id:string;title:string;release_date?:string};
 type TrackRecord={id:string;title:string;artist?:string;genre?:string};
-const catalogue=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
+type VideoRecord={id:string;title:string;artist?:string};
+const catalogue=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[];videos:VideoRecord[]};
 const normalizeArtistName=(value:string|undefined)=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const creditedArtistNames=(value:string|undefined)=>String(value||'').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing\b)\s*/i).map(normalizeArtistName).filter(Boolean);
 const artistHasPublicContent=(artist:ArtistRecord)=>{
