@@ -409,6 +409,12 @@ private suspend fun routeHteVoiceCommand(
             onPlayFavourites(favourites)
             return "Playing your saved favourites."
         }
+        normalized in setOf("play music", "start music", "play something") -> {
+            val track = tracks.firstOrNull { !it.audioUrl.isNullOrBlank() || !it.sourceUrl.isNullOrBlank() }
+                ?: return "There is no playable published track in the current HTE catalogue."
+            onPlayTrack(track)
+            return voicePlaybackConfirmation(track)
+        }
         normalized.startsWith("open ") || normalized.startsWith("go to ") -> {
             val destination = when {
                 normalized.endsWith("home") -> "HOME"
@@ -423,8 +429,12 @@ private suspend fun routeHteVoiceCommand(
                 return "Opening " + destination.lowercase() + "."
             }
         }
-        normalized.startsWith("search video ") || normalized.startsWith("find video ") -> {
-            val query = command.substringAfter(' ').substringAfter(' ').trim()
+        normalized.startsWith("search videos ") || normalized.startsWith("search video ") || normalized.startsWith("find video ") -> {
+            val query = when {
+                normalized.startsWith("search videos ") -> command.substringAfter("search videos", ignoreCase = true).trim()
+                normalized.startsWith("search video ") -> command.substringAfter("search video", ignoreCase = true).trim()
+                else -> command.substringAfter("find video", ignoreCase = true).trim()
+            }
             if (query.isBlank()) return "Tell me the video or artist you want to find."
             onNavigate("VIDEOS"); onSearchVideos(query)
             return "Searching HTE videos for " + query + "."
