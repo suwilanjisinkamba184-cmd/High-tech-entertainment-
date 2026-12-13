@@ -225,7 +225,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
     private fun createTts(): OfflineTts {
         val dir = models.kokoroDirectory
         val kokoro = OfflineTtsKokoroModelConfig(
-            model = File(dir, "model.onnx").absolutePath,
+            model = File(dir, "model.int8.onnx").absolutePath,
             voices = File(dir, "voices.bin").absolutePath,
             tokens = File(dir, "tokens.txt").absolutePath,
             dataDir = File(dir, "espeak-ng-data").absolutePath
