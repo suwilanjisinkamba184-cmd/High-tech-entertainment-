@@ -34,9 +34,7 @@
     apply(initial);
     const publicNav = document.querySelector('.topbar .nav');
     if (publicNav) {
-      const actions = publicNav.querySelector('.nav-actions');
-      if (actions) makeButton(actions);
-      else makeButton(publicNav);
+      makeButton(publicNav);
     }
     const studioActions = document.querySelector('.admin-top-actions');
     if (studioActions) makeButton(studioActions);
