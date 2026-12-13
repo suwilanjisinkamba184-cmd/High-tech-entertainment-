@@ -39,6 +39,7 @@ extensions.configure<ApplicationExtension>("android") {
         versionCode = 55
         versionName = "4.3.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild {
             cmake { cppFlags += listOf("-std=c++17") }
         }
