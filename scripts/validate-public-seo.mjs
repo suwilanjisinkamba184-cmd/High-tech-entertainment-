@@ -26,7 +26,7 @@ const unique = new Set(locations);
 if (unique.size !== locations.length) throw new Error('Sitemap contains duplicate URLs.');
 if (!sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"') || !videoSitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"')) throw new Error('Sitemap is missing the Google Video namespace.');
 const videoBlocks = videoSitemap.split('<video:video>').slice(1).map(block => block.split('</video:video>')[0]);
-const videoLocations = [...videoSitemap.matchAll(/<loc>([^<]+)<\\/loc>/g)].map(match => match[1].trim());
+const videoLocations = videoSitemap.split('<loc>').slice(1).map(part => part.split('</loc>')[0].trim());
 if (videoLocations.length !== videoBlocks.length) throw new Error('Every video sitemap URL must include exactly one VideoObject entry.');
 if (new Set(videoLocations).size !== videoLocations.length) throw new Error('Video sitemap contains duplicate URLs.');
 for (const location of videoLocations) if (!unique.has(location)) throw new Error('Video sitemap URL is missing from the main sitemap: ' + location);
@@ -39,8 +39,6 @@ for (const block of videoBlocks) {
   if (!block.includes('<video:player_loc>https://') && !block.includes('<video:content_loc>https://')) throw new Error('Video sitemap entry has no crawlable player or content URL.');
   if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
 }
-  if (!/<video:(?:player_loc|content_loc)>https:\\/\\/[^<]+<\\/video:(?:player_loc|content_loc)>/.test(block)) throw new Error('Video sitemap entry has no crawlable player or content URL.');
-  if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
 }
 
 const requiredRoutes = [
