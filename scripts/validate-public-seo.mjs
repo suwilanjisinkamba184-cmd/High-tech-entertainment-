@@ -97,8 +97,8 @@ for (const location of locations) {
 
   if (!title || !title[1].trim()) throw new Error('Sitemap page has no title: ' + location);
   if (!description || !description[1].trim()) throw new Error('Sitemap page has no meta description: ' + location);
-  const titleText = title?.[1].replace(/&amp;/g, '&').trim() || '';
-  const descriptionText = description?.[1].replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#x27;/gi, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').trim() || '';
+  const titleText = title?.[1].replace(/&(?:amp|quot|lt|gt|#39|#x27);/gi, 'x').trim() || '';
+  const descriptionText = description?.[1].replace(/&(?:amp|quot|lt|gt|#39|#x27);/gi, 'x').trim() || '';
   if (route.startsWith('videos/') && titleText.length > 60) throw new Error('Video page title exceeds 60 characters: ' + location);
   if (route.startsWith('videos/') && descriptionText.length > 160) throw new Error('Video meta description exceeds 160 characters: ' + location);
   if (route.startsWith('releases/') && descriptionText.length > 160) throw new Error('Release meta description exceeds 160 characters: ' + location);
