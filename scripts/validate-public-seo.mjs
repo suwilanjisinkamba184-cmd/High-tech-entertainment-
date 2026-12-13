@@ -59,6 +59,13 @@ if (!robots.includes('Disallow: /High-tech-entertainment-/admin/') || !robots.in
 if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href) || !robots.includes('Sitemap: ' + new URL('video-sitemap.xml', base).href)) {
   throw new Error('robots.txt does not point to both published sitemaps.');
 }
+if (!robots.includes('not authoritative for Googlebot')) throw new Error('Project-path robots.txt must document the GitHub Pages host-root limitation.');
+for (const privatePage of ['admin/index.html', 'account/index.html']) {
+  const html = await readFile(resolve(dist, privatePage), 'utf8');
+  if (!/<meta\\b(?=[^>]*\\bname=[\"']robots[\"'])(?=[^>]*\\bcontent=[\"'][^\"']*noindex)[^>]*>/i.test(html)) {
+    throw new Error('Private route must retain a noindex robots meta tag: ' + privatePage);
+  }
+}
 
 for (const location of locations) {
   const url = new URL(location);
