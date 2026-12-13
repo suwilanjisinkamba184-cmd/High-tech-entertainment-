@@ -13,10 +13,11 @@ class VoiceAssistantVoicesTest {
     }
 
     @Test
-    fun voiceChoicesHaveUniqueIdsAndThreeCuratedOptions() {
-        assertEquals(3, VoiceAssistantVoices.all.size)
-        assertEquals(3, VoiceAssistantVoices.all.map { it.id }.distinct().size)
+    fun voiceChoicesHaveUniqueIdsAndIncludeLowMemoryFallback() {
+        assertEquals(4, VoiceAssistantVoices.all.size)
+        assertEquals(4, VoiceAssistantVoices.all.map { it.id }.distinct().size)
         assertTrue(VoiceAssistantVoices.all.all { it.label.isNotBlank() && it.description.isNotBlank() })
+        assertEquals(VoiceAssistantEngine.PIPER_LITE, VoiceAssistantVoices.resolve(VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID).engine)
     }
 
     @Test
