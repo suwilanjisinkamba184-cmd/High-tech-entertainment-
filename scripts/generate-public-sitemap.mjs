@@ -6,6 +6,7 @@ const base = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment
 const sitemapPath = resolve(root, 'sitemap.xml');
 const dataPath = resolve(root, 'website/src/data/public-seo.json');
 const outputPath = resolve(root, 'dist/sitemap.xml');
+const videoOutputPath = resolve(root, 'dist/video-sitemap.xml');
 const [source, dataSource] = await Promise.all([readFile(sitemapPath, 'utf8'), readFile(dataPath, 'utf8')]);
 const data = JSON.parse(dataSource);
 const xmlEscape = value => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
@@ -94,5 +95,9 @@ const entries = [...urls.entries()].sort(([a], [b]) => a.localeCompare(b)).map((
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' +
   entries.join('\n') + '\n</urlset>\n';
-await writeFile(outputPath, xml, 'utf8');
-console.log('HTE sitemap generated: ' + urls.size + ' public URLs and ' + videoByUrl.size + ' video-rich-result entries.');
+const videoEntries = entries.filter(entry => entry.includes('<video:video>'));
+const videoXml = '<?xml version="1.0" encoding="UTF-8"?>\\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\\n' +
+  videoEntries.join('\\n') + '\\n</urlset>\\n';
+await Promise.all([writeFile(outputPath, xml, 'utf8'), writeFile(videoOutputPath, videoXml, 'utf8')]);
+console.log('HTE sitemaps generated: ' + urls.size + ' public URLs and ' + videoEntries.length + ' video URLs.');
