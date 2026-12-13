@@ -17,7 +17,6 @@ type VideoRecord = {
   genre?:string;
 };
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
-const normalizeArtist=(value:string|undefined)=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
 export function getStaticPaths(){
   const publicSeo=rawSeo as unknown as {videos:VideoRecord[]};
@@ -25,8 +24,8 @@ export function getStaticPaths(){
   return videos
     .filter(video=>video?.id&&video?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(video.id)))
     .map(video=>{
-      const artistKey=normalizeArtist(video.artist);
-      const relatedVideos=artistKey?videos.filter(other=>other?.id!==video.id&&other?.title&&normalizeArtist(other.artist)===artistKey).slice(0,6):[];
+      const artistKey=String(video.artist||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const relatedVideos=artistKey?videos.filter(other=>other?.id!==video.id&&other?.title&&String(other.artist||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()===artistKey).slice(0,6):[];
       return {params:{id:String(video.id),slug:slugify(video.title,'video')},props:{video,relatedVideos}};
     });
 }
