@@ -34,7 +34,7 @@ const seoData = JSON.parse(await readFile(resolve(root, 'website/src/data/public
 if ((seoData.videos || []).length && !videoBlocks.length) throw new Error('Published video catalogue has no video sitemap entries.');
 for (const block of videoBlocks) {
   for (const tag of ['<video:thumbnail_loc>', '<video:title>', '<video:description>']) {
-    if (!block.includes(tag) || !block.includes(tag.replace('<', '</'))) throw new Error('Video sitemap entry is missing ' + tag + '.');
+    if (!block.includes(tag) || !block.includes('</' + tag.slice(1))) throw new Error('Video sitemap entry is missing ' + tag + '.');
   }
   if (!block.includes('<video:player_loc>https://') && !block.includes('<video:content_loc>https://')) throw new Error('Video sitemap entry has no crawlable player or content URL.');
   if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
