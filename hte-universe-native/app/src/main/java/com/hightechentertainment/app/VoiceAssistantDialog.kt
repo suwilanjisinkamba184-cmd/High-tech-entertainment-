@@ -401,8 +401,10 @@ private suspend fun routeHteVoiceCommand(
     fun videoFor(query: String): VideoDto? = findVoiceVideo(videos, query)
 
     when {
-        normalized in setOf("pause", "pause music", "stop music") ->
+        normalized in setOf("pause", "pause music") ->
             return if (HtePlaybackController.performAction("pause")) "Music paused." else "There is no active track to pause."
+        normalized in setOf("stop", "stop music") ->
+            return if (HtePlaybackController.performAction("stop")) "Music stopped." else "There is no active track to stop."
         normalized in setOf("resume", "resume music", "continue", "continue music") ->
             return if (HtePlaybackController.performAction("resume")) "Resuming your music." else "There is no paused track to resume."
         normalized in setOf("next", "next track", "skip") ->
