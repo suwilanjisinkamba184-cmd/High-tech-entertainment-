@@ -73,7 +73,7 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
     <header><a href={base}>← HTE Universe</a><a href={base+'videos/'}>All videos</a></header>
     <section class="hero">
       <div class="player-column">
-        {embedUrl?<iframe class="video-player" src={embedUrl} title={video.title} loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
+        {embedUrl?<div class="youtube-player-shell"><div id="hte-youtube-player" class="video-player" data-video-id={youtubeId} data-video-title={video.title} aria-label={'YouTube player: '+video.title}></div><p class="youtube-player-status" id="hte-youtube-player-status" role="status" aria-live="polite">Loading YouTube player…</p></div>
         :directVideo?<><div class="hte-video-frame"><video class="video-player" controls playsinline preload="metadata" poster={image}><source src={source} type={videoMimeType||undefined}/>Your browser does not support HTML video.</video>{video.source_platform==='upload'&&<img class="hte-video-watermark" src={base+'hte-universe-logo.jpg'} alt="" aria-hidden="true"/>}</div><a class="video-source-link" href={source} target="_blank" rel="noopener noreferrer">Open original video ↗</a></>
         :<div class="video-unavailable"><p>This video is not currently playable here.</p>{source&&<a href={source} target="_blank" rel="noopener noreferrer">Open the original source ↗</a>}<a href={base+'videos/'}>Browse the video library ↗</a></div>}
       </div>
@@ -108,11 +108,85 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
     <footer>© {new Date().getFullYear()} HTE Universe · High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>
 </SiteLayout>
+{embedUrl&&<script is:inline>
+  (() => {
+    const mount = document.getElementById('hte-youtube-player');
+    const status = document.getElementById('hte-youtube-player-status');
+    if (!mount || mount.dataset.apiInitialized === 'true') return;
+    mount.dataset.apiInitialized = 'true';
+    const videoId = mount.dataset.videoId;
+    if (!videoId || !/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+      if (status) status.textContent = 'This YouTube video ID is invalid.';
+      return;
+    }
+
+    let player;
+    let ready = false;
+    const setStatus = (message) => { if (status) status.textContent = message; };
+    const initialize = () => {
+      if (!window.YT || !window.YT.Player || player) return;
+      player = new window.YT.Player('hte-youtube-player', {
+        videoId,
+        playerVars: {
+          playsinline: 1,
+          controls: 1,
+          rel: 0,
+          enablejsapi: 1,
+          origin: window.location.origin
+        },
+        events: {
+          onReady: () => { ready = true; setStatus('YouTube player ready.'); },
+          onStateChange: (event) => {
+            const states = window.YT.PlayerState;
+            if (event.data === states.PLAYING) setStatus('Playing on YouTube.');
+            else if (event.data === states.PAUSED) setStatus('Video paused.');
+            else if (event.data === states.ENDED) setStatus('Video ended.');
+            else if (event.data === states.BUFFERING) setStatus('Buffering…');
+            else if (event.data === states.CUED) setStatus('Video ready to play.');
+          },
+          onError: (event) => {
+            const messages = {
+              2: 'The video request contains an invalid parameter.',
+              5: 'This video cannot be played in the HTML5 player.',
+              100: 'This video is unavailable or private.',
+              101: 'The video owner does not allow embedded playback.',
+              150: 'The video owner does not allow embedded playback.'
+            };
+            setStatus(messages[event.data] || 'YouTube playback is unavailable. Open the original video on YouTube.');
+          }
+        }
+      });
+    };
+
+    window.onYouTubeIframeAPIReady = initialize;
+    if (window.YT && window.YT.Player) initialize();
+    else if (!document.querySelector('script[data-hte-youtube-api]')) {
+      const tag = document.createElement('script');
+      tag.src = 'https://www.youtube.com/iframe_api';
+      tag.async = true;
+      tag.dataset.hteYoutubeApi = 'true';
+      tag.onerror = () => setStatus('YouTube player could not load. Check your connection or open the video on YouTube.');
+      document.head.appendChild(tag);
+    }
+
+    // Expose safe controls for future HTE catalogue controls without extracting streams.
+    window.hteYouTubeControls = {
+      play: () => { if (ready) player.playVideo(); },
+      pause: () => { if (ready) player.pauseVideo(); },
+      stop: () => { if (ready) player.stopVideo(); },
+      seekTo: (seconds) => { if (ready && Number.isFinite(seconds) && seconds >= 0) player.seekTo(seconds, true); },
+      loadVideoById: (id, startSeconds = 0, endSeconds) => {
+        if (!ready || !/^[A-Za-z0-9_-]{11}$/.test(id)) return;
+        player.loadVideoById({ videoId: id, startSeconds, ...(Number.isFinite(endSeconds) ? { endSeconds } : {}) });
+      }
+    };
+  })();
+</script>}
 <style>
 .video-detail{min-height:100vh;background:#090909;color:#f8f6ef;padding:0 clamp(20px,7vw,100px);font-family:Inter,system-ui,sans-serif}
 .video-detail header{height:76px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #c5a45a38;color:#d4b56f;font-size:.8rem}
 .hero{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(260px,.8fr);gap:clamp(28px,5vw,70px);align-items:start;padding:clamp(42px,7vw,88px) 0}
-.player-column{min-width:0}
+.player-column{min-width:0}.youtube-player-shell{width:100%;aspect-ratio:16/9;position:relative;background:#05070a;border:1px solid #c5a45a55;border-radius:14px;overflow:hidden}.youtube-player-shell .video-player{height:100%;border:0;border-radius:0}.youtube-player-status{position:absolute;left:12px;bottom:8px;margin:0;padding:3px 7px;border-radius:4px;background:#05070acc;color:#c6c2b8;font-size:.68rem;pointer-events:none}
 .video-player{display:block;width:100%;height:100%;aspect-ratio:16/9;border:1px solid #c5a45a55;border-radius:14px;background:#05070a;object-fit:contain}.hte-video-frame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:14px;background:#05070a}.hte-video-watermark{position:absolute;top:11px;right:11px;width:24px;height:24px;object-fit:contain;opacity:.82;pointer-events:none;filter:drop-shadow(0 1px 4px #000)}
 .video-copy{padding-top:10px}
 .eyebrow{color:#d4b56f;font-size:.68rem;letter-spacing:.18em;font-weight:800}
