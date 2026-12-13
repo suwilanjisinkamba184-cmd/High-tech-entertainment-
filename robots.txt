@@ -1,5 +1,8 @@
-# HTE Universe is hosted as a GitHub Pages project site under this path.
-# Keep rules scoped to this project so they cannot affect other sites on github.io.
+# HTE Universe is a GitHub Pages project site under /High-tech-entertainment-/.
+# IMPORTANT: Google requires robots.txt at the host root (/robots.txt).
+# This project-path copy is not authoritative for Googlebot; the github.io host root
+# currently has no Pages site. Use page-level robots metadata until a custom domain
+# or owner-level Pages site provides the host-root robots.txt.
 User-agent: *
 Allow: /High-tech-entertainment-/
 Disallow: /High-tech-entertainment-/admin/
