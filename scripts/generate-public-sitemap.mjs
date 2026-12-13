@@ -67,7 +67,7 @@ for (const video of data.videos || []) {
   const thumbnail = safeHttpsUrl(video.thumbnail_url) || (youtube ? 'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg' : '');
   if (!thumbnail || (!playerUrl && !contentUrl)) continue;
   const description = String(video.description || ('Watch ' + video.title + (video.artist ? ' by ' + video.artist : '') + ' on HTE Universe.')).replace(/\s+/g, ' ').trim().slice(0, 2048);
-  const published = validDate(video.published_at || video.created_at);
+  const published = validDate(video.published_at);
   const duration = Number(video.duration_seconds);
   const tags = [video.artist, video.genre].filter(value => typeof value === 'string' && value.trim()).slice(0, 5);
   videoByUrl.set(pageUrl, { thumbnail, title: String(video.title).slice(0, 100), description, playerUrl, contentUrl, published, duration: Number.isInteger(duration) && duration > 0 && duration <= 28800 ? duration : 0, tags });
