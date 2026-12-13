@@ -75,7 +75,7 @@ fun VoiceAssistantDialog(
     val activityManager = remember(context) { context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager }
     val recommendedVoiceId = if (activityManager.isLowRamDevice) VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID else VoiceAssistantVoices.DEFAULT_ID
     val savedVoice = VoiceAssistantVoices.find(settingsStore.voiceAssistantVoiceId)
-    val initialVoiceId = if (activityManager.isLowRamDevice && !settingsStore.hasVoiceAssistantVoicePreference) {
+    val initialVoiceId = if (activityManager.isLowRamDevice) {
         VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID
     } else savedVoice?.id ?: recommendedVoiceId
     var selectedVoiceId by remember(settingsStore, recommendedVoiceId) { mutableStateOf(initialVoiceId) }
@@ -274,6 +274,7 @@ fun VoiceAssistantDialog(
                             DropdownMenu(expanded = voiceMenuExpanded, onDismissRequest = { voiceMenuExpanded = false }) {
                                 VoiceAssistantVoices.all.forEach { choice ->
                                     DropdownMenuItem(
+                                        enabled = !activityManager.isLowRamDevice || choice.engine == VoiceAssistantEngine.PIPER_LITE,
                                         text = { Column { Text(choice.label, fontWeight = FontWeight.SemiBold); Text(choice.description, color = VoiceMuted, fontSize = 10.sp) } },
                                         onClick = { selectedVoiceId = choice.id; settingsStore.voiceAssistantVoiceId = choice.id; voiceMenuExpanded = false }
                                     )
