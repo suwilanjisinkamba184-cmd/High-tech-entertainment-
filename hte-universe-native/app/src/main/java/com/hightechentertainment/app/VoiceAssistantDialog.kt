@@ -266,7 +266,7 @@ fun VoiceAssistantDialog(
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF151B22)), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("OFFLINE VOICE MODELS", color = VoiceGold, fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                                Text("Install the English speech-recognition and Kokoro voice packs once. They are stored on this device for offline use.", color = VoiceMuted, fontSize = 10.sp)
+                                Text("Install the English speech-recognition pack and the approximately 103 MB Kokoro int8 English voice pack once. They are stored on this device for offline use.", color = VoiceMuted, fontSize = 10.sp)
                                 if (progressText.isNotBlank()) Text(progressText, color = Color.White, fontSize = 10.sp)
                                 if (downloading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = VoiceGold)
                                 Button(
