@@ -63,7 +63,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
         onStatus: (String) -> Unit,
         onError: (String) -> Unit
     ) = withContext(Dispatchers.IO) {
-        check(models.isReady()) { "Download the offline HTE voice models before starting the assistant." }
+        check(models.isReady(voiceId)) { "Download the selected offline HTE voice models before starting the assistant." }
         check(running.compareAndSet(false, true)) { "HTE AI is already listening." }
         this@HteVoiceAssistantEngine.onWake = onWake
         this@HteVoiceAssistantEngine.onCommand = onCommand
@@ -208,8 +208,13 @@ internal class HteVoiceAssistantEngine(context: Context) {
                     config = GenerationConfig(sid = selectedVoice.speakerId, speed = 1.0f),
                     callback = { audio ->
                         if (running.get()) {
-                            track.write(audio, 0, audio.size, AudioTrack.WRITE_BLOCKING)
-                            1
+                            var offset = 0
+                            while (offset < audio.size && running.get()) {
+                                val written = track.write(audio, offset, audio.size - offset, AudioTrack.WRITE_BLOCKING)
+                                if (written <= 0) break
+                                offset += written
+                            }
+                            if (offset == audio.size) 1 else 0
                         } else 0
                     }
                 )
