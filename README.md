@@ -1,17 +1,17 @@
 # HTE Universe — Offline Voice Assistant
 
-The Android app's voice assistant uses the local Sherpa-ONNX runtime and Kokoro English TTS. The app does not use the ElevenLabs Conversational AI SDK or a hosted voice-token endpoint.
+The Android app's voice assistant uses the local Sherpa-ONNX runtime and the quantized Kokoro English v0.19 voice model. The app does not use the ElevenLabs Conversational AI SDK or a hosted voice-token endpoint.
 
 ## Voice pipeline
 
 - **Wake phrase and speech input:** the local English streaming Zipformer recognizer listens for “Hey HTE” only while the user has explicitly started the assistant panel.
 - **Assistant knowledge:** spoken factual questions are sent to the authenticated `hte-assistant` Supabase Edge Function. That service is restricted to approved HTE knowledge files and fails closed when the approved sources do not contain an answer.
-- **Spoken output:** Kokoro `kokoro-en-v0_19` runs locally through Sherpa-ONNX. Available male voices include George, Lewis and Michael.
+- **Spoken output:** Kokoro `kokoro-int8-en-v0_19` runs locally through Sherpa-ONNX. Available male voices include George, Lewis and Michael.
 - **App controls:** playback, catalogue search, navigation and permitted download requests are handled locally by HTE Universe.
 
 ## Model installation
 
-The user starts model installation from the assistant panel. Model archives are downloaded from the official sherpa-onnx GitHub release assets and extracted to app-private storage. Models are not bundled into the production APK. A network connection is needed for the first installation; recognition and speech output are local after installation.
+The user starts model installation from the assistant panel. Model archives are downloaded from the official sherpa-onnx GitHub release assets and extracted to app-private storage. The int8 Kokoro archive is approximately 103 MB before extraction. Models are not bundled into the production APK. A network connection is needed for the first installation; recognition and speech output are local after installation.
 
 ## Privacy and lifecycle
 
