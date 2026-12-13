@@ -199,7 +199,7 @@ internal class HteVoiceModelManager(context: Context) {
                 // TAR names are untrusted. Normalize the path before resolving it,
                 // reject absolute/parent traversal, then verify the canonical target
                 // remains below the canonical install directory (including symlinks).
-                val rawName = entry.name.replace('\\\\', '/')
+                val rawName = entry.name.replace('\\', '/')
                 val relativePath = java.nio.file.Paths.get(rawName).normalize()
                 if (rawName.isBlank() || relativePath.isAbsolute || relativePath.toString().isBlank() ||
                     relativePath.startsWith("..") || entry.isSymbolicLink || entry.isLink) {
