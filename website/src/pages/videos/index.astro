@@ -41,7 +41,8 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       <div class="video-discovery-heading"><p class="eyebrow">FEATURED FROM THE CATALOGUE</p><h2>Explore official videos</h2><p>Browse published HTE video pages with individual titles, artist credits and direct links to their available video sources.</p></div>
       <div class="video-discovery-grid">{featuredVideos.map(video=>{
         const href=base+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
-        const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):'';\n        const image=safeThumbnail(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':'');
+        const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):'';
+        const image=safeThumbnail(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':'');
         return <article class="video-discovery-card"><a href={href}>{image&&<img src={image} alt={video.title+' official video thumbnail'} loading="lazy"/>}<h3>{video.title}</h3></a><p>{video.artist||'High-Tech Entertainment'}{video.description?' · '+video.description:''}</p><a class="video-discovery-link" href={href}>Open video page ↗</a></article>;
       })}</div>
     </section>
