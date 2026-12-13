@@ -62,7 +62,7 @@ for (const video of data.videos || []) {
   const youtube = !!youtubeId;
   const sourceUrl = safeHttpsUrl(video.video_url);
   const directVideo = !youtube && sourceUrl && (/\.(mp4|m4v|webm|mov)(?:$|\?)/i.test(sourceUrl) || /\/storage\/v1\/object\/public\//i.test(sourceUrl));
-  const playerUrl = youtube ? 'https://www.youtube-nocookie.com/embed/' + youtubeId : '';
+  const playerUrl = youtube ? 'https://www.youtube.com/embed/' + youtubeId : '';
   const contentUrl = directVideo ? sourceUrl : '';
   const thumbnail = safeHttpsUrl(video.thumbnail_url) || (youtube ? 'https://i.ytimg.com/vi/' + youtubeId + '/hqdefault.jpg' : '');
   if (!thumbnail || (!playerUrl && !contentUrl)) continue;
