@@ -35,7 +35,9 @@ gradle --no-daemon :app:testDebugUnitTest
 - Media3 1.11.1
 - Supabase Kotlin 3.9.0
 - Ktor 3.6.1
-- Existing voice integration currently uses ElevenLabs Android 0.13.1; this is not the approved final HTE voice-assistant architecture and must be replaced with the in-app HTE/Kokoro direction before release.
+- Sherpa-ONNX 2.0.4 for offline speech recognition and speech synthesis
+- Apache Commons Compress 1.28.0 for verified offline voice-model installation
+- HTE AI voice stack: local Zipformer speech recognition, Kokoro int8 voices, and lightweight Piper fallback; no hosted voice-token dependency.
 
 AndroidX Core 1.19.x and Lifecycle 2.11.x are aligned with API 37 and AGP 9.1+. The project now compiles against API 37 while target SDK remains 36, avoiding opt-in to newer runtime behavior until compatibility testing is complete. AGP 9.3.1 is paired with Gradle 9.6.0; Kotlin 2.4.21 is retained with the documented temporary AGP built-in Kotlin/new DSL opt-outs.
 
