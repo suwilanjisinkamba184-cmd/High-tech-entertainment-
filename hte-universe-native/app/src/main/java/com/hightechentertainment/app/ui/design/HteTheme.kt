@@ -23,11 +23,6 @@ object HteColors {
     val Gold = Color(0xFFE5C158)
     val Silver = Color(0xFFC4CAD2)
     val Muted = Color(0xFF8B929D)
-    val Cyan = Color(0xFF4FD1E8)
-    val NeonLime = Color(0xFFD7F36A)
-    val Violet = Color(0xFF9B5DE5)
-    val Magenta = Color(0xFFE45BBF)
-    val PinkGlow = Color(0xFFFF75CF)
     val Danger = Color(0xFFFF8A80)
     val OnDark = Color(0xFFF2F2F2)
 }
