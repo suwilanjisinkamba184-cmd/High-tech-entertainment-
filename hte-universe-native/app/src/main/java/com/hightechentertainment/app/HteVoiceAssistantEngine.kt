@@ -1,0 +1,293 @@
+package com.hightechentertainment.app
+
+import android.content.Context
+import android.media.AudioAttributes
+import android.media.AudioFormat
+import android.media.AudioRecord
+import android.media.AudioTrack
+import android.media.MediaRecorder
+import android.util.Log
+import com.k2fsa.sherpa.onnx.FeatureConfig
+import com.k2fsa.sherpa.onnx.GenerationConfig
+import com.k2fsa.sherpa.onnx.OfflineTts
+import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OnlineModelConfig
+import com.k2fsa.sherpa.onnx.OnlineRecognizer
+import com.k2fsa.sherpa.onnx.OnlineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OnlineTransducerModelConfig
+import com.k2fsa.sherpa.onnx.EndpointConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
+import kotlin.concurrent.thread
+
+/**
+ * Local voice I/O for HTE Universe.
+ *
+ * Microphone audio is decoded on-device. The microphone is active only while the
+ * user has started the assistant panel. The app does not run a background listener.
+ */
+internal class HteVoiceAssistantEngine(context: Context) {
+    private val appContext = context.applicationContext
+    private val models = HteVoiceModelManager(appContext)
+    private val running = AtomicBoolean(false)
+    private val speaking = AtomicBoolean(false)
+    private val resetRequested = AtomicBoolean(false)
+    private val audioRecordRef = AtomicReference<AudioRecord?>(null)
+    private val workerRef = AtomicReference<Thread?>(null)
+
+    @Volatile private var recognizer: OnlineRecognizer? = null
+    @Volatile private var tts: OfflineTts? = null
+    @Volatile private var stream: com.k2fsa.sherpa.onnx.OnlineStream? = null
+    @Volatile private var onWake: () -> Unit = {}
+    @Volatile private var onCommand: (String) -> Unit = {}
+    @Volatile private var onStatus: (String) -> Unit = {}
+    @Volatile private var onError: (String) -> Unit = {}
+    @Volatile private var speakerId: Int = VoiceAssistantVoices.default.speakerId
+
+    fun modelsReady(): Boolean = models.isReady()
+
+    suspend fun installModels(onProgress: (String) -> Unit) {
+        models.install(onProgress)
+    }
+
+    suspend fun start(
+        voiceId: String,
+        onWake: () -> Unit,
+        onCommand: (String) -> Unit,
+        onStatus: (String) -> Unit,
+        onError: (String) -> Unit
+    ) = withContext(Dispatchers.IO) {
+        check(models.isReady()) { "Download the offline HTE voice models before starting the assistant." }
+        check(running.compareAndSet(false, true)) { "HTE AI is already listening." }
+        this@HteVoiceAssistantEngine.onWake = onWake
+        this@HteVoiceAssistantEngine.onCommand = onCommand
+        this@HteVoiceAssistantEngine.onStatus = onStatus
+        this@HteVoiceAssistantEngine.onError = onError
+        speakerId = VoiceAssistantVoices.resolve(voiceId).speakerId
+
+        try {
+            val dir = models.asrDirectory
+            val config = OnlineRecognizerConfig(
+                featConfig = FeatureConfig(sampleRate = SAMPLE_RATE, featureDim = 80),
+                modelConfig = OnlineModelConfig(
+                    transducer = OnlineTransducerModelConfig(
+                        encoder = File(dir, "encoder-epoch-99-avg-1.int8.onnx").absolutePath,
+                        decoder = File(dir, "decoder-epoch-99-avg-1.onnx").absolutePath,
+                        joiner = File(dir, "joiner-epoch-99-avg-1.int8.onnx").absolutePath
+                    ),
+                    tokens = File(dir, "tokens.txt").absolutePath,
+                    numThreads = 1,
+                    provider = "cpu",
+                    modelType = "zipformer"
+                ),
+                endpointConfig = EndpointConfig(),
+                enableEndpoint = true
+            )
+            recognizer = OnlineRecognizer(config = config)
+            stream = recognizer!!.createStream()
+
+            val minimumBuffer = AudioRecord.getMinBufferSize(
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT
+            )
+            check(minimumBuffer > 0) { "This device does not support the required microphone audio format." }
+            val recorder = AudioRecord(
+                MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                SAMPLE_RATE,
+                AudioFormat.CHANNEL_IN_MONO,
+                AudioFormat.ENCODING_PCM_16BIT,
+                maxOf(minimumBuffer * 2, SAMPLE_RATE)
+            )
+            check(recorder.state == AudioRecord.STATE_INITIALIZED) {
+                recorder.release()
+                "The microphone could not be initialized."
+            }
+            audioRecordRef.set(recorder)
+            recorder.startRecording()
+            onStatus("Listening locally — say Hey HTE")
+            workerRef.set(thread(start = true, name = "HTE-Offline-ASR") { listenLoop(recorder) })
+        } catch (error: Exception) {
+            running.set(false)
+            releaseSpeechResources()
+            throw error
+        }
+    }
+
+    private fun listenLoop(recorder: AudioRecord) {
+        val activeRecognizer = recognizer ?: return
+        val activeStream = stream ?: return
+        val input = ShortArray(CHUNK_SAMPLES)
+        var wakeArmed = false
+
+        try {
+            while (running.get()) {
+                val count = recorder.read(input, 0, input.size)
+                if (count <= 0 || speaking.get()) {
+                    if (resetRequested.getAndSet(false)) activeRecognizer.reset(activeStream)
+                    continue
+                }
+                if (resetRequested.getAndSet(false)) activeRecognizer.reset(activeStream)
+                val samples = FloatArray(count) { input[it] / 32768.0f }
+                activeStream.acceptWaveform(samples, SAMPLE_RATE)
+
+                while (activeRecognizer.isReady(activeStream)) {
+                    activeRecognizer.decode(activeStream)
+                    val transcript = activeRecognizer.getResult(activeStream).text.trim()
+                    if (!wakeArmed && containsWakePhrase(transcript)) {
+                        wakeArmed = true
+                        onStatus("HTE AI is awake — listening for your request")
+                        onWake()
+                    }
+
+                    if (activeRecognizer.isEndpoint(activeStream)) {
+                        val command = if (wakeArmed) removeWakePhrase(transcript).trim() else ""
+                        if (wakeArmed && command.isNotBlank()) {
+                            wakeArmed = false
+                            onStatus("Processing your request")
+                            onCommand(command)
+                        } else if (wakeArmed) {
+                            onStatus("I'm listening — tell me what you need")
+                        }
+                        activeRecognizer.reset(activeStream)
+                    }
+                }
+            }
+        } catch (error: Exception) {
+            if (running.get()) {
+                Log.e(TAG, "Offline voice capture failed", error)
+                onError(error.message ?: "HTE AI could not read microphone audio.")
+            }
+        } finally {
+            runCatching { recorder.stop() }
+        }
+    }
+
+    suspend fun speak(text: String) = withContext(Dispatchers.Default) {
+        val message = text.trim().take(MAX_SPOKEN_CHARACTERS)
+        if (message.isBlank()) return@withContext
+        speaking.set(true)
+        try {
+            val voice = tts ?: synchronized(this@HteVoiceAssistantEngine) {
+                tts ?: createTts().also { tts = it }
+            }
+            val sampleRate = voice.sampleRate()
+            val minimumBuffer = AudioTrack.getMinBufferSize(
+                sampleRate,
+                AudioFormat.CHANNEL_OUT_MONO,
+                AudioFormat.ENCODING_PCM_FLOAT
+            )
+            check(minimumBuffer > 0) { "This device does not support local voice playback." }
+            val track = AudioTrack.Builder()
+                .setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                        .build()
+                )
+                .setAudioFormat(
+                    AudioFormat.Builder()
+                        .setEncoding(AudioFormat.ENCODING_PCM_FLOAT)
+                        .setSampleRate(sampleRate)
+                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                        .build()
+                )
+                .setBufferSizeInBytes(maxOf(minimumBuffer, sampleRate / 2 * 4))
+                .setTransferMode(AudioTrack.MODE_STREAM)
+                .build()
+            try {
+                track.play()
+                voice.generateWithConfigAndCallback(
+                    text = message,
+                    config = GenerationConfig(sid = speakerId, speed = 1.0f),
+                    callback = { audio ->
+                        if (running.get()) {
+                            track.write(audio, 0, audio.size, AudioTrack.WRITE_BLOCKING)
+                            1
+                        } else 0
+                    }
+                )
+            } finally {
+                runCatching { track.stop() }
+                track.release()
+            }
+        } finally {
+            speaking.set(false)
+            resetRequested.set(true)
+        }
+    }
+
+    private fun createTts(): OfflineTts {
+        val dir = models.kokoroDirectory
+        val kokoro = OfflineTtsKokoroModelConfig(
+            model = File(dir, "model.onnx").absolutePath,
+            voices = File(dir, "voices.bin").absolutePath,
+            tokens = File(dir, "tokens.txt").absolutePath,
+            dataDir = File(dir, "espeak-ng-data").absolutePath
+        )
+        return OfflineTts(
+            config = OfflineTtsConfig(
+                model = OfflineTtsModelConfig(
+                    kokoro = kokoro,
+                    numThreads = 2,
+                    provider = "cpu",
+                    debug = false
+                ),
+                maxNumSentences = 1
+            )
+        )
+    }
+
+    fun stop() {
+        if (!running.compareAndSet(true, false)) return
+        runCatching { audioRecordRef.get()?.stop() }
+        workerRef.get()?.let { worker ->
+            if (worker !== Thread.currentThread()) runCatching { worker.join(2_000) }
+        }
+        releaseSpeechResources()
+        onStatus("HTE AI is on standby")
+    }
+
+    private fun releaseSpeechResources() {
+        audioRecordRef.getAndSet(null)?.let { runCatching { it.release() } }
+        stream?.let { runCatching { it.release() } }
+        stream = null
+        recognizer?.let { runCatching { it.release() } }
+        recognizer = null
+        tts?.let { runCatching { it.release() } }
+        tts = null
+        workerRef.set(null)
+        speaking.set(false)
+        resetRequested.set(false)
+    }
+
+    companion object {
+        private const val TAG = "HTEOfflineVoice"
+        private const val SAMPLE_RATE = 16_000
+        private const val CHUNK_SAMPLES = 800
+        private const val MAX_SPOKEN_CHARACTERS = 1_200
+
+        internal fun containsWakePhrase(text: String): Boolean =
+            WAKE_PHRASE.containsMatchIn(normalizeSpeech(text))
+
+        internal fun removeWakePhrase(text: String): String =
+            WAKE_PHRASE.replaceFirst(normalizeSpeech(text), "").trim()
+
+        private fun normalizeSpeech(value: String): String =
+            value.lowercase()
+                .replace(Regex("\\b(h\\s+)?t\\s+e\\b"), "hte")
+                .replace(Regex("[^a-z0-9 ]"), " ")
+                .replace(Regex("\\s+"), " ")
+                .trim()
+
+        private val WAKE_PHRASE = Regex(
+            "\\bhey\\s+(?:hte|high tech(?: entertainment)?)\\b",
+            RegexOption.IGNORE_CASE
+        )
+    }
+}
