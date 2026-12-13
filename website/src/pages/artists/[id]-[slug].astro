@@ -61,7 +61,10 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\u003c').replace(/>/g,'\u0
       <div class="section-heading"><p class="eyebrow">OFFICIAL VISUALS</p><h2>Videos featuring {artist.name}</h2><p>{videos.length} published {videos.length===1?'video':'videos'} associated with this artist in the HTE catalogue.</p></div>
       <div class="artist-video-grid">{videos.slice(0,12).map(video=>{
         const videoHref=base+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
-        const embed=youtubeEmbed(video.video_url);\n        const embeddedId=embed.match(/\\/embed\\/([A-Za-z0-9_-]{11})/)?.[1]||'';\n        const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):embeddedId;\n        const thumb=safeHttps(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':site+'images/brand/high-tech-hero.svg');
+        const embed=youtubeEmbed(video.video_url);
+        const embeddedId=embed.match(/\/embed\/([A-Za-z0-9_-]{11})/)?.[1]||'';
+        const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):embeddedId;
+        const thumb=safeHttps(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':site+'images/brand/high-tech-hero.svg');
         return <article class="artist-video-card"><a href={videoHref}><img src={thumb} alt={video.title+' video thumbnail'} loading="lazy"/><h3>{video.title}</h3></a><p>{video.description||'Official video from HTE Universe.'}</p><a class="video-link" href={videoHref}>Watch video ↗</a></article>;
       })}</div>
     </section>}
