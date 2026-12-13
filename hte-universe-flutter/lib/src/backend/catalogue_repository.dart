@@ -140,15 +140,16 @@ class HteArtist {
 Uri? resolveHteVideoDownloadUri(HteVideo video) =>
     HteMediaUrlPolicy.directVideoUri(video.downloadUrl);
 
-/// Client-side eligibility is a convenience check only. The HTE download
-/// Edge Function remains authoritative for ownership/licensing rights, source
-/// type, publication status, and approved storage location. A branded export
-/// is preferred by the server but is not required when an approved original
-/// HTE audio object is available.
+/// Download eligibility is intentionally fail-closed in the UI. The server
+/// remains authoritative, but the client requires the published rights flag,
+/// a completed HTE-branded export, and a valid branded audio URL before it
+/// presents an enabled download action.
 bool canRequestHteTrackDownload(HteTrack track) =>
     track.id.isNotEmpty &&
     track.sourcePlatform == 'direct' &&
-    track.downloadAllowed;
+    track.downloadAllowed &&
+    track.downloadBrandingStatus == 'ready' &&
+    HteMediaUrlPolicy.directAudioUri(track.brandedAudioUrl) != null;
 
 class HteCatalogue {
   const HteCatalogue({
