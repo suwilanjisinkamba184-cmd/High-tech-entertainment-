@@ -4,7 +4,6 @@ import rawSeo from '../../data/public-seo.json';
 import { slugify } from '../../lib/slugify';
 type TrackRecord = {id:string;artist_id?:string|null;title:string;artist?:string;genre?:string;cover_url?:string;audio_url?:string;source_url?:string;source_platform?:string;release_id?:string;duration_seconds?:number};
 type ArtistRecord = {id:string;name:string;bio?:string;image_url?:string};
-type ReleaseRecord = {id:string;title:string;release_date?:string;cover_url?:string;spotify_url?:string};
 type VideoRecord = {id:string;title:string;artist?:string;video_url?:string;source_platform?:string;youtube_id?:string;thumbnail_url?:string;description?:string;published_at?:string};
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
