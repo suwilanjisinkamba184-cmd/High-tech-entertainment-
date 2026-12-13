@@ -23,13 +23,16 @@ if (locations.length === 0) throw new Error('Sitemap contains no URLs.');
 const unique = new Set(locations);
 if (unique.size !== locations.length) throw new Error('Sitemap contains duplicate URLs.');
 if (!sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"')) throw new Error('Sitemap is missing the Google Video namespace.');
-const videoBlocks = [...sitemap.matchAll(/<video:video>([\\s\\S]*?)<\\/video:video>/g)].map(match => match[1]);
-const seoData = JSON.parse(await readFile(resolve(root, '..', 'website/src/data/public-seo.json'), 'utf8'));
+const videoBlocks = sitemap.split('<video:video>').slice(1).map(block => block.split('</video:video>')[0]);
+const seoData = JSON.parse(await readFile(resolve(root, 'website/src/data/public-seo.json'), 'utf8'));
 if ((seoData.videos || []).length && !videoBlocks.length) throw new Error('Published video catalogue has no video sitemap entries.');
 for (const block of videoBlocks) {
-  for (const tag of ['video:thumbnail_loc', 'video:title', 'video:description']) {
-    if (!new RegExp('<' + tag + '>[^<]+</' + tag + '>').test(block)) throw new Error('Video sitemap entry is missing ' + tag + '.');
+  for (const tag of ['<video:thumbnail_loc>', '<video:title>', '<video:description>']) {
+    if (!block.includes(tag) || !block.includes(tag.replace('<', '</'))) throw new Error('Video sitemap entry is missing ' + tag + '.');
   }
+  if (!block.includes('<video:player_loc>https://') && !block.includes('<video:content_loc>https://')) throw new Error('Video sitemap entry has no crawlable player or content URL.');
+  if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
+}
   if (!/<video:(?:player_loc|content_loc)>https:\\/\\/[^<]+<\\/video:(?:player_loc|content_loc)>/.test(block)) throw new Error('Video sitemap entry has no crawlable player or content URL.');
   if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
 }
