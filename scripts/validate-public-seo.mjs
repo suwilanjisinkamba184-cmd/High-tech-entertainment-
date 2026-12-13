@@ -97,7 +97,7 @@ for (const location of locations) {
 
   if (!title || !title[1].trim()) throw new Error('Sitemap page has no title: ' + location);
   if (!description || !description[1].trim()) throw new Error('Sitemap page has no meta description: ' + location);
-  if (/<meta\\b(?=[^>]*\\bname=[\"']robots[\"'])(?=[^>]*\\bcontent=[\"'][^\"']*noindex)[^>]*>/i.test(html)) throw new Error('Noindex page must not appear in the public sitemap: ' + location);
+  if (/<meta\b(?=[^>]*\bname=["']robots["'])(?=[^>]*\bcontent=["'][^"']*noindex)[^>]*>/i.test(html)) throw new Error('Noindex page must not appear in the public sitemap: ' + location);
   const titleText = title?.[1].replace(/&(?:amp|quot|lt|gt|#39|#x27);/gi, 'x').trim() || '';
   const descriptionText = description?.[1].replace(/&(?:amp|quot|lt|gt|#39|#x27);/gi, 'x').trim() || '';
   if (route.startsWith('videos/') && titleText.length > 60) throw new Error('Video page title exceeds 60 characters: ' + location);
