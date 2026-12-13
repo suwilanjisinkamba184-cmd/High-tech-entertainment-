@@ -59,7 +59,7 @@ if (!robots.includes('Disallow: /High-tech-entertainment-/admin/') || !robots.in
 if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href) || !robots.includes('Sitemap: ' + new URL('video-sitemap.xml', base).href)) {
   throw new Error('robots.txt does not point to both published sitemaps.');
 }
-if (!robots.includes('not authoritative for Googlebot')) throw new Error('Project-path robots.txt must document the GitHub Pages host-root limitation.');
+if (!robots.includes('authoritative crawler policy is served from the account-level host root')) throw new Error('Project-path robots.txt must identify the authoritative account-level host-root policy.');
 for (const privatePage of ['admin/index.html', 'account/index.html']) {
   const html = await readFile(resolve(dist, privatePage), 'utf8');
   if (!html.includes('name=\"robots\"') || !html.includes('noindex')) {
