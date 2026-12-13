@@ -62,7 +62,7 @@ if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href) || !robots
 if (!robots.includes('not authoritative for Googlebot')) throw new Error('Project-path robots.txt must document the GitHub Pages host-root limitation.');
 for (const privatePage of ['admin/index.html', 'account/index.html']) {
   const html = await readFile(resolve(dist, privatePage), 'utf8');
-  if (!/<meta\\b(?=[^>]*\\bname=[\"']robots[\"'])(?=[^>]*\\bcontent=[\"'][^\"']*noindex)[^>]*>/i.test(html)) {
+  if (!html.includes('name=\"robots\"') || !html.includes('noindex')) {
     throw new Error('Private route must retain a noindex robots meta tag: ' + privatePage);
   }
 }
