@@ -239,7 +239,7 @@ fun VoiceAssistantDialog(
                             Spacer(Modifier.width(10.dp))
                             Column(Modifier.weight(1f)) {
                                 Text("ON-DEVICE SPEECH", color = VoiceGold, fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
-                                Text("Wake phrase detection, speech recognition and Kokoro voice output run locally. Spoken knowledge questions are sent to the approved HTE Assistant service.", color = VoiceMuted, fontSize = 10.sp)
+                                Text("Wake phrase detection and speech recognition run locally. The selected Kokoro or lightweight Piper voice also runs locally. Spoken knowledge questions are sent to the approved HTE Assistant service.", color = VoiceMuted, fontSize = 10.sp)
                             }
                             Text(if (listening) "LIVE" else "STANDBY", color = if (listening) Color(0xFF8BCB9B) else VoiceMuted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                         }
