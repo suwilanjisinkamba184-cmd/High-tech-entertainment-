@@ -49,9 +49,6 @@ class AppSettingsStore(context: Context) {
         get() = preferences.getString("video_quality", "AUTO") ?: "AUTO"
         set(value) { preferences.edit { putString("video_quality", value) } }
 
-    val hasVoiceAssistantVoicePreference: Boolean
-        get() = preferences.contains("voice_assistant_voice_id")
-
     var voiceAssistantVoiceId: String
         get() = preferences.getString("voice_assistant_voice_id", VoiceAssistantVoices.DEFAULT_ID) ?: VoiceAssistantVoices.DEFAULT_ID
         set(value) { preferences.edit { putString("voice_assistant_voice_id", value) } }
