@@ -16,6 +16,8 @@ import java.security.MessageDigest
 internal class HteVoiceModelManager(context: Context) {
     private val root = File(context.applicationContext.filesDir, "hte-voice-models")
     val asrDirectory: File get() = File(root, "sherpa-onnx-streaming-zipformer-en-20M-2023-02-17")
+    val lexiconFile: File get() = File(root, "lexicon-en-us.txt")
+    val englishTnFst: File get() = File(root, "english-tn/english_tn.fst")
     val kokoroDirectory: File
         get() = listOf(File(root, "kokoro-en-v0_19"), File(root, "kokoro-int8-en-v0_19"))
             .firstOrNull { File(it, "model.int8.onnx").isFile }
@@ -28,18 +30,18 @@ internal class HteVoiceModelManager(context: Context) {
             File(asrDirectory, "joiner-epoch-99-avg-1.int8.onnx").isFile &&
             File(asrDirectory, "tokens.txt").isFile
 
+    private fun sharedTtsAssetsReady(): Boolean = lexiconFile.isFile && englishTnFst.isFile
+
     fun isReady(voiceId: String): Boolean {
-        if (!isAsrReady()) return false
+        if (!isAsrReady() || !sharedTtsAssetsReady()) return false
         return when (VoiceAssistantVoices.resolve(voiceId).engine) {
             VoiceAssistantEngine.KOKORO ->
                 File(kokoroDirectory, "model.int8.onnx").isFile &&
                     File(kokoroDirectory, "voices.bin").isFile &&
-                    File(kokoroDirectory, "tokens.txt").isFile &&
-                    File(kokoroDirectory, "espeak-ng-data").isDirectory
+                    File(kokoroDirectory, "tokens.txt").isFile
             VoiceAssistantEngine.PIPER_LITE ->
                 File(piperDirectory, "en_GB-northern_english_male-medium.onnx").isFile &&
-                    File(piperDirectory, "tokens.txt").isFile &&
-                    File(piperDirectory, "espeak-ng-data").isDirectory
+                    File(piperDirectory, "tokens.txt").isFile
         }
     }
 
@@ -54,6 +56,24 @@ internal class HteVoiceModelManager(context: Context) {
             )
         }
         require(isAsrReady()) { "The offline speech-recognition model archive is incomplete." }
+
+        if (!lexiconFile.isFile) {
+            downloadVerifiedFile(
+                "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/lexicon-en-us.txt",
+                lexiconFile,
+                "Downloading English pronunciation lexicon", onProgress,
+                "8b67ae549a465eee78f92ecb74644ad90c3c58ce65f19c68baf85878a10ef73a"
+            )
+        }
+        if (!englishTnFst.isFile) {
+            downloadAndExtract(
+                "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/english-tn.tar.bz2",
+                File(root, "english-tn.tar.bz2"), root,
+                "Installing English number and text normalization", onProgress,
+                "d8155f6f4ce83840b740061691594beff9d2d6513e254c727022152457b8d3d0"
+            )
+        }
+        require(sharedTtsAssetsReady()) { "The English pronunciation and text-normalization files are incomplete." }
 
         when (VoiceAssistantVoices.resolve(voiceId).engine) {
             VoiceAssistantEngine.KOKORO -> installKokoro(onProgress)
@@ -77,14 +97,6 @@ internal class HteVoiceModelManager(context: Context) {
                 File(kokoroDirectory, "voices.bin").isFile &&
                 File(kokoroDirectory, "tokens.txt").isFile
         ) { "The Kokoro int8 voice model archive is incomplete." }
-        if (!File(kokoroDirectory, "espeak-ng-data").isDirectory) {
-            downloadAndExtract(
-                "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.tar.bz2",
-                File(root, "espeak-ng-data.tar.bz2"), kokoroDirectory,
-                "Installing Kokoro pronunciation data", onProgress,
-                "4135ccf82e1f40613491c0874d4945ae9e9c7840933d8e25a6f9e003d9ebf533"
-            )
-        }
     }
 
     private fun installPiper(onProgress: (String) -> Unit) {
@@ -100,14 +112,6 @@ internal class HteVoiceModelManager(context: Context) {
             File(piperDirectory, "en_GB-northern_english_male-medium.onnx").isFile &&
                 File(piperDirectory, "tokens.txt").isFile
         ) { "The lightweight British male voice archive is incomplete." }
-        if (!File(piperDirectory, "espeak-ng-data").isDirectory) {
-            downloadAndExtract(
-                "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/espeak-ng-data.tar.bz2",
-                File(root, "espeak-ng-data-piper.tar.bz2"), piperDirectory,
-                "Installing Piper pronunciation data", onProgress,
-                "4135ccf82e1f40613491c0874d4945ae9e9c7840933d8e25a6f9e003d9ebf533"
-            )
-        }
     }
 
     private fun downloadAndExtract(
@@ -118,14 +122,30 @@ internal class HteVoiceModelManager(context: Context) {
         onProgress: (String) -> Unit,
         expectedSha256: String
     ) {
+        downloadVerifiedFile(url, archive, label, onProgress, expectedSha256)
+        try {
+            extractTarBz2(archive, destination)
+        } finally {
+            archive.delete()
+        }
+    }
+
+    private fun downloadVerifiedFile(
+        url: String,
+        destination: File,
+        label: String,
+        onProgress: (String) -> Unit,
+        expectedSha256: String
+    ) {
         onProgress(label + "…")
+        destination.parentFile?.mkdirs()
         val connection = (URL(url).openConnection() as HttpURLConnection).apply {
             connectTimeout = 20_000
             readTimeout = 60_000
             instanceFollowRedirects = true
             requestMethod = "GET"
         }
-        val temporary = File(archive.parentFile, archive.name + ".part")
+        val temporary = File(destination.parentFile, destination.name + ".part")
         try {
             connection.connect()
             check(connection.responseCode in 200..299) { label + " failed (HTTP " + connection.responseCode + ")." }
@@ -151,10 +171,8 @@ internal class HteVoiceModelManager(context: Context) {
             check(actualSha256.equals(expectedSha256, ignoreCase = true)) {
                 label + " failed its SHA-256 integrity check."
             }
-            if (archive.exists()) archive.delete()
-            check(temporary.renameTo(archive)) { "Could not prepare the downloaded voice model archive." }
-            extractTarBz2(archive, destination)
-            archive.delete()
+            if (destination.exists()) destination.delete()
+            check(temporary.renameTo(destination)) { "Could not prepare the downloaded voice model file." }
         } catch (error: Exception) {
             temporary.delete()
             throw error
