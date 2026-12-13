@@ -1,6 +1,6 @@
 # HTE Universe — Offline Voice Assistant
 
-The Android app's voice assistant uses the local Sherpa-ONNX runtime and the quantized Kokoro English v0.19 voice model. The app does not use the ElevenLabs Conversational AI SDK or a hosted voice-token endpoint.
+The Android app's voice assistant uses the local Sherpa-ONNX runtime and the quantized Kokoro English v0.19 voice model. Voice capture, wake-phrase detection and speech synthesis run locally on the device; no third-party voice-session token is required.
 
 ## Voice pipeline
 
