@@ -137,10 +137,10 @@ fun VoiceAssistantDialog(
                             status = "Listening locally — say Hey HTE"
                             engine.speak(answer)
                         } catch (error: Exception) {
-                            val message = error.message ?: "HTE AI could not complete that request."
-                            errorMessage = message
-                            status = "Listening locally — say Hey HTE"
-                            engine.speak(message)
+                            errorMessage = error.message ?: "HTE AI could not complete that request."
+                            status = "Voice output unavailable"
+                            engine.stop()
+                            listening = false
                         }
                     }
                 },
@@ -158,6 +158,7 @@ fun VoiceAssistantDialog(
             status = "Listening locally — say Hey HTE"
             engine.speak("HTE AI is ready. Say Hey HTE, then tell me what you need.")
         } catch (error: Exception) {
+            engine.stop()
             errorMessage = error.message ?: "HTE AI could not start."
             status = "Standby"
             listening = false
