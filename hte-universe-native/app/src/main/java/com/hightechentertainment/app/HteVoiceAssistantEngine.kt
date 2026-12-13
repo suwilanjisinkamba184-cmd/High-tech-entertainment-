@@ -234,7 +234,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
             config = OfflineTtsConfig(
                 model = OfflineTtsModelConfig(
                     kokoro = kokoro,
-                    numThreads = 2,
+                    numThreads = 1,
                     provider = "cpu",
                     debug = false
                 ),
