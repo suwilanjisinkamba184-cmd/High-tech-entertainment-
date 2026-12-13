@@ -2,6 +2,7 @@ package com.hightechentertainment.app
 
 import android.Manifest
 import android.app.ActivityManager
+import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -90,6 +91,12 @@ fun VoiceAssistantDialog(
     var transcript by remember { mutableStateOf("") }
     var response by remember { mutableStateOf("") }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(selectedVoiceId, voiceModelsReady) {
+        if (!listening && !downloading) {
+            status = if (voiceModelsReady) "Offline voice models ready" else "Voice models not installed"
+        }
+    }
 
     val currentTracks by rememberUpdatedState(tracks)
     val currentFavourites by rememberUpdatedState(favouriteTracks)
