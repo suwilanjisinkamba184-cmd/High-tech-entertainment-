@@ -13,7 +13,7 @@ const creditedArtistNames=(value:string|undefined)=>String(value||'').split(/\s*
 const artistHasPublicContent=(artist:ArtistRecord)=>{
   const name=normalizeArtistName(artist.name);
   const bio=String(artist.bio||'').trim();
-  const meaningfulBio=bio.length>=80&&!/^(?:official )?artist profile on HTE Universe\b/i.test(bio);
+  const meaningfulBio=bio.length>=80&&!/^(?:official )?artist profile on HTE Universe\b/i.test(bio)&&!/^discover .+ on HTE Universe\. Explore published music and official updates from High-Tech Entertainment\.?$/i.test(bio);
   const hasTrack=(catalogue.tracks||[]).some(track=>normalizeArtistName(track.artist)===name||creditedArtistNames(track.artist).includes(name));
   const hasVideo=(catalogue.videos||[]).some(video=>normalizeArtistName(video.artist)===name||creditedArtistNames(video.artist).includes(name));
   return meaningfulBio||hasTrack||hasVideo;
