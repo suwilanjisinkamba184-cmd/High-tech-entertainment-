@@ -55,7 +55,7 @@ const indexableArtists = (data.artists || []).filter(artist => {
   const name = normalizeArtistName(artist.name);
   const bio = String(artist.bio || '').trim();
   const meaningfulBio = bio.length >= 80 && !/^(?:official )?artist profile on HTE Universe\b/i.test(bio) && !/^discover .+ on HTE Universe\. Explore published music and official updates from High-Tech Entertainment\.?$/i.test(bio);
-  const hasTrack = (data.tracks || []).some(track => normalizeArtistName(track.artist) === name || creditedNames(track.artist).includes(name));
+  const hasTrack = (data.tracks || []).some(track => String(track.artist_id || '') === String(artist.id) || normalizeArtistName(track.artist) === name || creditedNames(track.artist).includes(name));
   const hasVideo = (data.videos || []).some(video => normalizeArtistName(video.artist) === name || creditedNames(video.artist).includes(name));
   return meaningfulBio || hasTrack || hasVideo;
 });
