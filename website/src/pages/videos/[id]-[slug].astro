@@ -70,7 +70,7 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
 <SiteLayout title={seoTitle} description={metaDescription} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
   {schemaJson&&<script type="application/ld+json" set:html={schemaJson} />}
   <main class="video-detail">
-    <header><a href={base}>← HTE Universe</a><a href={base+'videos/'}>All videos</a></header>
+    <header><a class="video-brand" href={base} aria-label="HTE Universe home"><img src={base+'images/brand/high-tech-wordmark.svg'} alt="HTE Universe" width="190" height="38"/></a><a href={base+'videos/'}>All videos</a></header>
     <section class="hero">
       <div class="player-column">
         {embedUrl?<div class="youtube-player-shell"><div id="hte-youtube-player" class="video-player" data-video-id={youtubeId} data-video-title={video.title} aria-label={'YouTube player: '+video.title}></div><p class="youtube-player-status" id="hte-youtube-player-status" role="status" aria-live="polite">Loading YouTube player…</p></div>
