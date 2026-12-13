@@ -49,7 +49,17 @@ const addRecords = (records, route, titleField, fallback) => {
     addUrl(url, validDate(item.updated_at || item.published_at || item.created_at));
   }
 };
-addRecords(data.artists, 'artists/', 'name', 'artist');
+const normalizeArtistName = value => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const creditedNames = value => String(value || '').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing\b)\s*/i).map(normalizeArtistName).filter(Boolean);
+const indexableArtists = (data.artists || []).filter(artist => {
+  const name = normalizeArtistName(artist.name);
+  const bio = String(artist.bio || '').trim();
+  const meaningfulBio = bio.length >= 80 && !/^(?:official )?artist profile on HTE Universe\b/i.test(bio) && !/^discover .+ on HTE Universe\. Explore published music and official updates from High-Tech Entertainment\.?$/i.test(bio);
+  const hasTrack = (data.tracks || []).some(track => String(track.artist_id || '') === String(artist.id) || normalizeArtistName(track.artist) === name || creditedNames(track.artist).includes(name));
+  const hasVideo = (data.videos || []).some(video => normalizeArtistName(video.artist) === name || creditedNames(video.artist).includes(name));
+  return meaningfulBio || hasTrack || hasVideo;
+});
+addRecords(indexableArtists, 'artists/', 'name', 'artist');
 addRecords(data.releases, 'releases/', 'title', 'release');
 addRecords(data.tracks, 'tracks/', 'title', 'track');
 addRecords(data.videos, 'videos/', 'title', 'video');
