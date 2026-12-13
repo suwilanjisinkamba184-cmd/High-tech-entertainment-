@@ -8,12 +8,12 @@ The canonical Android implementation is Kotlin + Jetpack Compose in this directo
 - Supabase PKCE authentication and Google Credential Manager sign-in, with a browser fallback when no web client ID is configured.
 - Founder uploads remain gated by the existing server-verified owner role; media upload operations use bounded streaming and the existing Supabase storage buckets.
 - Offline media downloads use Android DownloadManager and app-specific storage; metered downloads respect the user's network policy and Data Saver setting.
-- Voice Companion obtains a short-lived ElevenLabs token from the existing authenticated Supabase Edge Function; provider credentials remain server-side. Voice choice is saved locally and playback/navigation/search tools return explicit success or failure.
+- HTE AI Voice Assistant uses Sherpa-ONNX for on-device English speech recognition and Kokoro for local spoken output. The assistant uses the authenticated HTE-only knowledge gateway for factual questions and keeps playback/navigation/search/download actions inside the app.
 - Native update checks retain the native-release tag filter so a legacy Flutter APK cannot be offered to the Compose app.
 
 ## Verified existing Supabase backend
 - Production already has `public.hte_my_role()` as a SECURITY INVOKER RPC. It delegates to `private.hte_current_role()`, whose SECURITY DEFINER implementation is confined to the unexposed private schema, uses an empty search path, checks `auth.uid()`, and returns only the active caller's role. Anonymous execution is denied and authenticated execution is granted.
-- Production already has the `elevenlabs-voice-token` Edge Function deployed and active with JWT verification enabled. The deployed source exactly matches the checked-in function implementation; no redeployment or new database migration is required for this integration.
+- The native voice replacement does not require a new database migration. The existing `hte-assistant` Edge Function remains the authenticated, approved-HTE-knowledge gateway.
 - Existing Founder-only RLS policies remain the final authorization layer. No production database changes or secret changes were applied by this PR.
 
 ## Compatibility and release safety
