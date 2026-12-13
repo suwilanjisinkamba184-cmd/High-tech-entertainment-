@@ -7,7 +7,6 @@ on:
       - "supabase/functions/booking-notification/**"
       - "supabase/functions/public-booking-request/**"
       - "supabase/functions/elevenlabs-ad-studio/**"
-      - "supabase/functions/elevenlabs-voice-token/**"
       - ".github/workflows/deploy-remaining-edge-functions.yml"
   workflow_dispatch:
 
@@ -31,4 +30,3 @@ jobs:
           supabase functions deploy booking-notification --project-ref wqrxacjbsldbnoekbkbf --use-api --no-verify-jwt --yes
           supabase functions deploy public-booking-request --project-ref wqrxacjbsldbnoekbkbf --use-api --no-verify-jwt --yes
           supabase functions deploy elevenlabs-ad-studio --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
-          supabase functions deploy elevenlabs-voice-token --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
