@@ -28,4 +28,5 @@ internal object VoiceAssistantVoices {
     val default: VoiceAssistantVoice get() = all.first()
     fun find(id: String): VoiceAssistantVoice? = all.firstOrNull { it.id == id }
     fun resolve(id: String): VoiceAssistantVoice = find(id) ?: default
+    fun resolveId(id: String): String = resolve(id).id
 }
