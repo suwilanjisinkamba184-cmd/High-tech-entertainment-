@@ -22,7 +22,7 @@ This repair extends the original mini-player and Google-profile fixes into a coo
 
 ## Founder Studio parity with the web console
 
-The phone Studio now follows the web console navigation: Overview, Music catalogue, Video library, Artists, Releases, Enquiries inbox, AI Ad Studio, AI Marketing Agent and Settings. Its data operations are owner-guarded and reuse existing Supabase tables and the `elevenlabs-ad-studio` Edge Function. Marketing posts are saved as drafts only; no social publishing is attempted.
+The phone Studio now follows the web console navigation: Overview, Music catalogue, Video library, Artists, Releases, Enquiries inbox, AI Ad Studio, AI Marketing Agent and Settings. Its data operations are owner-guarded and reuse existing Supabase tables. HTE AI voice features use the on-device Sherpa-ONNX, Kokoro and Piper stack; no external voice-token service is required. Marketing posts are saved as drafts only; no social publishing is attempted.
 
 ## Existing application destinations
 
