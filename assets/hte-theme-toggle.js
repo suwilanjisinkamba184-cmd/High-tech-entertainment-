@@ -42,6 +42,7 @@
     if (mediaNav) makeButton(mediaNav);
     const videoHeader = document.querySelector('.video-detail > header');
     if (videoHeader) makeButton(videoHeader);
+    apply(root.dataset.theme || initial);
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
   else init();
