@@ -176,7 +176,7 @@ internal class HteVoiceModelManager(context: Context) {
                 }
             }
             check(temporary.length() > 0L) { label + " returned an empty file." }
-            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+            val actualSha256 = digest.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
             check(actualSha256.equals(expectedSha256, ignoreCase = true)) {
                 label + " failed its SHA-256 integrity check."
             }
