@@ -1,6 +1,8 @@
 package com.hightechentertainment.app
 
 import android.content.Context
+import android.Manifest
+import android.content.pm.PackageManager
 import android.app.ActivityManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -100,13 +102,25 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 AudioFormat.ENCODING_PCM_16BIT
             )
             check(minimumBuffer > 0) { "This device does not support the required microphone audio format." }
-            val recorder = AudioRecord(
-                MediaRecorder.AudioSource.VOICE_RECOGNITION,
-                SAMPLE_RATE,
-                AudioFormat.CHANNEL_IN_MONO,
-                AudioFormat.ENCODING_PCM_16BIT,
-                maxOf(minimumBuffer * 2, SAMPLE_RATE)
-            )
+            if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                throw SecurityException(
+                    "Microphone permission is required to use HTE AI. Allow microphone access in app settings and try again."
+                )
+            }
+            val recorder = try {
+                AudioRecord(
+                    MediaRecorder.AudioSource.VOICE_RECOGNITION,
+                    SAMPLE_RATE,
+                    AudioFormat.CHANNEL_IN_MONO,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                    maxOf(minimumBuffer * 2, SAMPLE_RATE)
+                )
+            } catch (securityException: SecurityException) {
+                throw IllegalStateException(
+                    "Microphone access was denied. Grant microphone permission and restart HTE AI.",
+                    securityException
+                )
+            }
             check(recorder.state == AudioRecord.STATE_INITIALIZED) {
                 recorder.release()
                 "The microphone could not be initialized."
