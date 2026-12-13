@@ -5,7 +5,7 @@ Add a Founder Studio marketing workspace shared by the GitHub Pages website and 
 
 ## Existing infrastructure confirmed
 - Existing Supabase project remains the system of record; do not replace Auth, profiles, catalogue, bookings, or Founder Studio.
-- HTE AI is the approved voice technology: Sherpa-ONNX handles on-device speech processing, Kokoro provides the primary local voice, and Piper provides a lightweight low-memory fallback. The Android assistant uses the authenticated HTE knowledge gateway for HTE-only answers. AI advertising must use the HTE voice stack and retain generated assets as unpublished drafts until the founder approves them.
+- HTE AI is the approved voice technology: Sherpa-ONNX handles on-device speech processing, Kokoro provides the primary local voice, and Piper provides a lightweight low-memory fallback. The Android assistant uses the authenticated HTE knowledge gateway for HTE-only answers. AI advertising is being aligned with the HTE voice stack. The Android voice assistant already uses local Sherpa-ONNX recognition with Kokoro/Piper synthesis; the AI Ad Studio audio-rendering path must complete its on-device migration before the legacy server renderer is retired. Generated assets remain unpublished drafts until the founder approves them.
 - Public website is hosted from the existing GitHub Pages repository.
 - No social publishing connections were present in the inspected Supabase Edge Function list.
 
