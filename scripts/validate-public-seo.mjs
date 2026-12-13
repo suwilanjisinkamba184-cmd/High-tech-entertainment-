@@ -109,6 +109,8 @@ for (const location of locations) {
   if (route.startsWith('videos/') && route !== 'videos/' && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
   if (route.startsWith('videos/') && route !== 'videos/' && !html.includes('class="related-videos"') && !html.includes('class="video-context"')) throw new Error('Video page is missing related or standalone viewing context: ' + location);
   if (route.startsWith('artists/') && !html.includes('class="artist-overview"')) throw new Error('Artist page is missing its catalogue overview: ' + location);
+  if (route.startsWith('tracks/') && !html.includes('class="track-information"')) throw new Error('Track page is missing its server-rendered track information: ' + location);
+  if (route.startsWith('tracks/') && !html.includes('class="related-tracks"') && !html.includes('class="track-context"')) throw new Error('Track page is missing related or standalone listening context: ' + location);
   if (!canonicalTag) throw new Error('Sitemap page has no canonical URL: ' + location);
   if (new URL(canonicalTag[1], base).href !== url.href) {
     throw new Error('Canonical URL does not match sitemap URL: ' + location);
