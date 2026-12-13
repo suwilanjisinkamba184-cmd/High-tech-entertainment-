@@ -8,7 +8,7 @@ The canonical Android implementation is Kotlin + Jetpack Compose in this directo
 - Supabase PKCE authentication and Google Credential Manager sign-in, with a browser fallback when no web client ID is configured.
 - Founder uploads remain gated by the existing server-verified owner role; media upload operations use bounded streaming and the existing Supabase storage buckets.
 - Offline media downloads use Android DownloadManager and app-specific storage; metered downloads respect the user's network policy and Data Saver setting.
-- HTE AI Voice Assistant uses Sherpa-ONNX for on-device English speech recognition and Kokoro for local spoken output. The assistant uses the authenticated HTE-only knowledge gateway for factual questions and keeps playback/navigation/search/download actions inside the app.
+- HTE AI Voice Assistant uses Sherpa-ONNX for on-device English speech recognition, Kokoro int8 for local speech output on capable devices, and a lightweight Piper male voice on low-memory Android devices. The assistant uses the authenticated HTE-only knowledge gateway for factual questions and keeps playback/navigation/search/download actions inside the app.
 - Native update checks retain the native-release tag filter so a legacy Flutter APK cannot be offered to the Compose app.
 
 ## Verified existing Supabase backend
