@@ -22,6 +22,17 @@ if (locations.length === 0) throw new Error('Sitemap contains no URLs.');
 
 const unique = new Set(locations);
 if (unique.size !== locations.length) throw new Error('Sitemap contains duplicate URLs.');
+if (!sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"')) throw new Error('Sitemap is missing the Google Video namespace.');
+const videoBlocks = [...sitemap.matchAll(/<video:video>([\\s\\S]*?)<\\/video:video>/g)].map(match => match[1]);
+const seoData = JSON.parse(await readFile(resolve(root, '..', 'website/src/data/public-seo.json'), 'utf8'));
+if ((seoData.videos || []).length && !videoBlocks.length) throw new Error('Published video catalogue has no video sitemap entries.');
+for (const block of videoBlocks) {
+  for (const tag of ['video:thumbnail_loc', 'video:title', 'video:description']) {
+    if (!new RegExp('<' + tag + '>[^<]+</' + tag + '>').test(block)) throw new Error('Video sitemap entry is missing ' + tag + '.');
+  }
+  if (!/<video:(?:player_loc|content_loc)>https:\\/\\/[^<]+<\\/video:(?:player_loc|content_loc)>/.test(block)) throw new Error('Video sitemap entry has no crawlable player or content URL.');
+  if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
+}
 
 const requiredRoutes = [
   '', 'services/', 'services/music-production/', 'services/mixing-mastering/',
@@ -33,8 +44,11 @@ for (const route of requiredRoutes) {
   if (!unique.has(expected)) throw new Error('Sitemap is missing an important public route: ' + expected);
 }
 
-if (!robots.includes('User-agent: *') || !robots.includes('Allow: /')) {
-  throw new Error('robots.txt must allow public crawling.');
+if (!robots.includes('User-agent: *') || !robots.includes('Allow: /High-tech-entertainment-/')) {
+  throw new Error('robots.txt must explicitly allow the public GitHub Pages project path.');
+}
+if (!robots.includes('Disallow: /High-tech-entertainment-/admin/') || !robots.includes('Disallow: /High-tech-entertainment-/account/')) {
+  throw new Error('robots.txt must scope private-route crawl rules to the HTE project path.');
 }
 if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href)) {
   throw new Error('robots.txt does not point to the published sitemap.');
