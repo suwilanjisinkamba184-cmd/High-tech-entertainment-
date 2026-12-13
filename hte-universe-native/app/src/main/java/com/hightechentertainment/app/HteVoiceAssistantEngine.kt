@@ -12,6 +12,7 @@ import com.k2fsa.sherpa.onnx.GenerationConfig
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsKokoroModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
 import com.k2fsa.sherpa.onnx.OnlineRecognizer
@@ -47,12 +48,12 @@ internal class HteVoiceAssistantEngine(context: Context) {
     @Volatile private var onCommand: (String) -> Unit = {}
     @Volatile private var onStatus: (String) -> Unit = {}
     @Volatile private var onError: (String) -> Unit = {}
-    @Volatile private var speakerId: Int = VoiceAssistantVoices.default.speakerId
+    @Volatile private var selectedVoice: VoiceAssistantVoice = VoiceAssistantVoices.default
 
-    fun modelsReady(): Boolean = models.isReady()
+    fun modelsReady(voiceId: String): Boolean = models.isReady(voiceId)
 
-    suspend fun installModels(onProgress: (String) -> Unit) {
-        models.install(onProgress)
+    suspend fun installModels(voiceId: String, onProgress: (String) -> Unit) {
+        models.install(voiceId, onProgress)
     }
 
     suspend fun start(
@@ -68,7 +69,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
         this@HteVoiceAssistantEngine.onCommand = onCommand
         this@HteVoiceAssistantEngine.onStatus = onStatus
         this@HteVoiceAssistantEngine.onError = onError
-        speakerId = VoiceAssistantVoices.resolve(voiceId).speakerId
+        selectedVoice = VoiceAssistantVoices.resolve(voiceId)
 
         try {
             val dir = models.asrDirectory
@@ -204,7 +205,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 track.play()
                 voice.generateWithConfigAndCallback(
                     text = message,
-                    config = GenerationConfig(sid = speakerId, speed = 1.0f),
+                    config = GenerationConfig(sid = selectedVoice.speakerId, speed = 1.0f),
                     callback = { audio ->
                         if (running.get()) {
                             track.write(audio, 0, audio.size, AudioTrack.WRITE_BLOCKING)
@@ -223,23 +224,35 @@ internal class HteVoiceAssistantEngine(context: Context) {
     }
 
     private fun createTts(): OfflineTts {
-        val dir = models.kokoroDirectory
-        val kokoro = OfflineTtsKokoroModelConfig(
-            model = File(dir, "model.int8.onnx").absolutePath,
-            voices = File(dir, "voices.bin").absolutePath,
-            tokens = File(dir, "tokens.txt").absolutePath,
-            dataDir = File(dir, "espeak-ng-data").absolutePath
-        )
-        return OfflineTts(
-            config = OfflineTtsConfig(
-                model = OfflineTtsModelConfig(
-                    kokoro = kokoro,
-                    numThreads = 1,
-                    provider = "cpu",
-                    debug = false
+        val dir = when (selectedVoice.engine) {
+            VoiceAssistantEngine.KOKORO -> models.kokoroDirectory
+            VoiceAssistantEngine.PIPER_LITE -> models.piperDirectory
+        }
+        val modelConfig = when (selectedVoice.engine) {
+            VoiceAssistantEngine.KOKORO -> OfflineTtsModelConfig(
+                kokoro = OfflineTtsKokoroModelConfig(
+                    model = File(dir, "model.int8.onnx").absolutePath,
+                    voices = File(dir, "voices.bin").absolutePath,
+                    tokens = File(dir, "tokens.txt").absolutePath,
+                    dataDir = File(dir, "espeak-ng-data").absolutePath
                 ),
-                maxNumSentences = 1
+                numThreads = 1,
+                provider = "cpu",
+                debug = false
             )
+            VoiceAssistantEngine.PIPER_LITE -> OfflineTtsModelConfig(
+                vits = OfflineTtsVitsModelConfig(
+                    model = File(dir, "en_GB-northern_english_male-medium.onnx").absolutePath,
+                    tokens = File(dir, "tokens.txt").absolutePath,
+                    dataDir = File(dir, "espeak-ng-data").absolutePath
+                ),
+                numThreads = 1,
+                provider = "cpu",
+                debug = false
+            )
+        }
+        return OfflineTts(
+            config = OfflineTtsConfig(model = modelConfig, maxNumSentences = 1)
         )
     }
 
