@@ -106,7 +106,7 @@ for (const location of locations) {
     if (seenArtistDescriptions.has(descriptionText)) throw new Error('Artist profile meta descriptions must be unique: ' + location);
     seenArtistDescriptions.add(descriptionText);
   }
-  if (route.startsWith('videos/') && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
+  if (route.startsWith('videos/') && route !== 'videos/' && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
   if (route.startsWith('artists/') && !html.includes('class="artist-overview"')) throw new Error('Artist page is missing its catalogue overview: ' + location);
   if (!canonicalTag) throw new Error('Sitemap page has no canonical URL: ' + location);
   if (new URL(canonicalTag[1], base).href !== url.href) {
