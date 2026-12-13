@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000" role="img" aria-labelledby="title desc">
-<title id="title">High-Tech Entertainment — Quality Sound, Global Vibes</title>
+<title id="title">HTE Universe — Music, Beats, Production, Beyond</title>
 <desc id="desc">Original cinematic black, metallic gold and silver sound artwork with a headphone-wearing performer silhouette, studio microphone, luminous audio rings and equalizer bars.</desc>
 <defs>
  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#08090b"/><stop offset=".52" stop-color="#15130f"/><stop offset="1" stop-color="#050607"/></linearGradient>
@@ -50,7 +50,7 @@
  <path d="M58 38h40" stroke="url(#silver)" stroke-width="4" stroke-linecap="round"/>
  <text x="0" y="205" fill="#f3f0e8" font-family="Arial,sans-serif" font-size="45" font-weight="900" letter-spacing="3">HIGH-TECH</text>
  <text x="0" y="250" fill="url(#gold)" font-family="Arial,sans-serif" font-size="35" font-weight="800" letter-spacing="7">ENTERTAINMENT</text>
- <text x="0" y="305" fill="#c8c5bd" font-family="Arial,sans-serif" font-size="21" letter-spacing="2">QUALITY SOUND, GLOBAL VIBES</text>
+ <text x="0" y="305" fill="#c8c5bd" font-family="Arial,sans-serif" font-size="21" letter-spacing="2">MUSIC. BEATS. PRODUCTION. BEYOND.</text>
  <path d="M0 340H420" stroke="url(#gold)" stroke-width="2" opacity=".7"/>
  <text x="0" y="395" fill="#e6c77d" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="3">MUSIC · BEATS · PRODUCTION · BEYOND</text>
 </g>
