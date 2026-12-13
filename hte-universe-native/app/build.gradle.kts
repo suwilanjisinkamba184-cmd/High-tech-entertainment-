@@ -76,7 +76,9 @@ dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     debugImplementation("com.hightechentertainment.hte_universe_flutter:flutter_debug:1.0")
     releaseImplementation("com.hightechentertainment.hte_universe_flutter:flutter_release:1.0")
-    implementation("io.elevenlabs:elevenlabs-android:0.13.1")
+    // Offline-first speech recognition and Kokoro TTS; no hosted voice SDK.
+    implementation("com.github.k2-fsa.sherpa-onnx:sherpa-onnx:v2.0.4")
+    implementation("org.apache.commons:commons-compress:1.28.0")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.2.1")
