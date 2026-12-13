@@ -9,11 +9,9 @@ type VideoRecord = {id:string;title:string;artist?:string;video_url?:string;sour
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
 const normalizeName=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
-const creditedNames=(value:string)=>String(value||'').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing\b)\s*/i).map(normalizeName).filter(Boolean);
 const safeHttps=(value:string|undefined)=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}};
 const spotifyEmbed=(value:string)=>{const raw=String(value||'').trim();const uri=raw.match(/^spotify:(track|album|playlist|artist|show|episode):([A-Za-z0-9]+)$/i);if(uri)return 'https://open.spotify.com/embed/'+uri[1]+'/'+uri[2]+'?theme=0';const safe=safeHttps(raw);if(!safe)return '';try{const url=new URL(safe);if(url.hostname.replace(/^www\./i,'').toLowerCase()!=='open.spotify.com')return '';const parts=url.pathname.split('/').filter(Boolean).filter(part=>!/^intl-[a-z]{2}$/i.test(part));const offset=parts[0]==='embed'?1:0;const type=parts[offset],id=parts[offset+1];return ['track','album','playlist','artist','show','episode'].includes(type)&&/^[A-Za-z0-9]+$/.test(id||'')?'https://open.spotify.com/embed/'+type+'/'+id+'?theme=0':''}catch{return ''}};
 const youtubeEmbed=(value:string)=>{const safe=safeHttps(value);if(!safe)return '';try{const url=new URL(safe),host=url.hostname.replace(/^www\./i,'').toLowerCase(),parts=url.pathname.split('/').filter(Boolean);let id='';if(host==='youtu.be')id=parts[0]||'';else if(['youtube.com','m.youtube.com','music.youtube.com','youtube-nocookie.com'].includes(host))id=url.searchParams.get('v')||(['embed','shorts','live'].includes(parts[0])?parts[1]||'':'');return /^[A-Za-z0-9_-]{11}$/.test(id)?'https://www.youtube-nocookie.com/embed/'+id+'?rel=0&playsinline=1':''}catch{return ''}};
-const publicSeo=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[];videos:VideoRecord[]};
 export function getStaticPaths(){
   const data=rawSeo as unknown as {artists:ArtistRecord[];tracks:TrackRecord[];videos:VideoRecord[]};
   const normalize=(value:string)=>String(value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -61,7 +59,7 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\u003c').replace(/>/g,'\u0
       <div class="section-heading"><p class="eyebrow">OFFICIAL VISUALS</p><h2>Videos featuring {artist.name}</h2><p>{videos.length} published {videos.length===1?'video':'videos'} associated with this artist in the HTE catalogue.</p></div>
       <div class="artist-video-grid">{videos.slice(0,12).map(video=>{
         const videoHref=base+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
-        const embed=youtubeEmbed(video.video_url);
+        const embed=youtubeEmbed(String(video.video_url||''));
         const embeddedId=embed.match(/\/embed\/([A-Za-z0-9_-]{11})/)?.[1]||'';
         const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):embeddedId;
         const thumb=safeHttps(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':site+'images/brand/high-tech-hero.svg');
