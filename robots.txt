@@ -6,3 +6,4 @@ Disallow: /High-tech-entertainment-/admin/
 Disallow: /High-tech-entertainment-/account/
 
 Sitemap: https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/sitemap.xml
+Sitemap: https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/video-sitemap.xml
