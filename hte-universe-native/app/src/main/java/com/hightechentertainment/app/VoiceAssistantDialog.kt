@@ -94,68 +94,75 @@ fun VoiceAssistantDialog(
     val currentOnSearch by rememberUpdatedState(onSearch)
     val currentOnSearchVideos by rememberUpdatedState(onSearchVideos)
 
-    lateinit var startListening: () -> Unit
-    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) startListening() else errorMessage = "Microphone permission is required to use HTE AI Voice Assistant."
+    suspend fun beginSession() {
+        connecting = true
+        errorMessage = null
+        try {
+            engine.start(
+                voiceId = selectedVoiceId,
+                onWake = {
+                    scope.launch {
+                        status = "HTE AI is awake — listening"
+                        engine.speak("I'm listening.")
+                    }
+                },
+                onCommand = { spoken ->
+                    scope.launch {
+                        transcript = spoken
+                        status = "Processing your request"
+                        errorMessage = null
+                        try {
+                            val answer = routeHteVoiceCommand(
+                                spoken, currentTracks, currentFavourites, currentVideos,
+                                currentOnPlayFavourites, currentOnPlayTrack, currentOnDownloadTrack,
+                                currentOnPlayVideo, currentOnDownloadVideo, currentOnNavigate,
+                                currentOnSearch, currentOnSearchVideos
+                            )
+                            response = answer
+                            status = "Listening locally — say Hey HTE"
+                            engine.speak(answer)
+                        } catch (error: Exception) {
+                            val message = error.message ?: "HTE AI could not complete that request."
+                            errorMessage = message
+                            status = "Listening locally — say Hey HTE"
+                            engine.speak(message)
+                        }
+                    }
+                },
+                onStatus = { value -> scope.launch { status = value } },
+                onError = { value ->
+                    scope.launch {
+                        engine.stop()
+                        errorMessage = value
+                        status = "Voice assistant error"
+                        listening = false
+                    }
+                }
+            )
+            listening = true
+            status = "Listening locally — say Hey HTE"
+            engine.speak("HTE AI is ready. Say Hey HTE, then tell me what you need.")
+        } catch (error: Exception) {
+            errorMessage = error.message ?: "HTE AI could not start."
+            status = "Standby"
+            listening = false
+        } finally {
+            connecting = false
+        }
     }
 
-    startListening = {
-        if (listening || connecting) {
-            Unit
-        } else if (!engine.modelsReady()) {
-            errorMessage = "Download the offline HTE voice models before starting the assistant."
-        } else if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
-        } else {
-            scope.launch {
-                connecting = true
-                errorMessage = null
-                try {
-                    engine.start(
-                        voiceId = selectedVoiceId,
-                        onWake = {
-                            scope.launch {
-                                status = "HTE AI is awake — listening"
-                                engine.speak("I'm listening.")
-                            }
-                        },
-                        onCommand = { spoken ->
-                            scope.launch {
-                                transcript = spoken
-                                status = "Processing your request"
-                                errorMessage = null
-                                try {
-                                    val answer = routeHteVoiceCommand(
-                                        spoken, currentTracks, currentFavourites, currentVideos,
-                                        currentOnPlayFavourites, currentOnPlayTrack, currentOnDownloadTrack,
-                                        currentOnPlayVideo, currentOnDownloadVideo, currentOnNavigate,
-                                        currentOnSearch, currentOnSearchVideos
-                                    )
-                                    response = answer
-                                    status = "Listening locally — say Hey HTE"
-                                    engine.speak(answer)
-                                } catch (error: Exception) {
-                                    val message = error.message ?: "HTE AI could not complete that request."
-                                    errorMessage = message
-                                    status = "Listening locally — say Hey HTE"
-                                    engine.speak(message)
-                                }
-                            }
-                        },
-                        onStatus = { value -> scope.launch { status = value } },
-                        onError = { value -> scope.launch { errorMessage = value; status = "Voice assistant error"; listening = false } }
-                    )
-                    listening = true
-                    status = "Listening locally — say Hey HTE"
-                    engine.speak("HTE AI is ready. Say Hey HTE, then tell me what you need.")
-                } catch (error: Exception) {
-                    errorMessage = error.message ?: "HTE AI could not start."
-                    status = "Standby"
-                    listening = false
-                } finally {
-                    connecting = false
-                }
-            }
+    val microphonePermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) scope.launch { beginSession() }
+        else errorMessage = "Microphone permission is required to use HTE AI Voice Assistant."
+    }
+
+    fun startListening() {
+        when {
+            listening || connecting -> Unit
+            !engine.modelsReady() -> errorMessage = "Download the offline HTE voice models before starting the assistant."
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED ->
+                scope.launch { beginSession() }
+            else -> microphonePermission.launch(Manifest.permission.RECORD_AUDIO)
         }
     }
 
