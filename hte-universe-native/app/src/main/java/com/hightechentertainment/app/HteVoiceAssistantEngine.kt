@@ -1,6 +1,8 @@
 package com.hightechentertainment.app
 
+import android.Manifest
 import android.content.Context
+import android.content.pm.PackageManager
 import android.app.ActivityManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
@@ -100,6 +102,11 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 AudioFormat.ENCODING_PCM_16BIT
             )
             check(minimumBuffer > 0) { "This device does not support the required microphone audio format." }
+            // The assistant only captures audio after the user explicitly starts it.
+            // Check the revocable runtime permission immediately before opening the microphone.
+            check(appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                "Microphone permission is required to use HTE AI. Allow microphone access in app settings and try again."
+            }
             val recorder = AudioRecord(
                 MediaRecorder.AudioSource.VOICE_RECOGNITION,
                 SAMPLE_RATE,
