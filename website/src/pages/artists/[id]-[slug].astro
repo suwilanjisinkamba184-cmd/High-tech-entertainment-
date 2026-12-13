@@ -27,16 +27,21 @@ const canonical=site+'artists/'+encodeURIComponent(String(artist.id))+'-'+slugif
 const image=safeHttps(artist.image_url)||site+'images/brand/high-tech-hero.svg';
 const rawBio=String(artist.bio||'').replace(/\s+/g,' ').trim();
 const genericBio=!rawBio||/^(?:official )?artist profile on HTE Universe\b/i.test(rawBio)||/^discover .+ on HTE Universe\. Explore published music and official updates from High-Tech Entertainment\.?$/i.test(rawBio);
-const profileDescription=genericBio?('Explore '+artist.name+' on HTE Universe, with '+tracks.length+' published '+(tracks.length===1?'track':'tracks')+' and '+videos.length+' official '+(videos.length===1?'video':'videos')+' in the HTE catalogue.'):rawBio;
+const meaningfulBio=!genericBio&&rawBio.length>=80;
+const hasCatalogueContent=tracks.length>0||videos.length>0;
+const isIndexable=meaningfulBio||hasCatalogueContent;
+const profileDescription=genericBio?(hasCatalogueContent?('Explore '+artist.name+' on HTE Universe, with '+tracks.length+' published '+(tracks.length===1?'track':'tracks')+' and '+videos.length+' official '+(videos.length===1?'video':'videos')+' in the HTE catalogue.'):'This artist profile is listed in HTE Universe. Public tracks, official videos and a full artist biography will appear here when available.'):rawBio;
 const metaSeed='Explore '+artist.name+' on HTE Universe. '+tracks.length+' published '+(tracks.length===1?'track':'tracks')+' and '+videos.length+' official '+(videos.length===1?'video':'videos')+'. '+(genericBio?'':rawBio);
 const description=metaSeed.length>160?metaSeed.slice(0,157).replace(/\s+\S*$/,'').trim()+'…':metaSeed;
-const artistGenres=[...new Set(tracks.map(track=>String(track.genre||'').trim()).filter(Boolean))];
+const sourceLabels=new Set(['spotify','youtube','direct','upload','apple music','soundcloud','bandcamp','audiomack']);
+const artistGenres=[...new Set(tracks.map(track=>String(track.genre||'').trim()).filter(value=>value&&!sourceLabels.has(value.toLowerCase())))];
+const artistSources=[...new Set(tracks.map(track=>String(track.source_platform||'').trim()).filter(Boolean))];
 const featuredTrackNames=tracks.slice(0,4).map(track=>track.title).filter(Boolean);
 const playbackFor=(track:TrackRecord)=>{const platform=String(track.source_platform||'direct').toLowerCase();const rawSource=String(track.source_url||'');const source=safeHttps(rawSource);const spotify=platform==='spotify'?spotifyEmbed(rawSource):'';const youtube=platform==='youtube'?youtubeEmbed(rawSource):'';const audio=safeHttps(track.audio_url)||(['direct','upload'].includes(platform)?source:'');let audioFile=false;try{audioFile=!!audio&&/\.(mp3|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(new URL(audio).pathname)}catch{};return {kind:spotify?'spotify':youtube?'youtube':audioFile?'audio':source||audio?'link':'none',src:spotify||youtube||audio,href:source||audio||(spotify?spotify.replace('/embed/','/'):''),height:spotify.includes('/track/')||spotify.includes('/episode/')?152:352,platform}};
 const schema={'@context':'https://schema.org','@type':'MusicGroup','name':artist.name,'description':description,'image':image,'url':canonical,'track':tracks.map(track=>({'@type':'MusicRecording','name':track.title,'genre':track.genre||undefined}))};
 const schemaJson=JSON.stringify(schema).replace(/</g,'\u003c').replace(/>/g,'\u003e').replace(/&/g,'\u0026');
 ---
-<SiteLayout title={(artist.name.length>43?artist.name.slice(0,40).trimEnd()+'…':artist.name)+' | HTE Artist'} description={description} canonical={canonical} image={image} imageAlt={artist.name + ' artist portrait'} loadFonts={true}>
+<SiteLayout title={(artist.name.length>43?artist.name.slice(0,40).trimEnd()+'…':artist.name)+' | HTE Artist'} description={description} robots={isIndexable?'index,follow':'noindex,follow'} canonical={canonical} image={image} imageAlt={artist.name + ' artist portrait'} loadFonts={true}>
   <script type="application/ld+json" set:html={schemaJson} />
   <main class="profile">
     <header><a href={base}>← HTE Universe</a><a href={base+'music/'}>All artists</a></header>
@@ -49,6 +54,10 @@ const schemaJson=JSON.stringify(schema).replace(/</g,'\u003c').replace(/>/g,'\u0
       <p>The HTE Universe catalogue currently lists {tracks.length} published {tracks.length===1?'track':'tracks'} for {artist.name}. Each available track page includes its credited artist, genre and duration where supplied, plus the original listening destination or available embedded player.</p>
       {artistGenres.length>0&&<p><strong>Genres represented:</strong> {artistGenres.join(', ')}.</p>}
       {featuredTrackNames.length>0&&<p><strong>Featured catalogue entries:</strong> {featuredTrackNames.join(' · ')}.</p>}
+      {tracks.length>0&&<p>Each linked track has its own detail page with available credits, artwork, duration and the original listening destination. This profile will expand as additional public tracks and official videos are published.</p>}
+      {artistSources.length>0&&<p><strong>Available listening platforms:</strong> {artistSources.join(', ')}.</p>}
+      {!hasCatalogueContent&&meaningfulBio&&<p>No published tracks or official videos are currently linked to this artist in the HTE catalogue. The biography remains available while public music and video entries are added.</p>}
+      {!hasCatalogueContent&&!meaningfulBio&&<p>No published tracks, official videos or full biography are currently associated with this artist. This profile remains a placeholder reference and is excluded from search indexing until public content is added.</p>}
       {videos.length>0&&<p>The profile also links to {videos.length} published {videos.length===1?'video':'videos'} associated with this artist.</p>}
     </section>
     <section class="catalogue">
