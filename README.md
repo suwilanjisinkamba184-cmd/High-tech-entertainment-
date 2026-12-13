@@ -6,12 +6,12 @@ The Android app's voice assistant uses the local Sherpa-ONNX runtime and the qua
 
 - **Wake phrase and speech input:** the local English streaming Zipformer recognizer listens for “Hey HTE” only while the user has explicitly started the assistant panel.
 - **Assistant knowledge:** spoken factual questions are sent to the authenticated `hte-assistant` Supabase Edge Function. That service is restricted to approved HTE knowledge files and fails closed when the approved sources do not contain an answer.
-- **Spoken output:** Kokoro `kokoro-int8-en-v0_19` runs locally through Sherpa-ONNX. Available male voices include George, Lewis and Michael.
+- **Spoken output:** Kokoro int8 runs locally through Sherpa-ONNX with George, Lewis and Michael voices. Low-RAM Android Go devices default to a smaller 21 MB Piper British male voice to reduce memory pressure; users can select Kokoro when their device can handle it.
 - **App controls:** playback, catalogue search, navigation and permitted download requests are handled locally by HTE Universe.
 
 ## Model installation
 
-The user starts model installation from the assistant panel. Model archives are downloaded from the official sherpa-onnx GitHub release assets and extracted to app-private storage. The int8 Kokoro archive is approximately 103 MB before extraction. Models are not bundled into the production APK. A network connection is needed for the first installation; recognition and speech output are local after installation.
+The user starts model installation from the assistant panel. Model archives are downloaded from the official sherpa-onnx GitHub release assets and extracted to app-private storage. The Kokoro int8 archive is approximately 103 MB; the lightweight Piper int8 male archive is approximately 21 MB. Models are not bundled into the production APK. A network connection is needed for the first installation; recognition and speech output are local after installation.
 
 ## Privacy and lifecycle
 
@@ -23,4 +23,4 @@ The user starts model installation from the assistant panel. Model archives are 
 
 ## Voice availability
 
-The selected Kokoro model offers English speakers. A native Zambian-accented voice model is not currently included; the app offers selectable English male voices as the available fallback.
+The selected local models offer English voices. A native Zambian-accented voice model is not currently included; the app offers selectable English male voices as the available fallback.
