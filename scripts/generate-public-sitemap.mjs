@@ -96,8 +96,8 @@ const xml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
   '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' +
   entries.join('\n') + '\n</urlset>\n';
 const videoEntries = entries.filter(entry => entry.includes('<video:video>'));
-const videoXml = '<?xml version="1.0" encoding="UTF-8"?>\\n' +
-  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\\n' +
-  videoEntries.join('\\n') + '\\n</urlset>\\n';
+const videoXml = '<?xml version="1.0" encoding="UTF-8"?>\n' +
+  '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">\n' +
+  videoEntries.join('\n') + '\n</urlset>\n';
 await Promise.all([writeFile(outputPath, xml, 'utf8'), writeFile(videoOutputPath, videoXml, 'utf8')]);
 console.log('HTE sitemaps generated: ' + urls.size + ' public URLs and ' + videoEntries.length + ' video URLs.');
