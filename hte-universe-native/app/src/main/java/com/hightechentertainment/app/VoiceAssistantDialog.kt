@@ -382,6 +382,12 @@ fun VoiceAssistantDialog(
     }
 }
 
+/** Extracts a command argument while matching the spoken command prefix without case sensitivity. */
+private fun String.substringAfterIgnoreCase(delimiter: String): String {
+    val index = indexOf(delimiter, ignoreCase = true)
+    return if (index < 0) this else substring(index + delimiter.length)
+}
+
 private suspend fun routeHteVoiceCommand(
     rawCommand: String,
     tracks: List<TrackDto>,
@@ -439,36 +445,36 @@ private suspend fun routeHteVoiceCommand(
         }
         normalized.startsWith("search videos ") || normalized.startsWith("search video ") || normalized.startsWith("find video ") -> {
             val query = when {
-                normalized.startsWith("search videos ") -> command.substringAfter("search videos", ignoreCase = true).trim()
-                normalized.startsWith("search video ") -> command.substringAfter("search video", ignoreCase = true).trim()
-                else -> command.substringAfter("find video", ignoreCase = true).trim()
+                normalized.startsWith("search videos ") -> command.substringAfterIgnoreCase("search videos").trim()
+                normalized.startsWith("search video ") -> command.substringAfterIgnoreCase("search video").trim()
+                else -> command.substringAfterIgnoreCase("find video").trim()
             }
             if (query.isBlank()) return "Tell me the video or artist you want to find."
             onNavigate("VIDEOS"); onSearchVideos(query)
             return "Searching HTE videos for " + query + "."
         }
         normalized.startsWith("search ") || normalized.startsWith("find music ") -> {
-            val query = if (normalized.startsWith("search ")) command.substringAfter("search", ignoreCase = true).trim()
-                else command.substringAfter("find music", ignoreCase = true).trim()
+            val query = if (normalized.startsWith("search ")) command.substringAfterIgnoreCase("search").trim()
+                else command.substringAfterIgnoreCase("find music").trim()
             if (query.isBlank()) return "Tell me the song, artist or genre you want to find."
             onSearch(query)
             return "Searching the HTE music catalogue for " + query + "."
         }
         normalized.startsWith("play video ") -> {
-            val query = command.substringAfter("play video", ignoreCase = true).trim()
+            val query = command.substringAfterIgnoreCase("play video").trim()
             val video = videoFor(query) ?: return "I could not find a published HTE video matching " + query + "."
             onPlayVideo(video)
             return "Opening " + video.title + " in the HTE video player."
         }
         normalized.startsWith("download video ") -> {
-            val query = command.substringAfter("download video", ignoreCase = true).trim()
+            val query = command.substringAfterIgnoreCase("download video").trim()
             val video = videoFor(query) ?: return "I could not find a published HTE video matching " + query + "."
             if (video.downloadUrl.isNullOrBlank()) return "An original downloadable video file is not available for that item."
             onDownloadVideo(video)
             return "Sent the original video download request for " + video.title + ". Check Library for its progress."
         }
         normalized.startsWith("download ") -> {
-            val query = command.substringAfter("download", ignoreCase = true).trim()
+            val query = command.substringAfterIgnoreCase("download").trim()
             val track = trackFor(query) ?: return "I could not find a published HTE track matching " + query + "."
             if (!track.downloadAllowed || track.rightsStatus !in setOf("owned_or_licensed", "legacy_existing") ||
                 track.sourcePlatform.lowercase() in setOf("spotify", "youtube", "external") || !track.sourceUrl.isNullOrBlank()
@@ -481,7 +487,7 @@ private suspend fun routeHteVoiceCommand(
             }
         }
         normalized.startsWith("play ") -> {
-            val query = command.substringAfter("play", ignoreCase = true).trim()
+            val query = command.substringAfterIgnoreCase("play").trim()
             val track = trackFor(query) ?: return "I could not find a playable published HTE track matching " + query + "."
             onPlayTrack(track)
             return voicePlaybackConfirmation(track)
