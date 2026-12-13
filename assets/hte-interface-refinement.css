@@ -37,10 +37,8 @@ body:not(.admin-page) .video-detail>header{
   border-radius:16px;background:rgba(8,10,13,.92);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   color:#e8e5de;font-size:.84rem;font-weight:650;box-shadow:0 10px 28px rgba(0,0,0,.2)
 }
-body:not(.admin-page) .video-detail>header a:first-child{display:inline-flex;align-items:center;gap:10px}
-body:not(.admin-page) .video-detail>header a:first-child:before{
-  content:"";width:30px;height:30px;flex:0 0 30px;background:url("/High-tech-entertainment-/high-tech-logo.svg") center/contain no-repeat
-}
+body:not(.admin-page) .video-detail>header .video-brand{display:inline-flex;align-items:center;min-width:0}
+body:not(.admin-page) .video-detail>header .video-brand img{display:block;width:clamp(145px,24vw,190px);height:auto;max-height:38px;object-fit:contain}
 body:not(.admin-page) .video-detail>header a:last-of-type{padding:9px 13px;border:1px solid rgba(197,164,90,.25);border-radius:999px;color:#ead39a}
 body:not(.admin-page) .video-detail>.hero{
   display:grid;grid-template-columns:minmax(0,1.25fr) minmax(260px,.75fr);align-items:start;
@@ -227,3 +225,20 @@ html[data-theme="light"] .admin-page .admin-welcome-banner h2,
 html[data-theme="light"] .admin-page .admin-welcome-banner p,
 html[data-theme="light"] .admin-page .admin-sidebar-bottom strong,
 html[data-theme="light"] .admin-page .admin-sidebar-bottom small{color:#29313a!important}
+
+/* Refined editorial type scale: premium hierarchy without oversized mobile headings. */
+body:not(.admin-page) .hero h1{font-size:clamp(2.55rem,5.25vw,4.65rem);line-height:1.04;letter-spacing:-.065em}
+body:not(.admin-page) .section-head h2,
+body:not(.admin-page) .section> .wrap>h2{font-size:clamp(1.7rem,3.1vw,2.75rem);line-height:1.12;letter-spacing:-.045em}
+body:not(.admin-page) .section p,
+body:not(.admin-page) .lead{font-size:clamp(.92rem,1.05vw,1.04rem);line-height:1.75}
+body:not(.admin-page) .topbar .brand-wordmark b{font-size:1rem}
+body:not(.admin-page) .video-detail>header .video-brand img{max-width:190px}
+@media(max-width:760px){
+  body:not(.admin-page) .hero h1{font-size:clamp(2.2rem,9vw,3.35rem);line-height:1.06}
+  body:not(.admin-page) .section-head h2,
+  body:not(.admin-page) .section> .wrap>h2{font-size:clamp(1.55rem,6.5vw,2.1rem)}
+  body:not(.admin-page) .section p,
+  body:not(.admin-page) .lead{font-size:.92rem;line-height:1.7}
+  body:not(.admin-page) .video-detail>header .video-brand img{width:clamp(132px,43vw,165px);max-height:32px}
+}
