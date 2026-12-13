@@ -140,14 +140,15 @@ class HteArtist {
 Uri? resolveHteVideoDownloadUri(HteVideo video) =>
     HteMediaUrlPolicy.directVideoUri(video.downloadUrl);
 
-/// Tracks can be downloaded only when the catalogue explicitly permits it
-/// and the branded export has completed. Raw playback/source URLs are never
-/// used as download fallbacks.
+/// Client-side eligibility is a convenience check only. The HTE download
+/// Edge Function remains authoritative for ownership/licensing rights, source
+/// type, publication status, and approved storage location. A branded export
+/// is preferred by the server but is not required when an approved original
+/// HTE audio object is available.
 bool canRequestHteTrackDownload(HteTrack track) =>
     track.id.isNotEmpty &&
-    track.downloadAllowed &&
-    track.downloadBrandingStatus == 'ready' &&
-    HteMediaUrlPolicy.directAudioUri(track.brandedAudioUrl) != null;
+    track.sourcePlatform == 'direct' &&
+    track.downloadAllowed;
 
 class HteCatalogue {
   const HteCatalogue({
