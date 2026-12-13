@@ -14,17 +14,23 @@ type VideoRecord = {
   description?:string;
   published_at?:string;
   created_at?:string;
+  genre?:string;
 };
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
 export function getStaticPaths(){
   const publicSeo=rawSeo as unknown as {videos:VideoRecord[]};
-  return (publicSeo.videos||[])
+  const videos=publicSeo.videos||[];
+  return videos
     .filter(video=>video?.id&&video?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(video.id)))
-    .map(video=>({params:{id:String(video.id),slug:slugify(video.title,'video')},props:{video}}));
+    .map(video=>{
+      const artistKey=String(video.artist||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+      const relatedVideos=artistKey?videos.filter(other=>other?.id!==video.id&&other?.title&&String(other.artist||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()===artistKey).slice(0,6):[];
+      return {params:{id:String(video.id),slug:slugify(video.title,'video')},props:{video,relatedVideos}};
+    });
 }
 
-const {video}=Astro.props as {video:VideoRecord};
+const {video,relatedVideos=[]}=Astro.props as {video:VideoRecord;relatedVideos?:VideoRecord[]};
 const canonical=site+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
 const safeUrl=(value:string|undefined)=>{
   try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}
@@ -52,11 +58,16 @@ const videoThumbnail=safeUrl(video.thumbnail_url)||(youtubeId?'https://i.ytimg.c
 const image=videoThumbnail||site+'images/brand/high-tech-hero.svg';
 const dateValue=video.published_at;
 const publishedDate=dateValue&&Number.isFinite(Date.parse(dateValue))?new Date(dateValue).toISOString():undefined;
-const description=String(video.description||('Watch '+video.title+(video.artist?' by '+video.artist:'')+' on HTE Universe, the official video catalogue from High-Tech Entertainment.')).slice(0,320);
-const schema=videoThumbnail&&publishedDate&&(embedUrl||directVideo)?{'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':description,'thumbnailUrl':[videoThumbnail],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}}:null;
+const fullDescription=String(video.description||('Official '+(video.source_platform||'video')+' featuring '+(video.artist||'High-Tech Entertainment')+', published in the HTE Universe public video catalogue.')).replace(/https?:\/\/\S+/g,'').replace(/#[\w-]+/g,'').replace(/\s+/g,' ').trim().slice(0,1500);
+const cleanSummary=fullDescription.replace(/\s+/g,' ').trim();
+const metaSeed='Watch '+video.title+(video.artist?' by '+video.artist:'')+' on HTE Universe. '+cleanSummary;
+const metaDescription=metaSeed.length>140?metaSeed.slice(0,137).replace(/\s+\S*$/,'').trim()+'…':metaSeed;
+const seoTitle=(video.title.length>37?video.title.slice(0,34).trimEnd()+'…':video.title)+' | HTE Video';
+const sourceLabel=isYoutube?'YouTube':directVideo?'HTE-hosted video':String(video.source_platform||'External source');
+const schema=videoThumbnail&&publishedDate&&(embedUrl||directVideo)?{'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':fullDescription||metaDescription,'thumbnailUrl':[videoThumbnail],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}}:null;
 const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026'):'';
 ---
-<SiteLayout title={video.title+' | HTE Universe Video'} description={description} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
+<SiteLayout title={seoTitle} description={metaDescription} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
   {schemaJson&&<script type="application/ld+json" set:html={schemaJson} />}
   <main class="video-detail">
     <header><a href={base}>← HTE Universe</a><a href={base+'videos/'}>All videos</a></header>
@@ -70,12 +81,25 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
         <p class="eyebrow">HTE UNIVERSE · OFFICIAL VIDEO</p>
         <h1>{video.title}</h1>
         <p class="artist">{video.artist||'High-Tech Entertainment'}</p>
-        {description&&<p class="description">{description}</p>}
+        {fullDescription&&<p class="description">{fullDescription}</p>}
         {publishedDate&&<p class="published">Published {new Date(publishedDate).toLocaleDateString('en-ZM')}</p>}
         {isYoutube&&source&&<a class="button" href={source} target="_blank" rel="noopener noreferrer">Open original on YouTube ↗</a>}
         <a class="related" href={base+'music/'}>Discover the music catalogue ↗</a>
       </div>
     </section>
+    <section class="video-details">
+      <p class="eyebrow">VIDEO INFORMATION</p><h2>About this video</h2>
+      <p><strong>{video.title}</strong>{video.artist?' is credited to '+video.artist:''}. This entry is part of the HTE Universe public video catalogue, with its original viewing source identified as {sourceLabel}.</p>
+      <dl><div><dt>Video title</dt><dd>{video.title}</dd></div><div><dt>Artist / creator</dt><dd>{video.artist||'High-Tech Entertainment'}</dd></div><div><dt>Source</dt><dd>{sourceLabel}</dd></div>{video.genre&&<div><dt>Genre</dt><dd>{video.genre}</dd></div>}{publishedDate&&<div><dt>Publication date</dt><dd>{new Date(publishedDate).toLocaleDateString('en-ZM')}</dd></div>}</dl>
+    </section>
+    {relatedVideos.length>0&&<section class="related-videos">
+      <p class="eyebrow">MORE FROM {video.artist||'HTE UNIVERSE'}</p><h2>Related videos</h2><p>Explore other published HTE video entries credited to the same artist.</p>
+      <div class="related-video-grid">{relatedVideos.map(item=>{
+        const href=base+'videos/'+encodeURIComponent(String(item.id))+'-'+slugify(item.title,'video')+'/';
+        const thumb=safeUrl(item.thumbnail_url)||site+'images/brand/high-tech-hero.svg';
+        return <article><a href={href}><img src={thumb} alt={item.title+' video thumbnail'} loading="lazy"/><h3>{item.title}</h3></a><p>{item.artist||'High-Tech Entertainment'}</p></article>;
+      })}</div>
+    </section>}
     <section class="more"><p class="eyebrow">KEEP EXPLORING</p><h2>More from HTE Universe.</h2><p>Explore more official music, videos and releases from High-Tech Entertainment.</p><a href={base+'videos/'}>Browse all videos ↗</a><a href={base+'music/'}>Browse music ↗</a></section>
     <footer>© {new Date().getFullYear()} HTE Universe · High-Tech Entertainment · <a href={base+'privacy-policy.html'}>Privacy</a></footer>
   </main>
@@ -96,7 +120,7 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
 .related,.more a{display:inline-block;margin:15px 14px 0 0;color:#d4b56f;font-size:.8rem;font-weight:800}
 .video-source-link{display:inline-flex;align-items:center;margin-top:10px;color:#d4b56f;font-size:.84rem;font-weight:750;text-underline-offset:4px}.video-source-link:hover{text-decoration:underline}
 .video-unavailable{display:grid;place-items:start;gap:10px;min-height:180px;padding:24px;border:1px solid #c5a45a55;border-radius:14px;background:#101010;color:#aaa79f}
-.more{max-width:800px;border-top:1px solid #ffffff1b;padding:35px 0 70px}
+.video-details,.related-videos{max-width:1000px;border-top:1px solid #ffffff1b;padding:30px 0}.video-details h2,.related-videos h2{font-size:1.7rem;margin:8px 0}.video-details p,.related-videos>p:not(.eyebrow),.related-video-grid article p{color:#aaa79f;line-height:1.8}.video-details dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.video-details dl div{padding:14px;border:1px solid #c5a45a30;border-radius:10px;background:#111}.video-details dt{color:#d4b56f;font-size:.72rem;text-transform:uppercase;letter-spacing:.08em}.video-details dd{margin:6px 0 0;color:#f8f6ef}.related-video-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}.related-video-grid article{padding:10px;border:1px solid #ffffff1a;border-radius:12px;background:#111}.related-video-grid img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.related-video-grid h3{font-size:.92rem;margin:8px 0}.related-video-grid article p{font-size:.78rem}.more{max-width:800px;border-top:1px solid #ffffff1b;padding:35px 0 70px}
 .more h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:10px 0}
 .more p:not(.eyebrow){color:#aaa79f;line-height:1.8}
 footer{border-top:1px solid #ffffff1b;padding:24px 0;color:#888;font-size:.75rem}
