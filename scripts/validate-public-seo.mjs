@@ -39,7 +39,6 @@ for (const block of videoBlocks) {
   if (!block.includes('<video:player_loc>https://') && !block.includes('<video:content_loc>https://')) throw new Error('Video sitemap entry has no crawlable player or content URL.');
   if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
 }
-}
 
 const requiredRoutes = [
   '', 'services/', 'services/music-production/', 'services/mixing-mastering/',
