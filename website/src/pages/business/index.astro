@@ -49,11 +49,11 @@ const businessTypes = [
   </main>
 </SiteLayout>
 <script>
-  const applicationForm = document.querySelector('#business-application');
-  const status = document.querySelector('#business-form-status');
+  const applicationForm = document.querySelector<HTMLFormElement>('#business-application');
+  const status = document.querySelector<HTMLElement>('#business-form-status');
   applicationForm?.addEventListener('submit', (event) => {
     event.preventDefault();
-    if (!applicationForm.reportValidity()) return;
+    if (!applicationForm || !applicationForm.reportValidity()) return;
     const data = new FormData(applicationForm);
     const message = [
       'HTE BUSINESS CENTRE — BUSINESS LISTING APPLICATION',
@@ -68,7 +68,7 @@ const businessTypes = [
       '',
       'Consent: Applicant agrees to use of details for review and contact. Application is not automatic approval or verification.'
     ].join('\n');
-    status.textContent = 'Opening WhatsApp with your application details. Please review and send the message to complete your enquiry.';
+    if (status) status.textContent = 'Opening WhatsApp with your application details. Please review and send the message to complete your enquiry.';
     window.location.href = 'https://wa.me/260766739286?text=' + encodeURIComponent(message);
   });
 </script>
