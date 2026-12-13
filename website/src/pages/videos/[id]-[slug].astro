@@ -13,6 +13,7 @@ type VideoRecord = {
   thumbnail_url?:string;
   description?:string;
   published_at?:string;
+  created_at?:string;
 };
 const site='https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/';
 const base=import.meta.env.BASE_URL.endsWith('/')?import.meta.env.BASE_URL:`${import.meta.env.BASE_URL}/`;
@@ -47,14 +48,16 @@ const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(rawYoutubeId)?rawYoutubeId:'';
 const isYoutube=String(video.source_platform||'').toLowerCase()==='youtube'||!!youtubeId;
 const embedUrl=youtubeId?'https://www.youtube-nocookie.com/embed/'+youtubeId+'?rel=0&playsinline=1':'';
 const directVideo=!!source&&!isYoutube&&(new URL(source).pathname.includes('/storage/v1/object/')||/\.(mp4|webm|mov|m4v)$/i.test(new URL(source).pathname));
-const image=safeUrl(video.thumbnail_url)||site+'images/brand/high-tech-hero.svg';
-const publishedDate=video.published_at&&Number.isFinite(Date.parse(video.published_at))?new Date(video.published_at).toISOString():undefined;
+const videoThumbnail=safeUrl(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':'');
+const image=videoThumbnail||site+'images/brand/high-tech-hero.svg';
+const dateValue=video.published_at||video.created_at;
+const publishedDate=dateValue&&Number.isFinite(Date.parse(dateValue))?new Date(dateValue).toISOString():undefined;
 const description=String(video.description||('Watch '+video.title+(video.artist?' by '+video.artist:'')+' on HTE Universe, the official video catalogue from High-Tech Entertainment.')).slice(0,320);
-const schema={'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':description,'thumbnailUrl':[image],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}};
-const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
+const schema=videoThumbnail&&publishedDate&&(embedUrl||directVideo)?{'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':description,'thumbnailUrl':[videoThumbnail],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}}:null;
+const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026'):'';
 ---
 <SiteLayout title={video.title+' | HTE Universe Video'} description={description} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
-  <script type="application/ld+json" set:html={schemaJson} />
+  {schemaJson&&<script type="application/ld+json" set:html={schemaJson} />}
   <main class="video-detail">
     <header><a href={base}>← HTE Universe</a><a href={base+'videos/'}>All videos</a></header>
     <section class="hero">
