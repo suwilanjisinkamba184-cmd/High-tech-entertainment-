@@ -278,7 +278,7 @@ fun VoiceAssistantDialog(
                         Text(if (selectedVoice.engine == VoiceAssistantEngine.KOKORO) "Kokoro int8 · about 103 MB · higher-quality English synthesis." else "Piper lightweight · about 21 MB · recommended for Android Go and low-memory phones.", color = VoiceMuted, fontSize = 9.sp)
                     }
 
-                    if (!engine.modelsReady()) {
+                    if (!voiceModelsReady) {
                         Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFF151B22)), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text("OFFLINE VOICE MODELS", color = VoiceGold, fontSize = 9.sp, letterSpacing = 1.3.sp, fontWeight = FontWeight.Bold)
