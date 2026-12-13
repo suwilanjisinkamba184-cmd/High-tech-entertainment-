@@ -40,6 +40,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
     private val resetRequested = AtomicBoolean(false)
     private val audioRecordRef = AtomicReference<AudioRecord?>(null)
     private val workerRef = AtomicReference<Thread?>(null)
+    private val lifecycleLock = Any()
 
     @Volatile private var recognizer: OnlineRecognizer? = null
     @Volatile private var tts: OfflineTts? = null
@@ -109,10 +110,16 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 recorder.release()
                 "The microphone could not be initialized."
             }
-            audioRecordRef.set(recorder)
-            recorder.startRecording()
-            onStatus("Listening locally — say Hey HTE")
-            workerRef.set(thread(start = true, name = "HTE-Offline-ASR") { listenLoop(recorder) })
+            synchronized(lifecycleLock) {
+                if (!running.get()) {
+                    recorder.release()
+                    throw IllegalStateException("HTE AI startup was cancelled.")
+                }
+                audioRecordRef.set(recorder)
+                recorder.startRecording()
+                onStatus("Listening locally — say Hey HTE")
+                workerRef.set(thread(start = true, name = "HTE-Offline-ASR") { listenLoop(recorder) })
+            }
         } catch (error: Exception) {
             running.set(false)
             releaseSpeechResources()
@@ -262,26 +269,32 @@ internal class HteVoiceAssistantEngine(context: Context) {
     }
 
     fun stop() {
-        if (!running.compareAndSet(true, false)) return
-        runCatching { audioRecordRef.get()?.stop() }
-        workerRef.get()?.let { worker ->
-            if (worker !== Thread.currentThread()) runCatching { worker.join(2_000) }
+        val recorder = synchronized(lifecycleLock) {
+            if (!running.compareAndSet(true, false)) return
+            audioRecordRef.get()
+        }
+        runCatching { recorder?.stop() }
+        val worker = workerRef.get()
+        if (worker != null && worker !== Thread.currentThread()) {
+            runCatching { worker.join(5_000) }
         }
         releaseSpeechResources()
         onStatus("HTE AI is on standby")
     }
 
     private fun releaseSpeechResources() {
-        audioRecordRef.getAndSet(null)?.let { runCatching { it.release() } }
-        stream?.let { runCatching { it.release() } }
-        stream = null
-        recognizer?.let { runCatching { it.release() } }
-        recognizer = null
-        tts?.let { runCatching { it.release() } }
-        tts = null
-        workerRef.set(null)
-        speaking.set(false)
-        resetRequested.set(false)
+        synchronized(lifecycleLock) {
+            audioRecordRef.getAndSet(null)?.let { runCatching { it.release() } }
+            stream?.let { runCatching { it.release() } }
+            stream = null
+            recognizer?.let { runCatching { it.release() } }
+            recognizer = null
+            tts?.let { runCatching { it.release() } }
+            tts = null
+            workerRef.set(null)
+            speaking.set(false)
+            resetRequested.set(false)
+        }
     }
 
     companion object {
