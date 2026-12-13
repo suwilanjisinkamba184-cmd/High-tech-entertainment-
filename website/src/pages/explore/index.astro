@@ -1,0 +1,71 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/explore/';
+const pillars = [
+  { id: 'life', number: '01', name: 'HTE Life', description: 'Entertainment, culture, discovery and experiences.', items: [
+    {name:'Music & Artists', detail:'Discover tracks, releases and artist profiles.', status:'Available now', href:'music/'},
+    {name:'Videos', detail:'Watch official visuals and video releases.', status:'Available now', href:'videos/'},
+    {name:'Creative Services & Bookings', detail:'Production, recording, audio engineering and project enquiries.', status:'Available now', href:'services/'},
+    {name:'Events', detail:'Event discovery, registration and ticketing.', status:'Planned expansion'},
+    {name:'Travel & Tourism', detail:'Discover destinations, accommodation and local experiences.', status:'Planned expansion'},
+    {name:'HTE Connect', detail:'Community, creator and business networking.', status:'Planned expansion'}
+  ]},
+  { id: 'business', number: '02', name: 'HTE Business', description: 'Tools and connections that help African businesses grow.', items: [
+    {name:'Business Centre', detail:'Business profiles, digital cards, verified listings and promotion.', status:'Planned expansion'},
+    {name:'HTE Market', detail:'Seller storefronts, product discovery and shopping enquiries.', status:'Planned expansion'},
+    {name:'HTE Services', detail:'Find professionals, request quotations and compare providers.', status:'Planned expansion'},
+    {name:'HTE Careers', detail:'Jobs, internships, freelance and remote opportunities.', status:'Planned expansion'},
+    {name:'HTE AgriConnect', detail:'Connect farmers, buyers, suppliers and agricultural services.', status:'Planned expansion'}
+  ]},
+  { id: 'digital', number: '03', name: 'HTE Digital', description: 'Learning, technology and practical digital tools.', items: [
+    {name:'HTE Digital Studio', detail:'Websites, branding, creative production and digital marketing.', status:'Available through current creative services', href:'services/'},
+    {name:'HTE Academy', detail:'Digital skills, creative education and business learning.', status:'Planned expansion'},
+    {name:'Money & Business Tools', detail:'Invoices, expense records, budgeting and supported payment integrations.', status:'Planned expansion'},
+    {name:'AI Creative & Marketing', detail:'AI-assisted advertising, content and campaign workflows.', status:'Founder Studio development', href:'admin/'}
+  ]}
+];
+---
+<SiteLayout title="Explore HTE Universe | Business, Entertainment & Digital Services in Africa" description="Explore HTE Life, HTE Business and HTE Digital: music, creators, business services, commerce, careers, agriculture, education and digital tools. Built in Zambia for Africa." canonical={canonical}>
+  <main class="universe-hub">
+    <header class="hub-header">
+      <a href={base} class="back-link">← HTE Universe home</a>
+      <span>BUILT IN ZAMBIA · CONNECTING AFRICA</span>
+    </header>
+    <section class="hub-hero">
+      <p class="eyebrow">THE HTE UNIVERSE DIRECTORY</p>
+      <h1>One connected home for <span>life, business and digital experiences.</span></h1>
+      <p class="intro">Discover what is available now and see the services being developed as HTE Universe grows from an entertainment platform into a wider African digital ecosystem.</p>
+      <div class="hub-actions"><a class="primary" href="#life">Explore available services</a><a class="secondary" href={base + 'bookings/'}>Work with HTE</a></div>
+      <div class="hub-note"><strong>Clear service status:</strong> Existing services are linked directly. Planned modules are labelled and are not presented as live products.</div>
+    </section>
+    <nav class="pillar-nav" aria-label="HTE platform pillars">
+      {pillars.map(p => <a href={'#' + p.id}><span>{p.number}</span>{p.name}</a>)}
+    </nav>
+    {pillars.map(p => <section class="pillar" id={p.id}>
+      <div class="pillar-heading"><p class="eyebrow">PLATFORM PILLAR {p.number}</p><h2>{p.name}</h2><p>{p.description}</p></div>
+      <div class="module-grid">
+        {p.items.map(item => <article class:list={['module-card', item.href ? 'is-live' : 'is-planned']}>
+          <div class="module-top"><span class="module-status">{item.status}</span></div>
+          <h3>{item.name}</h3><p>{item.detail}</p>
+          {item.href ? <a href={base + item.href}>Explore service ↗</a> : <span class="module-upcoming">In the approved development roadmap</span>}
+        </article>)}
+      </div>
+    </section>)}
+    <section class="hub-cta">
+      <p class="eyebrow">START WITH HTE</p><h2>Have a project, service or business to grow?</h2>
+      <p>Contact HTE for current creative and digital services, or follow the platform as new business and community services are introduced.</p>
+      <a class="primary" href={base + 'bookings/'}>Send an enquiry ↗</a>
+    </section>
+    <footer><a href={base}>Home</a><a href={base + 'music/'}>Music</a><a href={base + 'videos/'}>Videos</a><a href={base + 'services/'}>Services</a><a href={base + 'privacy-policy.html'}>Privacy</a><a href={base + 'terms-of-service.html'}>Terms</a></footer>
+  </main>
+</SiteLayout>
+<style>
+.universe-hub{--gold:#c5a45a;--silver:#bfc3c7;--ink:#090909;min-height:100vh;background:radial-gradient(ellipse at 85% 0,rgba(191,195,199,.12),transparent 38%),radial-gradient(ellipse at 0 25%,rgba(197,164,90,.09),transparent 35%),var(--ink);color:#f8f7f3;padding:0 clamp(18px,6vw,88px);font-family:Inter,system-ui,sans-serif}
+.universe-hub a{color:inherit;text-decoration:none}.hub-header{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #c5a45a35;color:var(--gold);font-size:.76rem;letter-spacing:.12em}.hub-header span{color:#8d8d8d;font-size:.65rem}.back-link{font-weight:700;letter-spacing:0}
+.hub-hero{max-width:980px;padding:clamp(64px,10vw,120px) 0 58px}.eyebrow{color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.2em}.hub-hero h1{font-family:Montserrat,Inter,sans-serif;font-size:clamp(2.6rem,7vw,5.8rem);line-height:1.02;letter-spacing:-.055em;margin:18px 0}.hub-hero h1 span{background:linear-gradient(110deg,var(--gold),var(--silver));background-clip:text;-webkit-background-clip:text;color:transparent}.intro,.pillar-heading>p:last-child,.module-card p,.hub-cta>p:not(.eyebrow){color:#a9a9a9;line-height:1.8}.intro{font-size:1.08rem;max-width:720px}.hub-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}.primary,.secondary{display:inline-flex;align-items:center;justify-content:center;padding:13px 21px;border-radius:999px;font-weight:750;font-size:.88rem}.primary{background:linear-gradient(110deg,var(--gold),var(--silver));color:#090909!important}.secondary{border:1px solid #c5a45a66}.hub-note{margin-top:34px;padding:15px 18px;border-left:2px solid var(--gold);background:#ffffff08;color:#b7b7b7;font-size:.86rem}.hub-note strong{color:#f5f2e9}
+.pillar-nav{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;border-block:1px solid #ffffff1b;padding:18px 0}.pillar-nav a{padding:17px;border:1px solid #ffffff1b;background:#ffffff06;font-weight:750}.pillar-nav span{display:block;color:var(--gold);font-size:.68rem;letter-spacing:.15em;margin-bottom:7px}
+.pillar{padding:clamp(54px,8vw,88px) 0;border-bottom:1px solid #ffffff1b;scroll-margin-top:30px}.pillar-heading{max-width:720px;margin-bottom:28px}.pillar-heading h2,.hub-cta h2{font-family:Montserrat,Inter,sans-serif;font-size:clamp(2rem,4vw,3.2rem);margin:10px 0}.module-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.module-card{min-height:205px;padding:22px;border:1px solid #ffffff20;background:linear-gradient(145deg,#171717,#0e0e0e);display:flex;flex-direction:column;align-items:flex-start}.module-card.is-live{border-color:#c5a45a70}.module-top{width:100%;display:flex;justify-content:space-between}.module-status{font-size:.65rem;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:var(--gold);font-weight:800}.is-planned .module-status{color:#aeb2b5}.module-card h3{font-family:Montserrat,Inter,sans-serif;font-size:1.08rem;margin:17px 0 6px}.module-card p{font-size:.86rem;margin:0 0 16px}.module-card a{margin-top:auto;color:var(--gold);font-size:.82rem;font-weight:800}.module-upcoming{margin-top:auto;color:#9b9b9b;font-size:.76rem}
+.hub-cta{margin:70px 0;padding:clamp(28px,5vw,54px);border:1px solid #c5a45a55;background:linear-gradient(120deg,#191712,#111416)}.hub-cta h2{max-width:700px}.hub-cta>p:not(.eyebrow){max-width:700px}.hub-cta .primary{margin-top:12px}.universe-hub footer{display:flex;gap:20px;flex-wrap:wrap;padding:28px 0;color:#aaa;font-size:.8rem}.universe-hub footer a:hover{color:var(--gold)}
+@media(max-width:900px){.module-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.hub-header{align-items:flex-start;justify-content:center;flex-direction:column;padding:16px 0}.pillar-nav{grid-template-columns:1fr}.module-grid{grid-template-columns:1fr}.module-card{min-height:0}.hub-actions>*{width:100%}}
+</style>
