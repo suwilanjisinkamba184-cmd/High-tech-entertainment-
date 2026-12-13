@@ -107,6 +107,7 @@ for (const location of locations) {
     seenArtistDescriptions.add(descriptionText);
   }
   if (route.startsWith('videos/') && route !== 'videos/' && !html.includes('class="video-details"')) throw new Error('Video page is missing its server-rendered details section: ' + location);
+  if (route.startsWith('videos/') && route !== 'videos/' && !html.includes('class="related-videos"') && !html.includes('class="video-context"')) throw new Error('Video page is missing related or standalone viewing context: ' + location);
   if (route.startsWith('artists/') && !html.includes('class="artist-overview"')) throw new Error('Artist page is missing its catalogue overview: ' + location);
   if (!canonicalTag) throw new Error('Sitemap page has no canonical URL: ' + location);
   if (new URL(canonicalTag[1], base).href !== url.href) {
