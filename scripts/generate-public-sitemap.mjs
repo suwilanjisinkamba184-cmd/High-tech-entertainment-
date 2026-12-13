@@ -42,17 +42,17 @@ const addUrl = (url, lastmod = '') => {
   if (!previous || (lastmod && lastmod > previous)) urls.set(url, lastmod);
 };
 for (const match of source.matchAll(/<loc>([^<]+)<\/loc>/g)) addUrl(match[1].trim());
-const addRecords = (records, route, titleField) => {
+const addRecords = (records, route, titleField, fallback) => {
   for (const item of records || []) {
     if (!validId(item?.id) || !item?.[titleField]) continue;
-    const url = base + route + encodeURIComponent(String(item.id)) + '-' + slugify(item[titleField], route.slice(0, -1)) + '/';
+    const url = base + route + encodeURIComponent(String(item.id)) + '-' + slugify(item[titleField], fallback) + '/';
     addUrl(url, validDate(item.updated_at || item.published_at || item.created_at));
   }
 };
-addRecords(data.artists, 'artists/', 'name');
-addRecords(data.releases, 'releases/', 'title');
-addRecords(data.tracks, 'tracks/', 'title');
-addRecords(data.videos, 'videos/', 'title');
+addRecords(data.artists, 'artists/', 'name', 'artist');
+addRecords(data.releases, 'releases/', 'title', 'release');
+addRecords(data.tracks, 'tracks/', 'title', 'track');
+addRecords(data.videos, 'videos/', 'title', 'video');
 
 const videoByUrl = new Map();
 for (const video of data.videos || []) {
