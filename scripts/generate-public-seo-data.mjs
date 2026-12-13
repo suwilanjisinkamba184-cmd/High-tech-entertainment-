@@ -45,7 +45,7 @@ async function fetchPublic(table, select, filters = {}) {
   }
   return allRows.map(row => {
     const clean = {};
-    for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at']) {
+    for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at','created_at']) {
       if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
     }
     clean.id = String(row.id);

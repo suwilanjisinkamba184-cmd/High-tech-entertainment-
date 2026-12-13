@@ -2,6 +2,15 @@
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PublicCatalogue from '~/components/PublicCatalogue';
 import PublicPageNav from '../../components/PublicPageNav.astro';
+import rawSeo from '../../data/public-seo.json';
+import { slugify } from '../../lib/slugify';
+type ArtistRecord={id:string;name:string;bio?:string};
+type ReleaseRecord={id:string;title:string;release_date?:string};
+type TrackRecord={id:string;title:string;artist?:string;genre?:string};
+const catalogue=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[]};
+const featuredArtists=(catalogue.artists||[]).slice(0,8);
+const featuredReleases=(catalogue.releases||[]).slice(0,6);
+const featuredTracks=(catalogue.tracks||[]).slice(0,8);
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/music/';
 ---
@@ -14,12 +23,18 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       <p>Browse official tracks, artist profiles and releases in one dedicated listening space. Search by title or artist, filter by genre, save favourites and open full artist profiles.</p>
       <div class="focused-route-actions"><a class="btn ghost" href={base}>← Home</a><a class="btn gold" href={base + 'videos/'}>Explore videos ↗</a></div>
     </header>
+    <section class="indexable-discovery" aria-label="Featured HTE music catalogue">
+      <div class="discovery-group"><p class="eyebrow">ARTIST DIRECTORY</p><h2>Explore published artists</h2><ul>{featuredArtists.map(artist=><li><a href={base+'artists/'+encodeURIComponent(String(artist.id))+'-'+slugify(artist.name,'artist')+'/'}>{artist.name}</a></li>)}</ul></div>
+      <div class="discovery-group"><p class="eyebrow">LATEST RELEASES</p><h2>Browse official releases</h2><ul>{featuredReleases.map(release=><li><a href={base+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title,'release')+'/'}>{release.title}</a>{release.release_date?' · '+release.release_date:''}</li>)}</ul></div>
+      <div class="discovery-group"><p class="eyebrow">TRACK CATALOGUE</p><h2>Find individual tracks</h2><ul>{featuredTracks.map(track=><li><a href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title,'track')+'/'}>{track.title}</a>{track.artist?' · '+track.artist:''}{track.genre?' · '+track.genre:''}</li>)}</ul></div>
+    </section>
     <PublicCatalogue client:load base={base} logoSrc={base + "hte-universe-logo.jpg"} />
   </main>
 </SiteLayout>
 <style>
   .focused-route{width:min(1280px,calc(100% - 36px));margin:0 auto;padding:clamp(36px,7vw,86px) 0 72px}
   .focused-route-hero{max-width:900px;margin:0 auto 28px}
+  .indexable-discovery{max-width:1120px;margin:36px auto 46px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.discovery-group{padding:22px;border:1px solid #c5a45a35;border-radius:14px;background:#111}.discovery-group h2{font-size:1.15rem;margin:8px 0 14px}.discovery-group ul{margin:0;padding-left:18px;color:#aaa;line-height:1.9}.discovery-group a{color:#e9dfc8;text-decoration:underline;text-decoration-color:#c5a45a55;text-underline-offset:3px}.discovery-group a:hover{color:#d4b56f}@media(max-width:760px){.indexable-discovery{grid-template-columns:1fr}}
   .focused-route-hero h1{font-size:clamp(2.8rem,8vw,6rem);line-height:.98;letter-spacing:-.07em;margin:18px 0}
   .focused-route-hero h1 span{background:linear-gradient(120deg,#f0d99e,#bfc3c7);-webkit-background-clip:text;background-clip:text;color:transparent}
   .focused-route-hero>p:not(.eyebrow){max-width:62ch;color:#aaa;line-height:1.8}

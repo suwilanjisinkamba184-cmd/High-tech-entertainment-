@@ -79,7 +79,7 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
@@ -125,6 +125,7 @@ if "assets/videos.js?v=" not in video_page:
     raise SystemExit("Dedicated videos page is missing its video catalogue loader.")
 
 ET.parse(root / "sitemap.xml")
+ET.parse(root / "video-sitemap.xml")
 missing = []
 for page in root.rglob("*.html"):
     source = page.read_text(encoding="utf-8")

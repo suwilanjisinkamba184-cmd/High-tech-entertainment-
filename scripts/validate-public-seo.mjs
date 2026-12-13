@@ -5,6 +5,7 @@ const root = resolve(process.cwd());
 const dist = resolve(root, 'dist');
 const base = new URL('https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/');
 const sitemapPath = resolve(dist, 'sitemap.xml');
+const videoSitemapPath = resolve(dist, 'video-sitemap.xml');
 const robotsPath = resolve(dist, 'robots.txt');
 
 function metaContent(html, key, attribute = 'property') {
@@ -12,8 +13,9 @@ function metaContent(html, key, attribute = 'property') {
   return tag?.match(/\bcontent=["']([^"']*)["']/i)?.[1]?.trim() || '';
 }
 
-const [sitemap, robots] = await Promise.all([
+const [sitemap, videoSitemap, robots] = await Promise.all([
   readFile(sitemapPath, 'utf8'),
+  readFile(videoSitemapPath, 'utf8'),
   readFile(robotsPath, 'utf8')
 ]);
 
@@ -22,6 +24,21 @@ if (locations.length === 0) throw new Error('Sitemap contains no URLs.');
 
 const unique = new Set(locations);
 if (unique.size !== locations.length) throw new Error('Sitemap contains duplicate URLs.');
+if (!sitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"') || !videoSitemap.includes('xmlns:video="http://www.google.com/schemas/sitemap-video/1.1"')) throw new Error('Sitemap is missing the Google Video namespace.');
+const videoBlocks = videoSitemap.split('<video:video>').slice(1).map(block => block.split('</video:video>')[0]);
+const videoLocations = videoSitemap.split('<loc>').slice(1).map(part => part.split('</loc>')[0].trim());
+if (videoLocations.length !== videoBlocks.length) throw new Error('Every video sitemap URL must include exactly one VideoObject entry.');
+if (new Set(videoLocations).size !== videoLocations.length) throw new Error('Video sitemap contains duplicate URLs.');
+for (const location of videoLocations) if (!unique.has(location)) throw new Error('Video sitemap URL is missing from the main sitemap: ' + location);
+const seoData = JSON.parse(await readFile(resolve(root, 'website/src/data/public-seo.json'), 'utf8'));
+if ((seoData.videos || []).length && !videoBlocks.length) throw new Error('Published video catalogue has no video sitemap entries.');
+for (const block of videoBlocks) {
+  for (const tag of ['<video:thumbnail_loc>', '<video:title>', '<video:description>']) {
+    if (!block.includes(tag) || !block.includes('</' + tag.slice(1))) throw new Error('Video sitemap entry is missing ' + tag + '.');
+  }
+  if (!block.includes('<video:player_loc>https://') && !block.includes('<video:content_loc>https://')) throw new Error('Video sitemap entry has no crawlable player or content URL.');
+  if (/token=|signature=|X-Amz-Signature=/i.test(block)) throw new Error('Video sitemap must not publish temporary signed media URLs.');
+}
 
 const requiredRoutes = [
   '', 'services/', 'services/music-production/', 'services/mixing-mastering/',
@@ -33,11 +50,21 @@ for (const route of requiredRoutes) {
   if (!unique.has(expected)) throw new Error('Sitemap is missing an important public route: ' + expected);
 }
 
-if (!robots.includes('User-agent: *') || !robots.includes('Allow: /')) {
-  throw new Error('robots.txt must allow public crawling.');
+if (!robots.includes('User-agent: *') || !robots.includes('Allow: /High-tech-entertainment-/')) {
+  throw new Error('robots.txt must explicitly allow the public GitHub Pages project path.');
 }
-if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href)) {
-  throw new Error('robots.txt does not point to the published sitemap.');
+if (!robots.includes('Disallow: /High-tech-entertainment-/admin/') || !robots.includes('Disallow: /High-tech-entertainment-/account/')) {
+  throw new Error('robots.txt must scope private-route crawl rules to the HTE project path.');
+}
+if (!robots.includes('Sitemap: ' + new URL('sitemap.xml', base).href) || !robots.includes('Sitemap: ' + new URL('video-sitemap.xml', base).href)) {
+  throw new Error('robots.txt does not point to both published sitemaps.');
+}
+if (!robots.includes('not authoritative for Googlebot')) throw new Error('Project-path robots.txt must document the GitHub Pages host-root limitation.');
+for (const privatePage of ['admin/index.html', 'account/index.html']) {
+  const html = await readFile(resolve(dist, privatePage), 'utf8');
+  if (!html.includes('name=\"robots\"') || !html.includes('noindex')) {
+    throw new Error('Private route must retain a noindex robots meta tag: ' + privatePage);
+  }
 }
 
 for (const location of locations) {

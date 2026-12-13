@@ -1,6 +1,12 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
 import PublicPageNav from '../../components/PublicPageNav.astro';
+import rawSeo from '../../data/public-seo.json';
+import { slugify } from '../../lib/slugify';
+type VideoRecord={id:string;title:string;artist?:string;description?:string;thumbnail_url?:string;youtube_id?:string;published_at?:string};
+const publicVideos=(rawSeo as unknown as {videos:VideoRecord[]}).videos||[];
+const featuredVideos=publicVideos.filter(video=>video?.id&&video?.title&&/^[A-Za-z0-9_-]{1,80}$/.test(String(video.id))).slice(0,12);
+const safeThumbnail=(value:string|undefined)=>{try{const url=new URL(String(value||''));return url.protocol==='https:'&&!url.username&&!url.password?url.href:''}catch{return ''}};
 const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
 const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/videos/';
 ---
@@ -31,6 +37,15 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       </div>
       <p id="video-search-status" class="video-search-status" role="status" aria-live="polite">Loading the video catalogue…</p>
     </div>
+    <section class="video-discovery" aria-label="Featured official videos">
+      <div class="video-discovery-heading"><p class="eyebrow">FEATURED FROM THE CATALOGUE</p><h2>Explore official videos</h2><p>Browse published HTE video pages with individual titles, artist credits and direct links to their available video sources.</p></div>
+      <div class="video-discovery-grid">{featuredVideos.map(video=>{
+        const href=base+'videos/'+encodeURIComponent(String(video.id))+'-'+slugify(video.title,'video')+'/';
+        const youtubeId=/^[A-Za-z0-9_-]{11}$/.test(String(video.youtube_id||''))?String(video.youtube_id):'';
+        const image=safeThumbnail(video.thumbnail_url)||(youtubeId?'https://i.ytimg.com/vi/'+youtubeId+'/hqdefault.jpg':'');
+        return <article class="video-discovery-card"><a href={href}>{image&&<img src={image} alt={video.title+' official video thumbnail'} loading="lazy"/>}<h3>{video.title}</h3></a><p>{video.artist||'High-Tech Entertainment'}{video.description?' · '+video.description:''}</p><a class="video-discovery-link" href={href}>Open video page ↗</a></article>;
+      })}</div>
+    </section>
     <section class="video-library-grid" aria-labelledby="video-page-title">
       <div id="public-videos" class="cards">
         <div class="empty" role="status">Loading official videos…</div>
@@ -59,7 +74,7 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
 </SiteLayout>
 <style>
   .video-route{width:min(1180px,calc(100% - 36px));min-height:0;margin:0 auto;padding:clamp(32px,5vw,68px) 0 calc(42px + env(safe-area-inset-bottom,0px));}
-  .video-route-hero{max-width:850px;margin:0 auto 34px;}
+    .video-discovery{max-width:1180px;margin:34px auto 48px}.video-discovery-heading{max-width:720px;margin-bottom:18px}.video-discovery-heading h2{font-size:clamp(1.6rem,3vw,2.3rem);margin:8px 0}.video-discovery-heading>p:last-child,.video-discovery-card p{color:#aaa79f;line-height:1.7}.video-discovery-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}.video-discovery-card{padding:12px;border:1px solid #c5a45a30;border-radius:14px;background:#111}.video-discovery-card img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px}.video-discovery-card h3{font-size:.98rem;margin:10px 0 5px}.video-discovery-card p{font-size:.78rem}.video-discovery-link{color:#d4b56f;font-size:.78rem;font-weight:800}.video-route-hero{max-width:850px;margin:0 auto 34px;}
   .video-route h1{font-size:clamp(2.5rem,6vw,5rem);letter-spacing:-.07em;line-height:1;}
   .video-gold{background:linear-gradient(120deg,#f0d99e,#bfc3c7);-webkit-background-clip:text;background-clip:text;color:transparent;}
   .video-route-lead{max-width:58ch;color:#a6a6a6;font-size:1.08rem;margin:18px 0 30px;}
