@@ -471,7 +471,11 @@ private suspend fun routeHteVoiceCommand(
                 track.sourcePlatform.lowercase() in setOf("spotify", "youtube", "external") || !track.sourceUrl.isNullOrBlank()
             ) return "That track is not eligible for an HTE-hosted download. Spotify and YouTube items stay on their original platforms."
             onDownloadTrack(track)
-            return "Opened the approved HTE download for " + track.title + ". Check Library for progress."
+            return if (track.brandedAudioUrl.isNullOrBlank() || track.downloadBrandingStatus != "ready") {
+                "Opened the HTE-branded download page for " + track.title + ". Complete the download in your browser; it is not saved to the in-app Library yet."
+            } else {
+                "Sent the approved HTE download for " + track.title + " to the in-app Download Manager. Check Library for progress."
+            }
         }
         normalized.startsWith("play ") -> {
             val query = command.substringAfter("play", ignoreCase = true).trim()
