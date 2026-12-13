@@ -126,18 +126,22 @@ fun VoiceAssistantDialog(
                         transcript = spoken
                         status = "Processing your request"
                         errorMessage = null
-                        try {
-                            val answer = routeHteVoiceCommand(
+                        val answer = try {
+                            routeHteVoiceCommand(
                                 spoken, currentTracks, currentFavourites, currentVideos,
                                 currentOnPlayFavourites, currentOnPlayTrack, currentOnDownloadTrack,
                                 currentOnPlayVideo, currentOnDownloadVideo, currentOnNavigate,
                                 currentOnSearch, currentOnSearchVideos
                             )
-                            response = answer
-                            status = "Listening locally — say Hey HTE"
+                        } catch (error: Exception) {
+                            "HTE AI could not complete that request: " + (error.message ?: "Please try again.")
+                        }
+                        response = answer
+                        status = "Listening locally — say Hey HTE"
+                        try {
                             engine.speak(answer)
                         } catch (error: Exception) {
-                            errorMessage = error.message ?: "HTE AI could not complete that request."
+                            errorMessage = error.message ?: "Local voice output is unavailable."
                             status = "Voice output unavailable"
                             engine.stop()
                             listening = false
