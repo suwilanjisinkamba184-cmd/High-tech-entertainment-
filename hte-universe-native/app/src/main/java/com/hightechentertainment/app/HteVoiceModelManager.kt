@@ -47,6 +47,15 @@ internal class HteVoiceModelManager(context: Context) {
 
     suspend fun install(voiceId: String, onProgress: (String) -> Unit) = withContext(Dispatchers.IO) {
         root.mkdirs()
+        if (!isReady(voiceId)) {
+            val requiredSpace = when (VoiceAssistantVoices.resolve(voiceId).engine) {
+                VoiceAssistantEngine.KOKORO -> 450L * 1024L * 1024L
+                VoiceAssistantEngine.PIPER_LITE -> 160L * 1024L * 1024L
+            }
+            require(root.usableSpace >= requiredSpace) {
+                "Not enough free storage for the selected offline voice. Free more device storage and try again."
+            }
+        }
         if (!isAsrReady()) {
             downloadAndExtract(
                 "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/sherpa-onnx-streaming-zipformer-en-20M-2023-02-17.tar.bz2",
