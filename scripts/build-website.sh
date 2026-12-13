@@ -103,17 +103,18 @@ import xml.etree.ElementTree as ET
 root = Path("dist")
 homepage = (root / "index.html").read_text(encoding="utf-8")
 required_homepage_markers = (
-    "Music production and artist promotion",
-    "in Zambia.",
+    "Music, business &amp; digital experiences",
+    "from Africa to the world.",
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
-    "Choose your destination.",
+    "One platform.",
     "Music &amp; Artists",
     "Watch videos",
     "View services",
     "Make a booking",
     "supabase-config.js",
+    "explore/",
     "_astro/",
 )
 missing_homepage = [marker for marker in required_homepage_markers if marker not in homepage]
