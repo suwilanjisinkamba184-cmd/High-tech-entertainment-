@@ -103,7 +103,6 @@ fun VoiceAssistantDialog(
                 onWake = {
                     scope.launch {
                         status = "HTE AI is awake — listening"
-                        engine.speak("I'm listening.")
                     }
                 },
                 onCommand = { spoken ->
