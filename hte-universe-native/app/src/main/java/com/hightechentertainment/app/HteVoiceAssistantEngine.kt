@@ -246,7 +246,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
                     model = File(dir, "model.int8.onnx").absolutePath,
                     voices = File(dir, "voices.bin").absolutePath,
                     tokens = File(dir, "tokens.txt").absolutePath,
-                    dataDir = File(dir, "espeak-ng-data").absolutePath
+                    lexicon = models.lexiconFile.absolutePath
                 ),
                 numThreads = 1,
                 provider = "cpu",
@@ -256,7 +256,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 vits = OfflineTtsVitsModelConfig(
                     model = File(dir, "en_GB-northern_english_male-medium.onnx").absolutePath,
                     tokens = File(dir, "tokens.txt").absolutePath,
-                    dataDir = File(dir, "espeak-ng-data").absolutePath
+                    lexicon = models.lexiconFile.absolutePath
                 ),
                 numThreads = 1,
                 provider = "cpu",
@@ -264,7 +264,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
             )
         }
         return OfflineTts(
-            config = OfflineTtsConfig(model = modelConfig, maxNumSentences = 1)
+            config = OfflineTtsConfig(model = modelConfig, ruleFsts = models.englishTnFst.absolutePath, maxNumSentences = 1)
         )
     }
 
