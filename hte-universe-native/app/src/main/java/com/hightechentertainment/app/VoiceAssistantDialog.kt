@@ -75,7 +75,7 @@ fun VoiceAssistantDialog(
     val activityManager = remember(context) { context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager }
     val recommendedVoiceId = if (activityManager.isLowRamDevice) VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID else VoiceAssistantVoices.DEFAULT_ID
     val savedVoice = VoiceAssistantVoices.find(settingsStore.voiceAssistantVoiceId)
-    val initialVoiceId = if (activityManager.isLowRamDevice && savedVoice?.engine == VoiceAssistantEngine.KOKORO) {
+    val initialVoiceId = if (activityManager.isLowRamDevice && !settingsStore.hasVoiceAssistantVoicePreference) {
         VoiceAssistantVoices.LOW_MEMORY_DEFAULT_ID
     } else savedVoice?.id ?: recommendedVoiceId
     var selectedVoiceId by remember(settingsStore, recommendedVoiceId) { mutableStateOf(initialVoiceId) }
