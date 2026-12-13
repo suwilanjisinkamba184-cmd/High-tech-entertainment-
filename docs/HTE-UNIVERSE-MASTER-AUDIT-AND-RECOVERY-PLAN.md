@@ -1,0 +1,152 @@
+# HTE Universe — Master Application Audit and Recovery Plan
+
+**Status:** Active audit / implementation plan  
+**Integration destination:** PR #239 only  
+**Current branch:** `integration/hte-universe-ui-recovery-2026-12-07`  
+**Current reviewed head before this document:** `87a3c7e7dc228790647d1156a748c514a51a26e4`  
+**Production main:** Must remain unchanged until all gates pass.
+
+## 1. Non-negotiable architecture decision
+
+HTE Universe has exactly one user-facing application UI: **Flutter**.
+
+- Flutter owns every screen, route, navigation item, settings page, account/profile page, library, catalogue, player chrome, video manager, HTE Assistant interface, and Founder Studio screen.
+- Kotlin/Android is a platform-services layer only: Media3 engines/services, Android permissions, notifications, downloads, secure storage, audio focus, device integration, and Flutter platform-view/channel adapters.
+- Jetpack Compose screens and Activities must not be used as alternate product screens or destinations. Existing Compose code is migration source material until its features are rebuilt and verified in Flutter; it must then be removed from normal app navigation and launcher paths.
+- Keep the existing package ID `com.hightechentertainment.app`, production signing certificate/keystore identity, Supabase project/schema/RLS/secrets, public website and canonical SEO routes unchanged.
+- Keep PR #239 as the sole integration destination. Do not involve PR #289 before the application is repaired and verified.
+
+## 2. Baseline findings from source and latest CI
+
+### Confirmed architecture/UI defects
+1. The Android manifest currently declares `.MainActivity` as the MAIN/LAUNCHER activity while `.HteFlutterActivity` is separately declared. This means Flutter is not the sole app entry point.
+2. The source tree still contains user-facing Compose destinations/components including the legacy home shell, settings hub, account/member centre, Founder Studio and assistant dialog.
+3. Flutter's current bottom navigation has only Home, Discover, Videos, Library and Account. Settings, Founder Studio and the full assistant experience are not represented as a complete Flutter navigation system.
+4. Flutter's account and other flows still bridge to native Activities; those must become Flutter routes before the Compose UI is retired.
+
+### Confirmed media defects
+1. `HteAndroidVideoPlaybackPort.open()` explicitly sends YouTube IDs to `openExternalUrl`, which launches an external YouTube/app/browser handoff. This is the direct cause of the user's YouTube redirection.
+2. HTE-hosted videos call `openVideo`, which launches the separate `HteVideoPlayerActivity`. It is not an embedded player surface in the Flutter screen.
+3. The Flutter media port exposes only open/close/retry for video; it does not yet provide a complete in-screen controller contract for state, buffering, errors, progress, fullscreen, captions, playback speed, or lifecycle.
+4. Audio playback already has a Media3-backed `MediaSessionService` and Flutter MethodChannel/EventChannel adapters. The architecture exists, but the user reports controls/layout and playback reliability problems; it needs queue, lifecycle, offline, interruption and UI acceptance tests rather than a second audio engine.
+
+### Confirmed HTE Assistant defects
+1. Sherpa-ONNX ASR, Kokoro int8 male TTS and a low-memory Piper voice engine exist in Kotlin source.
+2. The assistant architecture document states that the active assistant UI is text-only and speech/wake-word are not yet activated as a complete user feature.
+3. The voice engine is not yet exposed as a complete Flutter-owned assistant experience. The Hey HTE activation flow, permission UX, model download/verification, command capture, response playback, pause/resume and low-memory fallback require end-to-end integration and device testing.
+4. The HTE-only gateway and approved-source policy must remain; no general-web knowledge expansion is permitted.
+
+### Download and rights findings
+1. The server-side `hte-download-delivery` function checks publication, direct HTE source, `download_allowed`, `rights_status = owned_or_licensed`, approved HTE audio storage and temporary staging before returning a short-lived URL.
+2. The UI must not bypass these checks. A missing rights flag is a real permission/metadata issue, not a button bug. The artist/owner/admin workflow must provide a visible rights status and an authorised route to submit/confirm proof and mark the track owned/licensed.
+3. The Flutter client must fail closed until the track is marked eligible and the required branded export is ready. The signed temporary URL must never be persisted; only stable media identity and local file metadata may be stored.
+4. The most recent CI failure exposed an accidental weakening of this client eligibility check. It has been reverted in commit `8488a232894413e047b934a17827cde5b41d4256`; the relevant Flutter test must be rerun on the new head.
+
+### Latest CI snapshot at head `87a3c7e` (before the eligibility-check correction)
+- HTE Sonic native DSP tests: passed.
+- Temporary download delivery validation: passed.
+- Website validation and redesign validation: passed.
+- Supabase migration/security SQL validation: passed.
+- HTE Assistant gateway workflow: failed at Flutter validation; Deno allowlist/type-check job passed.
+- Production Android validation: failed at Flutter validation, so API 34/35/36 build, instrumentation, lint and packaging steps were skipped.
+- Flutter test output: 41 passed, 1 failed. The failing test was `track download requires rights approval and completed branding`; the failure was caused by the temporary weakened client eligibility predicate.
+- Java/Kotlin CodeQL was still in progress at the time of the snapshot; JavaScript/TypeScript CodeQL had passed.
+- No physical-device acceptance result is available. No production release is authorised.
+
+## 3. Master development workstreams
+
+### Workstream A — Flutter-only application shell
+- Make `HteFlutterActivity` the only MAIN/LAUNCHER entry point after Flutter route parity is complete.
+- Remove the launcher intent filter from the Compose `MainActivity`; keep only non-UI platform responsibilities where necessary.
+- Build one Flutter navigation model for Home, Discover, Music, Videos, Library, Downloads, HTE Assistant, Founder Studio, Profile and Settings.
+- Move Settings, account/profile, membership, Founder Studio, diagnostics-facing user flows and assistant surfaces into Flutter.
+- Replace native Activity navigation with typed Flutter routes and platform-service calls.
+- Remove Compose screens from production navigation; do not maintain two competing UI systems.
+- Ensure deep links and Google/Supabase auth callbacks route into Flutter without losing session state.
+
+### Workstream B — Unified media architecture and video manager
+- One Flutter-owned Video Library/Manager for HTE catalogue videos and YouTube catalogue entries.
+- YouTube playback: use the official YouTube embedded IFrame Player inside the Flutter video experience. Do not open the YouTube app/browser as the normal play action. Respect YouTube branding, ads, restrictions, controls and playback policies; do not extract stream URLs or route YouTube media through Media3.
+- HTE-hosted playback: use Media3 ExoPlayer with Android codecs through an embedded Android PlatformView/PlayerView hosted inside the Flutter screen. No separate native video Activity as the normal player.
+- One Flutter controller layer for play/pause, seek, progress, buffering, error/retry, fullscreen, orientation, playback speed, captions where supported, and lifecycle.
+- Add stable media identity, poster fallback, URL validation, content-type validation and clear unavailable/offline states.
+- Handle player disposal, source switching, rapid taps, background/foreground transitions, audio focus and screen rotation.
+- Support HTE video downloads only when the server provides a separately approved download URL and rights are confirmed. Never use a YouTube playback URL as a download source.
+- Test YouTube videos and HTE-hosted MP4/WebM assets separately; provider restrictions must not be confused with HTE CDN failures.
+
+### Workstream C — Audio engine and player upgrade
+- Retain Media3 ExoPlayer/MediaSession as the single Android audio playback authority.
+- Upgrade the Flutter audio UI: compact mini-player, full-screen player, queue sheet, seek bar, artwork, track/artist details, next/previous, shuffle, repeat-one/all/off, loading/error states and accessible controls.
+- Repair queue identity/index mapping, rapid track selection, stale asynchronous resolutions, audio/video switching, and playback-state restoration.
+- Verify background playback, lock-screen/media notification controls, Bluetooth/headset buttons, audio focus, noisy-route pause, interruptions, app process recreation and service reconnection.
+- Verify supported formats, MIME handling, progressive streaming, buffering/retry and network changes.
+- Offline playback: stable media IDs, no persisted signed URLs, local URI validation, legacy download migration, queue insertion and delete/cancel consistency.
+- Equalizer and Sonic DSP remain optional and disabled by default until performance, compatibility and battery gates pass. Preserve the existing 10-band EQ and safe DSP path; do not let unsupported formats break playback.
+
+### Workstream D — HTE Assistant voice recovery
+- Build one Flutter assistant screen and one Flutter voice-state controller.
+- Bridge to the existing Sherpa-ONNX microphone/ASR and Kokoro/Piper TTS engine through a documented platform interface.
+- Explicitly request microphone permission; explain when listening is active; stop capture when the user closes the assistant, revokes permission, or app lifecycle requires it.
+- Implement Hey HTE activation while the assistant is active; do not silently enable always-on background microphone capture.
+- Complete command capture, transcript, cancellation, assistant response, speech output, interrupt/stop speech, retry and error reporting.
+- Install voice models on demand with progress, storage checks, checksum validation, retry/resume and low-memory fallback.
+- Keep the preferred deep male voice and selectable voices; Piper is the low-memory fallback.
+- Keep HTE-only sources and server-side secrets. No ElevenLabs voice agent; the separate ElevenLabs Ad Studio feature is outside this migration.
+- Test offline speech recognition and local TTS independently from cloud answer availability; do not imply that the cloud knowledge gateway works offline.
+
+### Workstream E — Complete feature parity and settings
+- Catalogue: artists, releases, tracks, videos, search, filters, detail pages and published/unpublished visibility.
+- Library: playlists, favourites/saved tracks, recently played, queue, history, downloads, offline playback and deletion.
+- Account: login, registration, Google OAuth, session restore, sign-out, profile editing and account/member status.
+- Founder Studio: dashboard, catalogue management, artists/releases, booking/enquiries, analytics, AI Ad Studio/marketing entry points and permission-gated actions.
+- Settings: account, playback, downloads/storage, audio quality/equalizer, voice/assistant, notifications, privacy, permissions, theme and app information.
+- Preserve all intended app capabilities. Missing features are restored or explicitly tracked; they are not silently removed to make the UI simpler.
+
+### Workstream F — Download rights and delivery
+- Preserve the server's fail-closed checks and RLS.
+- Display precise track eligibility states: rights not confirmed, rights rejected, branding pending, ready to download, temporary delivery failed, and downloaded/offline.
+- Add an authorised rights-review workflow for owner/manager/admin roles, including proof/attestation fields supported by the existing schema and an audit trail. Do not invent a new rights approval by client-side flags.
+- Recheck rights server-side at the moment of every download request.
+- Generate a fresh temporary URL per attempt, enqueue immediately, and never store the signed URL.
+- Show progress, pause/cancel/retry, completion, file validation and offline playback status in Flutter.
+
+### Workstream G — Premium UI/UX redesign
+- Use HTE black, brushed gold `#C5A45A`, silver `#BFC3C7`, white/grey, Montserrat/Inter.
+- Replace dated buttons, inconsistent spacing, competing visual hierarchies and cluttered navigation with a consistent component system.
+- Establish responsive layouts for small Android phones, Android Go/low-memory devices, tablets and wide layouts.
+- Provide accessible touch targets, contrast, typography scaling, loading skeletons, empty/error states and reduced-motion behavior.
+- Design player screens as first-class product surfaces, not default system controls with minimal styling.
+- Use one reusable Flutter component library and design tokens.
+
+### Workstream H — Security, performance and release reliability
+- Preserve package identity, production signer, Supabase project/schema/RLS and server-only secrets.
+- Verify URL allowlists, embedded YouTube WebView restrictions, download temporary URL handling, model archive extraction safety and file-provider boundaries.
+- Verify privacy disclosures for microphone, cloud assistant processing, analytics, downloads and account data.
+- Test cold start, low RAM, storage pressure, network loss/recovery, memory leaks, audio focus and thermal/battery behavior.
+- Run Flutter format/analyze/tests; Kotlin compile/unit/instrumentation/lint; C++ DSP tests; Deno assistant tests; CodeQL JS/TS and Java/Kotlin; Android API 34/35/36 matrix.
+- Build a device-test APK only for testing; production release must use the existing production signing identity and same-package in-place upgrade verification.
+
+## 4. Acceptance gates — no merge or release until all pass
+
+1. **One UI:** fresh install launches Flutter; every user-facing destination remains in Flutter; no Compose Activity is reachable through ordinary navigation.
+2. **YouTube:** supported YouTube videos play inside the HTE Flutter video experience using the official embed; normal play does not open YouTube externally.
+3. **HTE video:** hosted videos play inline in Flutter through the Media3 surface; controls, orientation, lifecycle and error recovery work.
+4. **Audio:** queue, mini/full player, background, notification, Bluetooth, seek, shuffle/repeat, EQ and supported codecs pass.
+5. **Downloads:** confirmed eligible HTE tracks download; unconfirmed/unauthorised tracks are blocked with an actionable reason; temporary URLs are not persisted; offline playback passes.
+6. **Assistant:** microphone permission, Hey HTE activation, ASR, Kokoro speech output, low-memory Piper fallback, stop/cancel and HTE-only answers pass on target devices.
+7. **Feature parity:** account/auth, settings, Founder Studio, catalogue, library, playlists, downloads and profile pass.
+8. **Compatibility:** Android API 34, 35 and 36 builds/tests pass; target low-memory Android device testing passes.
+9. **Security:** CodeQL, RLS, download delivery, source allowlist, model integrity and privacy checks pass.
+10. **Upgrade:** same package and existing production signing certificate verified; existing users can upgrade in place without losing protected app data.
+11. **Physical-device sign-off:** test on available representative Android devices, including Android Go/low-memory hardware. Automated CI is not a substitute for device playback and permission testing.
+
+## 5. Current implementation status
+
+- **Confirmed complete in source:** several backend/security/media foundations exist, including Media3 audio service, queue and offline-download foundations, secure temporary delivery, YouTube URL classification, HTE Assistant gateway policy and offline voice model engine.
+- **Confirmed incomplete:** Flutter-only launcher/navigation, full Flutter settings/account/Founder Studio parity, embedded YouTube player, inline Media3 video surface, complete player controls, Flutter voice-assistant integration and physical-device acceptance.
+- **Active correction:** restore the strict download eligibility predicate after the latest CI test caught a weakened client check. Commit: `8488a232894413e047b934a17827cde5b41d4256`.
+- **Not authorised:** merge PR #239, merge/deploy PR #289, publish a production APK, change signing identity, or modify the production Supabase project/schema.
+
+## 6. Working rule
+
+Every implementation change belongs on PR #239. Each workstream must have a source-level change, automated tests, workflow evidence, and device acceptance evidence where hardware behavior is involved. Do not report a feature as fixed merely because source code exists or a workflow passed unrelated tests.
