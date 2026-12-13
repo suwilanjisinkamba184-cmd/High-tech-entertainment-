@@ -1,6 +1,7 @@
 package com.hightechentertainment.app
 
 import android.content.Context
+import android.app.ActivityManager
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioRecord
@@ -229,6 +230,13 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 runCatching { track.stop() }
                 track.release()
             }
+        } catch (error: OutOfMemoryError) {
+            tts?.let { runCatching { it.release() } }
+            tts = null
+            throw IllegalStateException(
+                "The selected voice exceeded the available memory. Choose the lightweight North voice in HTE AI settings.",
+                error
+            )
         } finally {
             speaking.set(false)
             resetRequested.set(true)
@@ -239,6 +247,14 @@ internal class HteVoiceAssistantEngine(context: Context) {
         val dir = when (selectedVoice.engine) {
             VoiceAssistantEngine.KOKORO -> models.kokoroDirectory
             VoiceAssistantEngine.PIPER_LITE -> models.piperDirectory
+        }
+        if (selectedVoice.engine == VoiceAssistantEngine.KOKORO) {
+            val activityManager = appContext.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
+            val memoryInfo = ActivityManager.MemoryInfo()
+            activityManager.getMemoryInfo(memoryInfo)
+            check(!activityManager.isLowRamDevice && memoryInfo.availMem >= 900L * 1024L * 1024L) {
+                "Kokoro needs more available memory on this phone. Select the lightweight North voice instead."
+            }
         }
         val modelConfig = when (selectedVoice.engine) {
             VoiceAssistantEngine.KOKORO -> OfflineTtsModelConfig(
