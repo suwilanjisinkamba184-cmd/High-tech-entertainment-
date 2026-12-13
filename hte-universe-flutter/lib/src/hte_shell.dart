@@ -144,18 +144,30 @@ class _HteShellState extends State<HteShell> {
 
   Future<void> _downloadTrack(HteTrack track) async {
     if (!canRequestHteTrackDownload(track)) {
-      _showLibraryMessage('This track is not cleared for download yet.');
+      _showLibraryMessage(
+        'This track is not marked as an eligible HTE download. Only direct HTE audio can be requested.',
+      );
       return;
     }
     try {
-      await HteAndroidOfflineMediaPort().openTrackDownloadPage(track.id);
-      _showLibraryMessage(
-        'Opening secure HTE delivery. Download permission and temporary file creation are checked by HTE.',
+      // Keep the user inside HTE Universe. The server verifies ownership or
+      // licensing rights and stages a short-lived private download URL.
+      final downloadUrl = await HteCatalogueRepository()
+          .prepareTemporaryTrackDownload(track.id);
+      await HteAndroidOfflineMediaPort().enqueueTemporaryDownload(
+        downloadUrl: downloadUrl.toString(),
+        title: track.title,
+        mediaId: track.id,
       );
+      _showLibraryMessage('Download started. You can track its progress in your Library.');
     } on PlatformException {
-      _showLibraryMessage('The secure download page could not be opened. Please try again.');
+      _showLibraryMessage('The download could not be started on this device. Please try again.');
     } on MissingPluginException {
       _showLibraryMessage('Secure downloads are unavailable on this build.');
+    } catch (_) {
+      _showLibraryMessage(
+        'HTE could not approve this download. Confirm ownership or licensing rights for this track, then try again.',
+      );
     }
   }
 
