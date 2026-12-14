@@ -1,6 +1,9 @@
 package com.hightechentertainment.app
 
 import android.content.Intent
+import android.media.AudioAttributes
+import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -15,6 +18,7 @@ import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.auth.handleDeeplinks
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,6 +34,9 @@ class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
     private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
+    private var startupChannel: MethodChannel? = null
+    private var startupPlayer: MediaPlayer? = null
+    private var startupIntroActive = false
     private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var supabaseReady = false
 
@@ -43,6 +50,7 @@ class HteFlutterActivity : FlutterActivity() {
             return
         }
         SupabaseClientProvider.initialize(applicationContext)
+        handleSupabaseIntent(intent)
         // Optional-backend builds must still be able to open the Flutter preview.
         // Mark Supabase ready only after configuration and client initialization succeed.
         supabaseReady = BuildConfig.SUPABASE_URL.isNotBlank() &&
@@ -55,6 +63,21 @@ class HteFlutterActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        startupChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, STARTUP_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "startIntro" -> {
+                        startStartupIntro()
+                        result.success(true)
+                    }
+                    "stopIntro" -> {
+                        stopStartupIntro()
+                        result.success(true)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         mediaBridge = HteFlutterMediaBridge(applicationContext, flutterEngine)
         voiceBridge = HteFlutterVoiceBridge(this, flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory(
@@ -190,15 +213,34 @@ class HteFlutterActivity : FlutterActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleSupabaseIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (startupIntroActive) runCatching { startupPlayer?.start() }
+    }
+
+    override fun onPause() {
+        if (runCatching { startupPlayer?.isPlaying == true }.getOrDefault(false)) {
+            runCatching { startupPlayer?.pause() }
+        }
+        super.onPause()
     }
 
     override fun onStop() {
         voiceBridge?.onHostPaused()
+        if (runCatching { startupPlayer?.isPlaying == true }.getOrDefault(false)) {
+            runCatching { startupPlayer?.pause() }
+        }
         if (!AppSettingsStore(this).backgroundPlayback) HtePlaybackController.pause()
         super.onStop()
     }
 
     override fun onDestroy() {
+        stopStartupIntro()
+        startupChannel?.setMethodCallHandler(null)
+        startupChannel = null
         navigationChannel?.setMethodCallHandler(null)
         navigationChannel = null
         mediaBridge?.dispose()
@@ -217,8 +259,51 @@ class HteFlutterActivity : FlutterActivity() {
         super.onDestroy()
     }
 
+    private fun startStartupIntro() {
+        if (startupIntroActive) return
+        startupIntroActive = true
+        if (!runCatching { AppSettingsStore(this).startupSoundEnabled }.getOrDefault(true)) return
+        startupPlayer = runCatching {
+            MediaPlayer.create(this, R.raw.hte_universe_intro)?.apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                        .build(),
+                )
+                val syncSpeed = (duration.coerceAtLeast(1).toFloat() / 15_000f).coerceIn(0.5f, 2.0f)
+                runCatching { playbackParams = PlaybackParams().setSpeed(syncSpeed).setPitch(1.0f) }
+                setOnCompletionListener {
+                    startupIntroActive = false
+                    runCatching { it.release() }
+                    if (startupPlayer === it) startupPlayer = null
+                }
+                start()
+            }
+        }.getOrNull()
+    }
+
+    private fun stopStartupIntro() {
+        startupIntroActive = false
+        startupPlayer?.let { player ->
+            runCatching { if (player.isPlaying) player.stop() }
+            runCatching { player.release() }
+        }
+        startupPlayer = null
+    }
+
+    private fun handleSupabaseIntent(intent: Intent?) {
+        val callback = intent?.data ?: return
+        if (callback.scheme != "com.hightechentertainment.app" || callback.host != "auth-callback") return
+        if (BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()) {
+            runCatching { SupabaseClientProvider.client.handleDeeplinks(intent) }
+                .onFailure { error -> Log.e("HTEAuth", "Supabase app callback could not be processed", error) }
+        }
+    }
+
     private companion object {
         const val NAVIGATION_CHANNEL = "hte.universe/navigation"
+        const val STARTUP_CHANNEL = "hte.universe/startup"
         const val MEMBER_CENTER_REQUEST = 8421
     }
 }
