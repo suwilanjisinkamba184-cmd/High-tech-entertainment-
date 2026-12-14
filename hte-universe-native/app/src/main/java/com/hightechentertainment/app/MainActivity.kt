@@ -85,7 +85,15 @@ private fun HteUniverseApp() {
     }
     HteTheme(reduceMotion = reduceMotion) {
         Surface(Modifier.fillMaxSize(), color = Obsidian) {
-            if (!splashFinished) UniverseSplash { splashFinished = true } else UniverseShell()
+            // Keep the actual app shell mounted beneath the splash so Media3,
+            // playback snapshots, catalogue loading and audio-session setup can
+            // initialise concurrently instead of waiting for the intro to finish.
+            Box(Modifier.fillMaxSize()) {
+                UniverseShell()
+                if (!splashFinished) {
+                    UniverseSplash { splashFinished = true }
+                }
+            }
         }
     }
 }
