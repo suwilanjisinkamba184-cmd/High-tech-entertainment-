@@ -19,6 +19,7 @@ import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
 import 'media/youtube_iframe_player.dart';
 import 'media/hosted_video_player.dart';
+import 'assistant/hte_assistant_page.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -89,6 +90,122 @@ class _HteShellState extends State<HteShell> {
   void _selectDestination(int index) {
     if (index < 0 || index >= HteDestination.values.length) return;
     setState(() => _selectedIndex = index);
+  }
+
+  void _openAssistant() {
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HteAssistantPage(onCommand: _handleAssistantCommand),
+      ),
+    );
+  }
+
+  Future<String> _handleAssistantCommand(String rawCommand) async {
+    final command = rawCommand.trim();
+    final normalized = command.toLowerCase();
+
+    if (normalized == 'pause' || normalized == 'pause music') {
+      await _audioPort.pause();
+      return 'Music paused.';
+    }
+    if (normalized == 'resume' || normalized == 'resume music' || normalized == 'continue music') {
+      await _audioPort.play();
+      return 'Resuming your music.';
+    }
+    if (normalized == 'next' || normalized == 'next track' || normalized == 'skip') {
+      await _audioPort.skipNext();
+      return 'Moving to the next track.';
+    }
+    if (normalized == 'previous' || normalized == 'previous track') {
+      await _audioPort.skipPrevious();
+      return 'Returning to the previous track.';
+    }
+    if (normalized == 'stop' || normalized == 'stop music') {
+      await _audioPort.pause();
+      return 'Playback stopped.';
+    }
+
+    if (normalized.startsWith('open ') || normalized.startsWith('go to ')) {
+      final destinationName = normalized.split(' ').last;
+      var destination = -1;
+      if (destinationName == 'home') destination = 0;
+      if (destinationName == 'discover' || destinationName == 'music') destination = 1;
+      if (destinationName == 'videos' || destinationName == 'video') destination = 2;
+      if (destinationName == 'library' || destinationName == 'downloads') destination = 3;
+      if (destinationName == 'account' || destinationName == 'profile') destination = 4;
+      if (destination >= 0) {
+        _selectDestination(destination);
+        return 'Opening ' + HteDestination.values[destination].label + '.';
+      }
+    }
+
+    final catalogue = await _catalogueFuture;
+    if (normalized == 'play music' || normalized == 'play something') {
+      HteTrack? track;
+      for (final item in catalogue.tracks) {
+        final source = item.audioUrl ?? item.sourceUrl;
+        if (HteMediaUrlPolicy.directAudioUri(source) != null ||
+            HteMediaUrlPolicy.spotifyTrackUri(source) != null) {
+          track = item;
+          break;
+        }
+      }
+      if (track == null) return 'There is no playable track in the published HTE catalogue.';
+      await _playTrack(track, catalogue.tracks);
+      return 'Playing ' + track.title + ' by ' + track.artist + '.';
+    }
+
+    if (normalized.startsWith('play video ')) {
+      final query = command.substring('play video '.length).trim().toLowerCase();
+      HteVideo? video;
+      for (final item in catalogue.videos) {
+        if (!_unavailableVideoIds.contains(item.id) &&
+            (item.title.toLowerCase().contains(query) ||
+             (item.artist ?? '').toLowerCase().contains(query))) {
+          video = item;
+          break;
+        }
+      }
+      if (video == null) return 'I could not find an available HTE video matching ' + query + '.';
+      await _playVideo(video);
+      return 'Opening ' + video.title + ' inside HTE Universe.';
+    }
+
+    if (normalized.startsWith('play ')) {
+      final query = command.substring('play '.length).trim().toLowerCase();
+      HteTrack? track;
+      for (final item in catalogue.tracks) {
+        if (item.title.toLowerCase().contains(query) ||
+            item.artist.toLowerCase().contains(query)) {
+          track = item;
+          break;
+        }
+      }
+      if (track == null) return 'I could not find a published HTE track matching ' + query + '.';
+      await _playTrack(track, catalogue.tracks);
+      return 'Sent ' + track.title + ' by ' + track.artist + ' to the HTE player.';
+    }
+
+    if (!widget.backendConfigured) {
+      return 'The HTE knowledge service is unavailable in this build. Local playback controls are still available.';
+    }
+    if (HteAuthRepository.currentUser == null) {
+      return 'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.';
+    }
+
+    final result = await Supabase.instance.client.functions.invoke(
+      'hte-assistant',
+      body: {'message': command},
+    );
+    final payload = result.data;
+    if (payload is Map) {
+      final answer = payload['answer'] as String?;
+      final error = payload['error'] as String?;
+      if (answer != null && answer.trim().isNotEmpty) return answer.trim();
+      if (error != null && error.trim().isNotEmpty) return error.trim();
+    }
+    if (payload is String && payload.trim().isNotEmpty) return payload.trim();
+    return 'The approved HTE knowledge sources do not contain an answer to that question.';
   }
 
   Future<void> _playTrack(HteTrack track, List<HteTrack> queue) async {
@@ -234,6 +351,7 @@ class _HteShellState extends State<HteShell> {
         backendConfigured: widget.backendConfigured,
         onDiscover: () => _selectDestination(1),
         onVideos: () => _selectDestination(2),
+        onAssistant: _openAssistant,
         onRetry: _refreshCatalogue,
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
