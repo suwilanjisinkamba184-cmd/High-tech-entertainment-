@@ -119,6 +119,7 @@ fun MemberCenter(
     var password by remember { mutableStateOf("") }
     var createAccount by remember { mutableStateOf(false) }
     var isSignedIn by remember { mutableStateOf(false) }
+    var signedInUserId by remember { mutableStateOf<String?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var profile by remember { mutableStateOf<ProfileDto?>(null) }
     var bookings by remember { mutableStateOf<List<BookingDto>>(emptyList()) }
@@ -168,13 +169,32 @@ fun MemberCenter(
 
     LaunchedEffect(auth) {
         if (auth != null) {
-            isSignedIn = auth.currentUserOrNull() != null
-            auth.sessionStatus.collect { isSignedIn = auth.currentUserOrNull() != null }
+            fun syncSignedInIdentity() {
+                val currentUser = auth.currentUserOrNull()
+                val nextUserId = currentUser?.id
+                if (nextUserId != signedInUserId) {
+                    // Close privileged UI and clear the previous role before a new
+                    // account can render. A member must never inherit an owner's screen.
+                    signedInUserId = nextUserId
+                    role = "member"
+                    showFounderStudio = false
+                    profile = null
+                    bookings = emptyList()
+                    notifications = emptyList()
+                    accountDataError = null
+                }
+                isSignedIn = nextUserId != null
+            }
+            syncSignedInIdentity()
+            auth.sessionStatus.collect { syncSignedInIdentity() }
         }
     }
 
-    LaunchedEffect(auth, isSignedIn, accountRefreshKey) {
-        if (auth != null && isSignedIn) {
+    LaunchedEffect(auth, signedInUserId, accountRefreshKey) {
+        if (auth != null && signedInUserId != null) {
+            // Fail closed while the server role is being rechecked for this session.
+            role = "member"
+            showFounderStudio = false
             accountDataLoading = true
             accountDataError = null
             try {
@@ -187,7 +207,9 @@ fun MemberCenter(
                 profileResult.onSuccess { if (profileRevision == profileRevisionAtStart) profile = it }
                 bookingsResult.onSuccess { bookings = it }
                 notificationsResult.onSuccess { notifications = it }
-                roleResult.onSuccess { role = it }
+                roleResult.onSuccess {
+                    role = if (it.equals("owner", ignoreCase = true)) "owner" else "member"
+                }
                 val firstFailure = listOf(profileResult, bookingsResult, notificationsResult, roleResult)
                     .firstNotNullOfOrNull { it.exceptionOrNull() }
                 accountDataError = firstFailure?.toHteUserMessage(
@@ -197,11 +219,14 @@ fun MemberCenter(
             } finally {
                 accountDataLoading = false
             }
-        } else if (!isSignedIn) {
+        } else {
+            isSignedIn = false
+            signedInUserId = null
             profile = null
             bookings = emptyList()
             notifications = emptyList()
             role = "member"
+            showFounderStudio = false
             accountDataError = null
             accountDataLoading = false
         }
@@ -366,7 +391,7 @@ fun MemberCenter(
                         OutlinedButton(onClick = { showProfileEditor = true }, modifier = Modifier.weight(1f)) { Text("Edit profile") }
                         Button(onClick = { showBookingForm = true }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = MemberGold, contentColor = Color.Black)) { Text("Book a session") }
                     }
-                    if (role.equals("owner", true)) {
+                    if (shouldShowFounderStudio(isSignedIn, signedInUserId, accountDataLoading, role)) {
                         Text("Founder account verified by Supabase role function.", color = MemberGold, fontSize = 11.sp)
                     }
                     OutlinedButton(onClick = {
@@ -383,7 +408,7 @@ fun MemberCenter(
                     }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) { Icon(Icons.AutoMirrored.Outlined.Logout, null); Spacer(Modifier.width(8.dp)); Text(if (isWorking) "Please wait…" else "Sign out") }
                 }
             }
-            if (role.equals("owner", true)) {
+            if (shouldShowFounderStudio(isSignedIn, signedInUserId, accountDataLoading, role)) {
                 item {
                     MemberCard {
                         Text("FOUNDER VIDEO PUBLISHING", color = MemberGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
@@ -440,7 +465,7 @@ fun MemberCenter(
                     }
                 }
             }
-            if (role.equals("owner", true)) {
+            if (shouldShowFounderStudio(isSignedIn, signedInUserId, accountDataLoading, role)) {
                 item {
                     MemberCard {
                         Text("Founder Studio", color = Color.White, fontWeight = FontWeight.Bold)
@@ -568,7 +593,7 @@ fun MemberCenter(
         )
     }
 
-    if (showFounderStudio) {
+    if (showFounderStudio && shouldShowFounderStudio(isSignedIn, signedInUserId, accountDataLoading, role)) {
         Dialog(onDismissRequest = { showFounderStudio = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Surface(Modifier.fillMaxSize(), color = com.hightechentertainment.app.ui.design.HteColors.Obsidian) {
                 FounderStudioScreen(onClose = { showFounderStudio = false })
