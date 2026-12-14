@@ -1984,9 +1984,9 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                             // identify the player with this app's reverse-DNS package ID as required
                             // by YouTube's embedded-player policy. Keep the IFrame API origin aligned
                             // with the WebView base URL so error 153 can be diagnosed correctly.
-                            val appOrigin = "https://com.hightechentertainment.app"
-                            val appBaseUrl = "$appOrigin/"
-                            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player" title="HTE video"></div><script>var player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{videoId:'$youtubeId',playerVars:{autoplay:0,playsinline:1,rel:0,controls:1,origin:'$appOrigin'},events:{onReady:function(){HTEVideoBridge.onPlayerReady();},onError:function(e){HTEVideoBridge.onPlayerError(e.data);}}});}var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);</script></body></html>"""
+                            val appOrigin = "https://suwilanjisinkamba184-cmd.github.io"
+                            val appBaseUrl = "$appOrigin/High-tech-entertainment-/"
+                            val html = """<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><style>html,body,#player{margin:0;padding:0;width:100%;height:100%;background:#000;overflow:hidden}</style></head><body><div id="player" title="HTE video"></div><script>var player;function onYouTubeIframeAPIReady(){player=new YT.Player('player',{videoId:'$youtubeId',playerVars:{autoplay:0,playsinline:1,rel:0,controls:1,enablejsapi:1,origin:'$appOrigin'},events:{onReady:function(){HTEVideoBridge.onPlayerReady();},onError:function(e){HTEVideoBridge.onPlayerError(e.data);}}});}var tag=document.createElement('script');tag.src='https://www.youtube.com/iframe_api';document.head.appendChild(tag);</script></body></html>"""
                             loadDataWithBaseURL(appBaseUrl, html, "text/html", "UTF-8", null)
                         }
                     },
