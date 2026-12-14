@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
-import 'hte_theme.dart';
 import 'founder_studio_page.dart';
+import 'hte_theme.dart';
 
 /// Flutter-owned member area. Supabase RLS remains authoritative for every
 /// profile and booking operation; no service-role credentials are used here.
