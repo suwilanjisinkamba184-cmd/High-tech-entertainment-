@@ -7,7 +7,7 @@ abstract final class HteMediaUrlPolicy {
     '.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.webm', '.m3u8',
   };
 
-  static const _videoExtensions = {'.mp4', '.m4v', '.mov', '.webm'};
+  static const _videoExtensions = {'.mp4', '.m4v', '.mov', '.webm', '.m3u8', '.mpd'};
 
   static const _externalHosts = {
     'spotify.com', 'spotify.link', 'youtube.com', 'youtu.be',
