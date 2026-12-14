@@ -275,7 +275,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                   const Text('ASSISTANT VOICE', style: TextStyle(color: Color(0xFFC5A45A), fontWeight: FontWeight.w800, letterSpacing: 1.2)),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
-                    value: _voiceId.isEmpty ? null : _voiceId,
+                    initialValue: _voiceId.isEmpty ? null : _voiceId,
                     dropdownColor: const Color(0xFF151A20),
                     decoration: const InputDecoration(
                       filled: true,
