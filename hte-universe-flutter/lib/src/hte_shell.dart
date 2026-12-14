@@ -8,8 +8,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
-import 'member_center_page.dart';
 import 'backend/catalogue_repository.dart';
+import 'member_center_page.dart';
 import 'backend/library_repository.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
