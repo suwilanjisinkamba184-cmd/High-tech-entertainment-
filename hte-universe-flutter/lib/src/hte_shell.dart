@@ -340,6 +340,14 @@ class _HteShellState extends State<HteShell> {
           sourceUrl: hostedUri.toString(),
           title: video.title,
           artist: video.artist ?? 'HTE Universe',
+          onUnavailable: () {
+            if (!mounted) return;
+            setState(() => _unavailableVideoIds.add(video.id));
+            navigator.maybePop();
+            _showLibraryMessage(
+              'This HTE video could not be played and has been hidden from the video catalogue.',
+            );
+          },
         ),
       ),
     );
