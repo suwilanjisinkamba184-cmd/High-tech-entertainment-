@@ -248,6 +248,7 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
+        unavailableVideoIds: _unavailableVideoIds,
       ),
       _LibraryPage(
         backendConfigured: widget.backendConfigured,
@@ -679,6 +680,9 @@ class _HomePage extends StatelessWidget {
       final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
       final textScale = MediaQuery.textScalerOf(context).scale(1.0);
       final heroHeight = 304.0 + (500.0 * (textScale - 1.0).clamp(0.0, 1.0));
+      final visibleVideos = catalogue.videos
+          .where((video) => !unavailableVideoIds.contains(video.id))
+          .toList(growable: false);
 
       return ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
@@ -921,9 +925,6 @@ class _HomePage extends StatelessWidget {
                 },
               )),
             ],
-            final visibleVideos = catalogue.videos
-                .where((video) => !unavailableVideoIds.contains(video.id))
-                .toList(growable: false);
             if (visibleVideos.isNotEmpty) ...[
               const SizedBox(height: 22),
               _PremiumSectionHeading(title: 'Watch on HTE',
