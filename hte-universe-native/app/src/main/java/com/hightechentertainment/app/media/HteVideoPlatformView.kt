@@ -29,7 +29,7 @@ internal class HteVideoPlatformView(
     init {
         val sourceUrl = creationParams["sourceUrl"] as? String
         val mediaId = creationParams["mediaId"] as? String ?: ""
-        if (sourceUrl.isNullOrBlank() || !isPlayableVideoUrl(sourceUrl)) {
+        if (sourceUrl.isNullOrBlank() || !isDirectVideoPlaybackUrl(sourceUrl)) {
             showMessage(context, "This video is not an approved playable HTE video.")
         } else {
             val exoPlayer = ExoPlayer.Builder(context).build()
