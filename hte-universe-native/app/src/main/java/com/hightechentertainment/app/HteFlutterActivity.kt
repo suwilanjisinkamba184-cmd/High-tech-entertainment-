@@ -9,8 +9,6 @@ import android.os.Build
 import android.content.pm.PackageManager
 import android.util.Log
 import android.widget.Toast
-import androidx.activity.result.ActivityResultLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.media3.common.util.UnstableApi
@@ -40,7 +38,6 @@ class HteFlutterActivity : FlutterActivity() {
     private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
     private var settingsChannel: MethodChannel? = null
-    private var notificationPermissionLauncher: ActivityResultLauncher<String>? = null
     private var notificationPermissionResult: MethodChannel.Result? = null
     private var startupChannel: MethodChannel? = null
     private var startupPlayer: MediaPlayer? = null
@@ -51,11 +48,6 @@ class HteFlutterActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-            AppSettingsStore(applicationContext).notificationsEnabled = granted
-            notificationPermissionResult?.success(granted)
-            notificationPermissionResult = null
-        }
         if (!BuildConfig.DEBUG && !HteSecurityFirewall.verifyAppIntegrity(this)) {
             Log.e("HTESecurity", "Production application signature verification failed.")
             Toast.makeText(this, "This HTE Universe installation could not be verified.", Toast.LENGTH_LONG).show()
@@ -124,7 +116,7 @@ class HteFlutterActivity : FlutterActivity() {
                     ))
                     "requestNotifications" -> {
                         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                            ContextCompat.checkSelfPermission(this@HteFlutterActivity, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                         ) {
                             store.notificationsEnabled = true
                             result.success(true)
@@ -132,11 +124,7 @@ class HteFlutterActivity : FlutterActivity() {
                             result.error("permission_in_progress", "A notification permission request is already open.", null)
                         } else {
                             notificationPermissionResult = result
-                            notificationPermissionLauncher?.launch(Manifest.permission.POST_NOTIFICATIONS)
-                                ?: run {
-                                    notificationPermissionResult = null
-                                    result.error("permission_unavailable", "Notification permission cannot be requested in this build.", null)
-                                }
+                            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), NOTIFICATIONS_REQUEST_CODE)
                         }
                     }
                     "setSetting" -> {
@@ -246,7 +234,14 @@ class HteFlutterActivity : FlutterActivity() {
         grantResults: IntArray,
     ) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-        voiceBridge?.onRequestPermissionsResult(requestCode, grantResults)
+        if (requestCode == NOTIFICATIONS_REQUEST_CODE) {
+            val granted = grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED
+            AppSettingsStore(applicationContext).notificationsEnabled = granted
+            notificationPermissionResult?.success(granted)
+            notificationPermissionResult = null
+        } else {
+            voiceBridge?.onRequestPermissionsResult(requestCode, grantResults)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -339,6 +334,7 @@ class HteFlutterActivity : FlutterActivity() {
     private companion object {
         const val NAVIGATION_CHANNEL = "hte.universe/navigation"
         const val SETTINGS_CHANNEL = "hte.universe/settings"
+        const val NOTIFICATIONS_REQUEST_CODE = 7521
         const val STARTUP_CHANNEL = "hte.universe/startup"
     }
 }
