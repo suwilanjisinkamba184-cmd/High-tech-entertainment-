@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
@@ -292,6 +293,7 @@ class _HteShellState extends State<HteShell> {
   }
 
   Future<void> _playVideo(HteVideo video) async {
+    final navigator = Navigator.of(context);
     try {
       await _audioPort.pause();
     } on PlatformException {
@@ -300,7 +302,7 @@ class _HteShellState extends State<HteShell> {
 
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     if (youtubeId != null) {
-      await Navigator.of(context).push<void>(
+      await navigator.push<void>(
         MaterialPageRoute<void>(
           builder: (_) => HteYouTubePlayerPage(
             videoId: youtubeId,
@@ -309,7 +311,7 @@ class _HteShellState extends State<HteShell> {
             onUnavailable: () {
               if (!mounted) return;
               setState(() => _unavailableVideoIds.add(video.id));
-              Navigator.of(context).maybePop();
+              navigator.maybePop();
               _showLibraryMessage(
                 'This video cannot be embedded or played. It has been hidden from the HTE video catalogue.',
               );
