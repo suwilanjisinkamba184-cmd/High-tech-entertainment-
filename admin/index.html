@@ -125,7 +125,7 @@
           <div class="field full"><label for="hte-video-form-description-3">Description <span class="optional">OPTIONAL</span></label><textarea name="description" maxlength="3000" placeholder="About this video…" id="hte-video-form-description-3"></textarea></div>
           <div class="field full"><label for="hte-video-form-thumbnail_url-4">Thumbnail image URL <span class="optional">OPTIONAL</span></label><input name="thumbnail_url" type="url" placeholder="https://…" id="hte-video-form-thumbnail_url-4"></div>
           <div class="field full"><label for="hte-video-form-video-5">Video file</label><input name="video" type="file" accept="video/mp4,video/webm,video/quicktime,.mp4,.webm,.mov,.m4v" required id="hte-video-form-video-5"><small class="admin-field-help">Videos are stored in Supabase Storage and their details are saved in the videos database table.</small></div>
-          <div class="field full admin-checkbox-field"><label><input name="is_published" type="checkbox" checked style="width:auto"> Publish on the main website immediately</label></div>
+          <div class="field full admin-checkbox-field"><label><input name="streaming_rights_confirmed" type="checkbox" required style="width:auto"> I own or have permission to publish and stream this video</label></div><div class="field full admin-checkbox-field"><label><input name="download_rights_confirmed" type="checkbox" style="width:auto"> I also have permission to let visitors download this video</label><small class="admin-field-help">Downloads stay disabled unless you confirm separate download permission.</small></div><div class="field full admin-checkbox-field"><label><input name="is_published" type="checkbox" style="width:auto"> Publish on the main website immediately</label></div>
         </div><button class="btn gold admin-submit" type="submit">Upload video ↑</button><div class="status" id="video-status" role="status" aria-live="polite"></div></form>
       </div>
       <div class="admin-table-heading"><div><span>YOUR VIDEO LIBRARY</span><h3>Stored videos</h3></div><button class="btn" type="button" id="refresh-videos">↻ Refresh</button></div>
@@ -260,7 +260,7 @@
 <script defer src="../supabase-config.js"></script>
 <script defer src="../assets/app.js?v=23"></script>
 <script defer src="../assets/admin-upload.js?v=20261126-ux1"></script>
-<script defer src="../assets/admin-video.js?v=20261126-ux1"></script>
+<script defer src="../assets/admin-video.js?v=20261214-rights1"></script>
 <script defer src="../assets/admin-ui.js?v=20261112-1"></script>
 <script defer src="../assets/founder-studio-navigation.js?v=20261112-1"></script>
 <script defer src="../assets/founder-studio-operations.js?v=1"></script>
