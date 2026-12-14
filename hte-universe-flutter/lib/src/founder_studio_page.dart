@@ -86,6 +86,65 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   }
 
 
+
+  Future<void> _submitYouTubeVideo() async {
+    final url = TextEditingController();
+    var rightsConfirmed = false;
+    final accepted = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) => AlertDialog(
+          title: const Text('Submit a YouTube video'),
+          content: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(
+              controller: url,
+              keyboardType: TextInputType.url,
+              onChanged: (_) => setDialogState(() {}),
+              decoration: const InputDecoration(
+                labelText: 'Public YouTube URL',
+                hintText: 'https://youtu.be/...',
+              ),
+            ),
+            const SizedBox(height: 8),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              value: rightsConfirmed,
+              onChanged: (value) => setDialogState(() => rightsConfirmed = value == true),
+              title: const Text('I own this video or have permission to submit and share it.'),
+              controlAffinity: ListTileControlAffinity.leading,
+            ),
+            const Text('The video remains unpublished until it is reviewed and approved.'),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: url.text.trim().isNotEmpty && rightsConfirmed
+                  ? () => Navigator.pop(dialogContext, true)
+                  : null,
+              child: const Text('Submit for review'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (accepted == true) {
+      setState(() => _busy = true);
+      try {
+        await _client.functions.invoke(
+          'submit-public-video',
+          body: {'url': url.text.trim(), 'rights_confirmed': true},
+        );
+        await _load();
+        _notice('Video submitted. It will appear publicly after founder approval.');
+      } catch (_) {
+        _notice('The video could not be submitted. Check the URL, rights confirmation and owner access.', error: true);
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+    }
+    url.dispose();
+  }
+
   Future<void> _previewVideo(Map<String, dynamic> row) async {
     final title = (row['title'] ?? 'HTE video').toString();
     final artist = (row['artist'] ?? 'HTE Universe').toString();
