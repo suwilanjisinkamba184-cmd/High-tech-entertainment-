@@ -22,7 +22,7 @@ void main() {
     });
 
     final port = HteAndroidVideoPlaybackPort();
-    final error = await expectLater(
+    await expectLater(
       port.open(const HteMediaItem(
         id: 'youtube-1',
         title: 'Test video',
@@ -36,8 +36,6 @@ void main() {
         'youtube_embedded_player_required',
       )),
     );
-
-    expect(error, isNotNull);
     expect(calls, isEmpty);
   });
 }
