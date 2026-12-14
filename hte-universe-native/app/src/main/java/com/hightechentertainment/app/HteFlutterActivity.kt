@@ -1,7 +1,6 @@
 package com.hightechentertainment.app
 
 import android.content.Intent
-import android.media.AudioAttributes
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.os.Bundle
@@ -265,12 +264,6 @@ class HteFlutterActivity : FlutterActivity() {
         if (!runCatching { AppSettingsStore(this).startupSoundEnabled }.getOrDefault(true)) return
         startupPlayer = runCatching {
             MediaPlayer.create(this, R.raw.hte_universe_intro)?.apply {
-                setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_MEDIA)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
-                        .build(),
-                )
                 val syncSpeed = (duration.coerceAtLeast(1).toFloat() / 15_000f).coerceIn(0.5f, 2.0f)
                 runCatching { playbackParams = PlaybackParams().setSpeed(syncSpeed).setPitch(1.0f) }
                 setOnCompletionListener {
