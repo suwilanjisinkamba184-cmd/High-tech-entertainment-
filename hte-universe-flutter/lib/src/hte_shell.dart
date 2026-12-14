@@ -11,7 +11,6 @@ import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
 import 'hte_theme.dart';
-import 'member_center_page.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
 import 'media/hosted_video_player.dart';
@@ -21,6 +20,7 @@ import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
 import 'media/youtube_iframe_player.dart';
+import 'member_center_page.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
