@@ -80,6 +80,7 @@ jobs:
         with:
           packages: |
             platform-tools
+            cmdline-tools;latest
             platforms/android-37.0
             build-tools/37.0.0
             ndk;28.2.13676358
@@ -88,9 +89,8 @@ jobs:
         run: |
           set -euo pipefail
           test -d "$ANDROID_HOME/platforms/android-37.0"
-          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          fi
+          test ! -L "$ANDROID_HOME/platforms/android-37"
+          test -x "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
