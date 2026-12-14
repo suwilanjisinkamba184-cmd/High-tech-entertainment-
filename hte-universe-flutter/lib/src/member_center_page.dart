@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'hte_theme.dart';
+import 'founder_studio_page.dart';
 
 /// Flutter-owned member area. Supabase RLS remains authoritative for every
 /// profile and booking operation; no service-role credentials are used here.
@@ -205,7 +206,14 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
             )),
             if (data.role.toLowerCase() == 'owner') ...[
               const SizedBox(height: 20),
-              const _AccountEmpty(text: 'Founder Studio remains protected by server-side owner permissions. Open it from the HTE Universe web portal.'),
+              const SizedBox(height: 6),
+              FilledButton.icon(
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute<void>(builder: (_) => const HteFounderStudioPage()),
+                ),
+                icon: const Icon(Icons.admin_panel_settings_outlined),
+                label: const Text('Open Founder Studio'),
+              ),
             ],
             if (_saving) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator(color: HteColors.gold))),
           ],
