@@ -1,11 +1,16 @@
 package com.hightechentertainment.app
 
+import android.Manifest
 import android.content.Intent
 import android.media.MediaPlayer
 import android.media.PlaybackParams
 import android.os.Bundle
+import android.content.pm.PackageManager
 import android.util.Log
 import android.widget.Toast
+import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.media3.common.util.UnstableApi
 import com.hightechentertainment.app.data.SupabaseClientProvider
@@ -34,6 +39,8 @@ class HteFlutterActivity : FlutterActivity() {
     private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
     private var settingsChannel: MethodChannel? = null
+    private var notificationPermissionLauncher: ActivityResultLauncher<String>? = null
+    private var notificationPermissionResult: MethodChannel.Result? = null
     private var startupChannel: MethodChannel? = null
     private var startupPlayer: MediaPlayer? = null
     private var startupIntroActive = false
@@ -43,6 +50,11 @@ class HteFlutterActivity : FlutterActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        notificationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            AppSettingsStore(applicationContext).notificationsEnabled = granted
+            notificationPermissionResult?.success(granted)
+            notificationPermissionResult = null
+        }
         if (!BuildConfig.DEBUG && !HteSecurityFirewall.verifyAppIntegrity(this)) {
             Log.e("HTESecurity", "Production application signature verification failed.")
             Toast.makeText(this, "This HTE Universe installation could not be verified.", Toast.LENGTH_LONG).show()
@@ -109,12 +121,33 @@ class HteFlutterActivity : FlutterActivity() {
                         "equalizerPreset" to store.equalizerPreset,
                         "equalizerBands" to store.equalizerBands(),
                     ))
+                    "requestNotifications" -> {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
+                        ) {
+                            store.notificationsEnabled = true
+                            result.success(true)
+                        } else if (notificationPermissionResult != null) {
+                            result.error("permission_in_progress", "A notification permission request is already open.", null)
+                        } else {
+                            notificationPermissionResult = result
+                            notificationPermissionLauncher?.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                ?: run {
+                                    notificationPermissionResult = null
+                                    result.error("permission_unavailable", "Notification permission cannot be requested in this build.", null)
+                                }
+                        }
+                    }
                     "setSetting" -> {
                         val key = call.argument<String>("key")
                         val value = call.argument<Any>("value")
                         try {
                             when (key) {
-                                "notificationsEnabled" -> store.notificationsEnabled = value as? Boolean ?: error("Invalid value")
+                                "notificationsEnabled" -> {
+                                    val enabled = value as? Boolean ?: error("Invalid value")
+                                    if (enabled) error("Request notification permission before enabling notifications.")
+                                    store.notificationsEnabled = false
+                                }
                                 "autoplayNext" -> store.autoplayNext = value as? Boolean ?: error("Invalid value")
                                 "dataSaver" -> store.dataSaver = value as? Boolean ?: error("Invalid value")
                                 "networkPolicy" -> store.networkPolicy = (value as? String)?.takeIf { it in setOf("WIFI_ONLY", "WIFI_AND_MOBILE") } ?: error("Invalid value")
