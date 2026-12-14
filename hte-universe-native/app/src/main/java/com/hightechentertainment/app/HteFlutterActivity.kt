@@ -239,6 +239,5 @@ class HteFlutterActivity : FlutterActivity() {
     private companion object {
         const val NAVIGATION_CHANNEL = "hte.universe/navigation"
         const val STARTUP_CHANNEL = "hte.universe/startup"
-        const val MEMBER_CENTER_REQUEST = 8421
     }
 }
