@@ -218,7 +218,14 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
 
   @override
   Widget build(BuildContext context) {
-    final selectedVoice = _voices.where((voice) => voice['id'] == _voiceId).firstOrNull;
+    Map<String, dynamic>? selectedVoice;
+    for (final voice in _voices) {
+      if (voice['id'] == _voiceId) {
+        selectedVoice = voice;
+        break;
+      }
+    }
+    final selectedVoiceDescription = selectedVoice?['description'] as String?;
     return Scaffold(
       backgroundColor: const Color(0xFF080A0D),
       appBar: AppBar(
@@ -285,10 +292,10 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                     ],
                     onChanged: _listening || _installing ? null : _selectVoice,
                   ),
-                  if (selectedVoice?['description'] case final String description)
+                  if (selectedVoiceDescription != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 7),
-                      child: Text(description, style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                      child: Text(selectedVoiceDescription, style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
                     ),
                   const SizedBox(height: 18),
                   if (!_modelsReady) ...[
