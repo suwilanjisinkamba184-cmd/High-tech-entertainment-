@@ -44,7 +44,15 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
     final previous = _values[key];
     setState(() { _values[key] = value; _saving = true; });
     try {
-      await _channel.invokeMethod<void>('setSetting', {'key': key, 'value': value});
+      if (key == 'notificationsEnabled' && value == true) {
+        final granted = await _channel.invokeMethod<bool>('requestNotifications') ?? false;
+        if (!granted && mounted) {
+          setState(() { _values[key] = false; });
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Notification permission was not granted.')));
+        }
+      } else {
+        await _channel.invokeMethod<void>('setSetting', {'key': key, 'value': value});
+      }
     } on PlatformException {
       if (!mounted) return;
       setState(() { _values[key] = previous; });
