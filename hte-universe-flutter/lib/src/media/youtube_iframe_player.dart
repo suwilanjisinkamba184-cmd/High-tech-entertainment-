@@ -58,7 +58,10 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
           },
         ),
       )
-      ..loadHtmlString(_playerDocument(widget.videoId), baseUrl: 'https://www.youtube.com');
+      ..loadHtmlString(
+        _playerDocument(widget.videoId),
+        baseUrl: 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/',
+      );
   }
 
   static bool _isApprovedPlayerHost(String host) {
@@ -129,6 +132,7 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
 <html>
 <head>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <style>
 html, body, #player { margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:#050607; }
 </style>
@@ -144,7 +148,7 @@ function onYouTubeIframeAPIReady() {
     width: '100%',
     height: '100%',
     videoId: $encodedId,
-    playerVars: { playsinline: 1, rel: 0, controls: 1, fs: 1 },
+    playerVars: { playsinline: 1, rel: 0, controls: 1, fs: 1, origin: 'https://suwilanjisinkamba184-cmd.github.io' },
     events: {
       onReady: function() { hteSend({type:'ready'}); },
       onStateChange: function(event) { hteSend({type:'state', value:event.data}); },

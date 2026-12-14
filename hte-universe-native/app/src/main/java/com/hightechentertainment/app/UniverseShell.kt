@@ -134,6 +134,7 @@ fun UniverseShell() {
     var artists by remember { mutableStateOf<List<ArtistDto>>(emptyList()) }
     var releases by remember { mutableStateOf<List<ReleaseDto>>(emptyList()) }
     var videos by remember { mutableStateOf<List<VideoDto>>(emptyList()) }
+    var unavailableVideoIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var isLoading by remember { mutableStateOf(false) }
     var catalogueError by remember { mutableStateOf<String?>(null) }
     var selectedTrack by remember { mutableStateOf<TrackDto?>(null) }
@@ -632,7 +633,7 @@ fun UniverseShell() {
             )
             when (selectedTab) {
                 UniverseTab.HOME -> HomeScreen(
-                    tracks = tracks, artists = artists, releases = releases, videos = videos, isLoading = isLoading,
+                    tracks = tracks, artists = artists, releases = releases, videos = videos.filterNot { it.id in unavailableVideoIds }, isLoading = isLoading,
                     onExplore = { selectedTab = UniverseTab.DISCOVER },
                     onLibrary = { selectedTab = UniverseTab.LIBRARY },
                     onVideos = { selectedTab = UniverseTab.VIDEOS },
@@ -659,7 +660,7 @@ fun UniverseShell() {
                     initialQuery = searchQuery, onQueryChanged = { searchQuery = it }, onRefresh = ::refreshCatalogue
                 )
                 UniverseTab.VIDEOS -> VideosScreen(
-                    videos = videos, searchQuery = videoSearchQuery,
+                    videos = videos.filterNot { it.id in unavailableVideoIds }, searchQuery = videoSearchQuery,
                     onSearchQueryChange = { videoSearchQuery = it },
                     isLoading = isLoading, error = catalogueError,
                     onPlay = { selectedVideo = it }, onDownload = { startDownload(it.downloadUrl, it.title, "video") }, onRefresh = ::refreshCatalogue
@@ -841,13 +842,28 @@ fun UniverseShell() {
             onDismiss = { selectedArtist = null }
         )
     }
-    selectedVideo?.let { VideoPlayerDialog(video = it, quality = videoQuality, onDismiss = { selectedVideo = null }) }
+    selectedVideo?.let { video ->
+        VideoPlayerDialog(
+            video = video,
+            quality = videoQuality,
+            onDismiss = { selectedVideo = null },
+            onUnavailable = {
+                unavailableVideoIds = unavailableVideoIds + video.id
+                selectedVideo = null
+                Toast.makeText(
+                    context,
+                    "This video cannot be played inside HTE Universe and has been removed from the catalogue.",
+                    Toast.LENGTH_LONG,
+                ).show()
+            },
+        )
+    }
     selectedSpotifyUrl?.let { url -> SpotifyEmbedDialog(url = url, onDismiss = { selectedSpotifyUrl = null }) }
     if (showVoiceAssistant) {
         HteAssistantDialog(
             tracks = tracks,
             favouriteTracks = tracks.filter { it.id in favouriteTrackIds },
-            videos = videos,
+            videos = videos.filterNot { it.id in unavailableVideoIds },
             onPlayFavourites = { favourites ->
                 favourites.firstOrNull()?.let { first ->
                     selectedTrack = first
@@ -1518,7 +1534,7 @@ private fun SectionHeading(title: String, action: String, onClick: () -> Unit) {
 
 @androidx.annotation.OptIn(markerClass = [UnstableApi::class])
 @Composable
-private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () -> Unit) {
+private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.findActivity() }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -1560,7 +1576,7 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
     }
     val youtubeId = remember(video.videoUrl, video.youtubeId) { video.youtubeId?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) } ?: extractYouTubeVideoId(video.videoUrl) }
     if (youtubeId != null && offlineUri == null) {
-        YouTubeVideoDialog(video, youtubeId, onDismiss)
+        YouTubeVideoDialog(video, youtubeId, onDismiss, onUnavailable)
         return
     }
 
@@ -1854,13 +1870,12 @@ private fun VideoPlayerDialog(video: VideoDto, quality: String, onDismiss: () ->
 }
 
 @Composable
-private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: () -> Unit) {
+private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: () -> Unit, onUnavailable: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     var embeddedWebView by remember(video.id) { mutableStateOf<WebView?>(null) }
     var webViewLoading by remember(video.id) { mutableStateOf(true) }
     var webViewError by remember(video.id) { mutableStateOf(false) }
     var webViewErrorCode by remember(video.id) { mutableIntStateOf(0) }
-    val videoContext = LocalContext.current
     var webViewGeneration by remember(video.id) { mutableIntStateOf(0) }
     DisposableEffect(lifecycleOwner, embeddedWebView) {
         val observer = LifecycleEventObserver { _, event ->
@@ -1956,6 +1971,11 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                                         webViewLoading = false
                                         webViewError = true
                                         webViewErrorCode = code
+                                        // Invalid, unavailable, embed-disabled or non-playable
+                                        // videos are removed from the in-app catalogue.
+                                        if (code in setOf(2, 5, 100, 101, 150, 153)) {
+                                            onUnavailable()
+                                        }
                                     }
                                 }
                             }, "HTEVideoBridge")
@@ -1988,7 +2008,7 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(
                             if (webViewErrorCode > 0) youtubePlayerErrorMessage(webViewErrorCode)
-                            else "This YouTube video could not be loaded. Open it in YouTube.",
+                            else "This YouTube video could not be loaded inside HTE Universe. Retry later.",
                             color = ShellSilver, fontSize = 12.sp
                         )
                         Button(
@@ -2000,24 +2020,11 @@ private fun YouTubeVideoDialog(video: VideoDto, youtubeId: String, onDismiss: ()
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = ShellGold, contentColor = Color.Black)
                         ) { Text("Retry video", fontWeight = FontWeight.Bold) }
-                        OutlinedButton(onClick = { openYouTubeVideo(videoContext, youtubeId) }) {
-                            Text("Open in YouTube", color = ShellGold, fontWeight = FontWeight.Bold)
-                        }
                     }
                 }
             }
             Text("Streaming from YouTube • Downloads are available only for HTE original files.", color = ShellMuted, fontSize = 10.sp, modifier = Modifier.padding(top = 8.dp))
         }
-    }
-}
-
-private fun openYouTubeVideo(context: Context, youtubeId: String) {
-    val url = "https://www.youtube.com/watch?v=$youtubeId"
-    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(context, "No browser or YouTube app is available to open this video.", Toast.LENGTH_LONG).show()
     }
 }
 
