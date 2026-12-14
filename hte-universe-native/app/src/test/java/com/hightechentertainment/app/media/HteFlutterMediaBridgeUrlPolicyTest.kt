@@ -36,6 +36,19 @@ class HteFlutterMediaBridgeUrlPolicyTest {
         assertFalse(isDirectVideoPlaybackUrl("https://wqrxacjbsldbnoekbkbf.supabase.co:8443/videos/clip.mp4"))
     }
     @Test
+    fun youtubeLinksAreNeverAllowedForExternalHandoff() {
+        assertFalse(isApprovedExternalMediaUrl("https://www.youtube.com/watch?v=abcdefghijk"))
+        assertFalse(isApprovedExternalMediaUrl("https://youtu.be/abcdefghijk"))
+        assertFalse(isApprovedExternalMediaUrl("https://youtube-nocookie.com/embed/abcdefghijk"))
+    }
+
+    @Test
+    fun approvedMusicServiceLinksRemainAvailable() {
+        assertTrue(isApprovedExternalMediaUrl("https://open.spotify.com/track/example"))
+        assertTrue(isApprovedExternalMediaUrl("https://soundcloud.com/artist/track"))
+    }
+
+    @Test
     fun prefersCompletedLocalAudioAndRejectsUntrustedPlaybackUris() {
         val hostedAudio = "https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/song.mp3"
         assertEquals("content://downloads/my_downloads/1", resolvePlayableAudioUri(hostedAudio, "content://downloads/my_downloads/1"))

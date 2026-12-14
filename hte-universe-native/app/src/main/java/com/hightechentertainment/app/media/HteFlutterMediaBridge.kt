@@ -348,7 +348,7 @@ class HteFlutterMediaBridge(
         }
         // Invalidate queue resolution that may still be running in the background.
         playbackRequestGate.begin()
-        // Pause HTE playback before handing audio/video to YouTube or Spotify.
+        // Pause HTE playback before handing audio to an approved third-party music service.
         mediaController?.pause()
         runCatching {
             appContext.startActivity(
@@ -504,12 +504,11 @@ class HteFlutterMediaBridge(
 private const val HTE_STORAGE_HOST = "wqrxacjbsldbnoekbkbf.supabase.co"
 
 private val externalMediaHosts = setOf(
-    "youtube.com", "youtu.be", "youtube-nocookie.com",
     "spotify.com", "spotify.link", "soundcloud.com",
     "audiomack.com", "boomplay.com",
 )
 
-private fun isApprovedExternalMediaUrl(url: String): Boolean {
+internal fun isApprovedExternalMediaUrl(url: String): Boolean {
     val uri = runCatching { java.net.URI(url) }.getOrNull() ?: return false
     if (!uri.scheme.equals("https", ignoreCase = true) || uri.host.isNullOrBlank() || uri.rawUserInfo != null || (uri.port != -1 && uri.port != 443)) return false
     val host = uri.host.lowercase().removePrefix("www.")
