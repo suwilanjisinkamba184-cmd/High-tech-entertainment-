@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
+import 'member_center_page.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
 import 'hte_theme.dart';
@@ -2242,18 +2243,6 @@ class _AccountPageState extends State<_AccountPage> {
   String? _error;
   String? _message;
 
-  Future<void> _openMemberCenter() async {
-    try {
-      await HteAuthRepository.openMemberCenter(
-        backendConfigured: widget.backendConfigured,
-      );
-    } on MissingPluginException {
-      if (mounted) setState(() => _error = 'The full account centre is not available in this build.');
-    } on PlatformException {
-      if (mounted) setState(() => _error = 'The full account centre could not be opened. Please try again.');
-    }
-  }
-
   @override
   void dispose() {
     _email.dispose();
@@ -2328,15 +2317,17 @@ class _AccountPageState extends State<_AccountPage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 10),
-                  OutlinedButton.icon(
-                    onPressed: _busy ? null : _openMemberCenter,
-                    icon: const Icon(Icons.manage_accounts_outlined),
-                    label: const Text('Open full account centre'),
-                  ),
-                  const SizedBox(height: 12),
                   if (user != null) ...[
                     Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(builder: (_) => const HteMemberCenterPage()),
+                      ),
+                      icon: const Icon(Icons.manage_accounts_outlined),
+                      label: const Text('Manage profile and bookings'),
+                    ),
+                    const SizedBox(height: 16),
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
                       title: 'Signed in',
