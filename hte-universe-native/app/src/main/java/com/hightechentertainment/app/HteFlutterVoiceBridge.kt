@@ -89,7 +89,7 @@ internal class HteFlutterVoiceBridge(
         }
         return mapOf(
             "recommendedVoiceId" to recommended,
-            "selectedVoiceId" to (saved?.id ?: recommended),
+            "selectedVoiceId" to (if (lowRam) recommended else saved?.id ?: recommended),
             "lowRamDevice" to lowRam,
             "voices" to VoiceAssistantVoices.all.map { voice ->
                 mapOf(
