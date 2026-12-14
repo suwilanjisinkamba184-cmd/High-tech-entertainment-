@@ -18,6 +18,7 @@ import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
 import 'media/youtube_iframe_player.dart';
+import 'media/hosted_video_player.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -174,6 +175,12 @@ class _HteShellState extends State<HteShell> {
   }
 
   Future<void> _playVideo(HteVideo video) async {
+    try {
+      await _audioPort.pause();
+    } on PlatformException {
+      // A video can still play when the audio session is not connected.
+    }
+
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     if (youtubeId != null) {
       await Navigator.of(context).push<void>(
@@ -196,23 +203,27 @@ class _HteShellState extends State<HteShell> {
       return;
     }
 
-    try {
-      await HteAndroidVideoPlaybackPort().open(HteMediaItem(
-        id: video.id,
-        title: video.title,
-        artist: video.artist ?? 'HTE Universe',
-        sourceUrl: video.videoUrl,
-        artworkUrl: video.thumbnailUrl,
-        sourcePlatform: 'video',
-      ));
-    } on PlatformException {
+    final hostedUri = HteMediaUrlPolicy.directVideoUri(video.videoUrl);
+    if (hostedUri == null) {
       if (mounted) {
         setState(() => _unavailableVideoIds.add(video.id));
         _showLibraryMessage(
-          'This HTE video is currently unavailable and has been hidden from the video catalogue.',
+          'This video is not an approved playable HTE original and has been hidden from the video catalogue.',
         );
       }
+      return;
     }
+
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HteHostedVideoPlayerPage(
+          mediaId: video.id,
+          sourceUrl: hostedUri.toString(),
+          title: video.title,
+          artist: video.artist ?? 'HTE Universe',
+        ),
+      ),
+    );
   }
 
   @override
