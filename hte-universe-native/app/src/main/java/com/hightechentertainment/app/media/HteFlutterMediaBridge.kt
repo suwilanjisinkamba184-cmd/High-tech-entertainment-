@@ -581,4 +581,4 @@ internal fun isDirectDownloadAudioUrl(url: String): Boolean {
 
 internal fun isDirectVideoPlaybackUrl(url: String): Boolean =
     isHteStorageObjectUrl(url, setOf("hte-video", "hte-videos")) &&
-        isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm"))
+        isDirectMediaUrl(url, setOf("mp4", "m4v", "mov", "webm", "m3u8", "mpd"))
