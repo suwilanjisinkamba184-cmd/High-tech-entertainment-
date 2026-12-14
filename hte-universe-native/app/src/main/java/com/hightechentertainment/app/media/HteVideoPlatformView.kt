@@ -12,6 +12,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import io.flutter.plugin.common.BinaryMessenger
+import io.flutter.plugin.common.MethodChannel
 import io.flutter.plugin.common.StandardMessageCodec
 import io.flutter.plugin.platform.PlatformView
 import io.flutter.plugin.platform.PlatformViewFactory
@@ -21,10 +23,13 @@ import io.flutter.plugin.platform.PlatformViewFactory
 internal class HteVideoPlatformView(
     context: Context,
     creationParams: Map<*, *>,
+    messenger: BinaryMessenger,
 ) : PlatformView {
     private val root = FrameLayout(context).apply { setBackgroundColor(Color.BLACK) }
     private var player: ExoPlayer? = null
     private var playerView: PlayerView? = null
+    private val mediaId = creationParams["mediaId"] as? String ?: ""
+    private val events = MethodChannel(messenger, "hte.universe/video-events")
 
     init {
         val sourceUrl = creationParams["sourceUrl"] as? String
@@ -64,6 +69,7 @@ internal class HteVideoPlatformView(
             exoPlayer.addListener(object : Player.Listener {
                 override fun onPlayerError(error: PlaybackException) {
                     errorOverlay.visibility = View.VISIBLE
+                    events.invokeMethod("unavailable", mediaId)
                 }
             })
             exoPlayer.setMediaItem(
@@ -101,9 +107,10 @@ internal class HteVideoPlatformView(
 @UnstableApi
 internal class HteVideoPlatformViewFactory(
     private val context: Context,
+    private val messenger: BinaryMessenger,
 ) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
         val params = args as? Map<*, *> ?: emptyMap<Any, Any>()
-        return HteVideoPlatformView(this.context, params)
+        return HteVideoPlatformView(this.context, params, messenger)
     }
 }
