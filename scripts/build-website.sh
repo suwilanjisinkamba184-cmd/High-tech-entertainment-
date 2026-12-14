@@ -27,10 +27,14 @@ cp -R assets admin account dist/
 test -s assets/booking-confirmation.aac || { echo "Missing source booking-confirmation.aac" >&2; exit 1; }
 if ! command -v ffmpeg >/dev/null 2>&1; then
   if command -v sudo >/dev/null 2>&1; then
-    sudo apt-get update
+    if ! sudo apt-get update; then
+      echo "Warning: an optional package repository failed to refresh; continuing with available Ubuntu package indexes." >&2
+    fi
     sudo apt-get install -y ffmpeg
   elif [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
-    apt-get update
+    if ! apt-get update; then
+      echo "Warning: an optional package repository failed to refresh; continuing with available Ubuntu package indexes." >&2
+    fi
     apt-get install -y ffmpeg
   else
     echo "ffmpeg is required for the production booking-confirmation sound." >&2
