@@ -28,6 +28,7 @@ import kotlinx.coroutines.launch
 @UnstableApi
 class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
+    private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
     private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private var supabaseReady = false
@@ -55,6 +56,7 @@ class HteFlutterActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         mediaBridge = HteFlutterMediaBridge(applicationContext, flutterEngine)
+        voiceBridge = HteFlutterVoiceBridge(this, flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory(
             "hte.universe/video_player",
             HteVideoPlatformViewFactory(this),
@@ -175,12 +177,23 @@ class HteFlutterActivity : FlutterActivity() {
         navigationChannel?.invokeMethod("memberCenterSessionUpdated", payload)
     }
 
+    @Deprecated("Deprecated in Android")
+    override fun onRequestPermissionsResult(
+        requestCode: Int,
+        permissions: Array<out String>,
+        grantResults: IntArray,
+    ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        voiceBridge?.onRequestPermissionsResult(requestCode, grantResults)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
     }
 
     override fun onStop() {
+        voiceBridge?.onHostPaused()
         if (!AppSettingsStore(this).backgroundPlayback) HtePlaybackController.pause()
         super.onStop()
     }
@@ -190,6 +203,8 @@ class HteFlutterActivity : FlutterActivity() {
         navigationChannel = null
         mediaBridge?.dispose()
         mediaBridge = null
+        voiceBridge?.dispose()
+        voiceBridge = null
         if (isFinishing && supabaseReady) {
             CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate).launch {
                 runCatching {
