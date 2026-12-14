@@ -24,7 +24,7 @@ class HteYouTubePlayerPage extends StatefulWidget {
 }
 
 class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
-  late final WebViewController _controller;
+  WebViewController? _controller;
   bool _ready = false;
   bool _unavailableReported = false;
   String _status = 'Loading the official embedded player…';
@@ -86,6 +86,7 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
             _ready = true;
             _status = 'Ready';
           });
+          break;
         case 'state':
           final state = (message['value'] as num?)?.toInt();
           final label = switch (state) {
@@ -96,6 +97,7 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
             _ => 'Ready',
           };
           setState(() => _status = label);
+          break;
         case 'error':
           // IFrame Player API errors: invalid ID, HTML5 failure, unavailable,
           // private/deleted, and embedding disabled. Never redirect as fallback.
@@ -105,6 +107,7 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
           } else {
             setState(() => _status = 'The embedded player reported an error.');
           }
+          break;
       }
     } catch (_) {
       // Ignore malformed messages from the embedded document.
@@ -178,7 +181,9 @@ first.parentNode.insertBefore(tag, first);
         children: [
           AspectRatio(
             aspectRatio: 16 / 9,
-            child: WebViewWidget(controller: _controller),
+            child: _controller == null
+                ? const Center(child: Text('This video is unavailable.', style: TextStyle(color: Colors.white)))
+                : WebViewWidget(controller: _controller!),
           ),
           Padding(
             padding: const EdgeInsets.all(14),
