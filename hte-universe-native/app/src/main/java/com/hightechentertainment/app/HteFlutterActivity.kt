@@ -9,6 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import com.hightechentertainment.app.data.SupabaseClientProvider
 import com.hightechentertainment.app.media.HteFlutterMediaBridge
 import com.hightechentertainment.app.media.HtePlaybackController
+import com.hightechentertainment.app.media.HteVideoPlatformViewFactory
 import com.hightechentertainment.app.security.HteSecurityFirewall
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -54,6 +55,10 @@ class HteFlutterActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         mediaBridge = HteFlutterMediaBridge(applicationContext, flutterEngine)
+        flutterEngine.platformViewsController.registry.registerViewFactory(
+            "hte.universe/video_player",
+            HteVideoPlatformViewFactory(this),
+        )
         navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
