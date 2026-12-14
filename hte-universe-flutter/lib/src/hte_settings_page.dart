@@ -105,14 +105,14 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
             _toggle('startupSoundEnabled', 'Startup sound', 'Play the HTE intro when the app opens.', fallback: true),
             _toggle('reduceMotion', 'Reduce motion', 'Limit animated interface effects.'),
             _toggle('personalisedRecommendations', 'Personalised recommendations', 'Use your listening activity to tailor suggestions.', fallback: true),
-            _choice('streamingQuality', 'Audio streaming quality', 'Choose how HTE streams audio.', const {'AUTO':'Automatic','LOW':'Low','MEDIUM':'Medium','HIGH':'High'}, 'AUTO'),
+            _choice('streamingQuality', 'Audio streaming quality', 'Choose how HTE streams audio.', const {'AUTO':'Automatic','DATA SAVER':'Data saver','NORMAL':'Normal','HIGH':'High'}, 'AUTO'),
             _choice('videoQuality', 'Video quality', 'Choose the preferred video resolution.', const {'AUTO':'Automatic','LOW':'Low','MEDIUM':'Medium','HIGH':'High'}, 'AUTO'),
           ]),
           _section('Network & downloads', [
             _toggle('dataSaver', 'Data saver', 'Restrict media downloads on metered mobile connections.'),
             _choice('networkPolicy', 'Media download network', 'Choose when downloads may use mobile data.', const {'WIFI_ONLY':'Wi-Fi only','WIFI_AND_MOBILE':'Wi-Fi and mobile'}, 'WIFI_AND_MOBILE'),
             _choice('updateNetworkPolicy', 'Update download network', 'Choose when app updates may download.', const {'WIFI_ONLY':'Wi-Fi only','WIFI_AND_MOBILE':'Wi-Fi and mobile'}, 'WIFI_ONLY'),
-            _choice('downloadQuality', 'Audio download quality', 'Quality used for eligible HTE downloads.', const {'STANDARD':'Standard','HIGH':'High'}, 'HIGH'),
+            const ListTile(title: Text('Audio download quality'), subtitle: Text('Eligible HTE downloads use the approved master quality.', style: TextStyle(color: HteColors.secondaryText))),
           ]),
           _section('HTE Sonic', [
             _toggle('sonicEngineEnabled', 'Enable Sonic audio effects', 'Apply effects when the Media3 playback service next starts.'),
@@ -120,7 +120,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
             _slider('sonicStereoWidth', 'Stereo width', 0, 1.5, 1, suffix: '×'),
             _slider('sonicCompressorAmount', 'Compressor', 0, 1, 0, suffix: '%'),
             _toggle('equalizerEnabled', 'Enable equalizer', 'Apply the selected ten-band sound profile.'),
-            _choice('equalizerPreset', 'Sound profile', 'Choose a saved equalizer curve.', const {'FLAT':'Flat','BASS_BOOST':'Bass boost','TREBLE_BOOST':'Treble boost','VOCAL':'Vocal'}, 'FLAT'),
+            _choice('equalizerPreset', 'Sound profile', 'Choose a saved equalizer curve.', const {'FLAT':'Flat','BASS':'Bass','VOCAL':'Vocal','STUDIO':'Studio','AFROBEAT':'Afrobeat','DANCEHALL':'Dancehall','DRILL':'Drill','GOSPEL':'Gospel'}, 'FLAT'),
             ...List<Widget>.generate(_eqLabels.length, (i) {
               final bands = (_values['equalizerBands'] as List?)?.map((x) => (x as num).toInt()).toList() ?? List<int>.filled(10, 0);
               final bandValue = bands.length == 10 ? bands[i] : 0;
