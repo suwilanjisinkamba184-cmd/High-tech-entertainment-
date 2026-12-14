@@ -77,6 +77,14 @@ void main() {
         isNotNull,
       );
       expect(
+        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/live.m3u8'),
+        isNotNull,
+      );
+      expect(
+        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/stream.mpd'),
+        isNotNull,
+      );
+      expect(
         HteMediaUrlPolicy.directVideoUri('https://www.youtube.com/watch?v=abcdefghijk'),
         isNull,
       );
