@@ -33,6 +33,7 @@ class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
     private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
+    private var settingsChannel: MethodChannel? = null
     private var startupChannel: MethodChannel? = null
     private var startupPlayer: MediaPlayer? = null
     private var startupIntroActive = false
@@ -83,6 +84,69 @@ class HteFlutterActivity : FlutterActivity() {
             "hte.universe/video_player",
             HteVideoPlatformViewFactory(this, flutterEngine.dartExecutor.binaryMessenger),
         )
+        settingsChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, SETTINGS_CHANNEL).apply {
+            setMethodCallHandler { call, result ->
+                val store = AppSettingsStore(applicationContext)
+                when (call.method) {
+                    "getSettings" -> result.success(mapOf(
+                        "notificationsEnabled" to store.notificationsEnabled,
+                        "autoplayNext" to store.autoplayNext,
+                        "dataSaver" to store.dataSaver,
+                        "networkPolicy" to store.networkPolicy,
+                        "updateNetworkPolicy" to store.updateNetworkPolicy,
+                        "streamingQuality" to store.streamingQuality,
+                        "downloadQuality" to store.downloadQuality,
+                        "videoQuality" to store.videoQuality,
+                        "backgroundPlayback" to store.backgroundPlayback,
+                        "startupSoundEnabled" to store.startupSoundEnabled,
+                        "reduceMotion" to store.reduceMotion,
+                        "personalisedRecommendations" to store.personalisedRecommendations,
+                        "sonicEngineEnabled" to store.sonicEngineEnabled,
+                        "sonicBassBoostDb" to store.sonicBassBoostDb.toDouble(),
+                        "sonicStereoWidth" to store.sonicStereoWidth.toDouble(),
+                        "sonicCompressorAmount" to store.sonicCompressorAmount.toDouble(),
+                        "equalizerEnabled" to store.equalizerEnabled,
+                        "equalizerPreset" to store.equalizerPreset,
+                        "equalizerBands" to store.equalizerBands(),
+                    ))
+                    "setSetting" -> {
+                        val key = call.argument<String>("key")
+                        val value = call.argument<Any>("value")
+                        try {
+                            when (key) {
+                                "notificationsEnabled" -> store.notificationsEnabled = value as? Boolean ?: error("Invalid value")
+                                "autoplayNext" -> store.autoplayNext = value as? Boolean ?: error("Invalid value")
+                                "dataSaver" -> store.dataSaver = value as? Boolean ?: error("Invalid value")
+                                "networkPolicy" -> store.networkPolicy = (value as? String)?.takeIf { it in setOf("WIFI_ONLY", "WIFI_AND_MOBILE") } ?: error("Invalid value")
+                                "updateNetworkPolicy" -> store.updateNetworkPolicy = (value as? String)?.takeIf { it in setOf("WIFI_ONLY", "WIFI_AND_MOBILE") } ?: error("Invalid value")
+                                "streamingQuality" -> store.streamingQuality = (value as? String)?.takeIf { it in setOf("AUTO", "DATA SAVER", "NORMAL", "HIGH") } ?: error("Invalid value")
+                                "downloadQuality" -> store.downloadQuality = (value as? String)?.takeIf { it in setOf("HIGH") } ?: error("Invalid value")
+                                "videoQuality" -> store.videoQuality = (value as? String)?.takeIf { it in setOf("AUTO", "LOW", "MEDIUM", "HIGH") } ?: error("Invalid value")
+                                "backgroundPlayback" -> store.backgroundPlayback = value as? Boolean ?: error("Invalid value")
+                                "startupSoundEnabled" -> store.startupSoundEnabled = value as? Boolean ?: error("Invalid value")
+                                "reduceMotion" -> store.reduceMotion = value as? Boolean ?: error("Invalid value")
+                                "personalisedRecommendations" -> store.personalisedRecommendations = value as? Boolean ?: error("Invalid value")
+                                "sonicEngineEnabled" -> store.sonicEngineEnabled = value as? Boolean ?: error("Invalid value")
+                                "sonicBassBoostDb" -> store.sonicBassBoostDb = (value as? Number)?.toFloat() ?: error("Invalid value")
+                                "sonicStereoWidth" -> store.sonicStereoWidth = (value as? Number)?.toFloat() ?: error("Invalid value")
+                                "sonicCompressorAmount" -> store.sonicCompressorAmount = (value as? Number)?.toFloat() ?: error("Invalid value")
+                                "equalizerEnabled" -> store.equalizerEnabled = value as? Boolean ?: error("Invalid value")
+                                "equalizerPreset" -> store.equalizerPreset = (value as? String)?.takeIf { it in setOf("FLAT", "BASS", "VOCAL", "STUDIO", "AFROBEAT", "DANCEHALL", "DRILL", "GOSPEL", "CUSTOM") } ?: error("Invalid value")
+                                "equalizerBands" -> {
+                                    val bands = (value as? List<*>)?.map { (it as? Number)?.toInt() ?: error("Invalid value") } ?: error("Invalid value")
+                                    store.setEqualizerBands(bands)
+                                }
+                                else -> error("Unknown setting")
+                            }
+                            result.success(true)
+                        } catch (_: Exception) {
+                            result.error("invalid_setting", "This preference could not be saved.", null)
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        }
         navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -182,6 +246,8 @@ class HteFlutterActivity : FlutterActivity() {
         stopStartupIntro()
         startupChannel?.setMethodCallHandler(null)
         startupChannel = null
+        settingsChannel?.setMethodCallHandler(null)
+        settingsChannel = null
         navigationChannel?.setMethodCallHandler(null)
         navigationChannel = null
         mediaBridge?.dispose()
@@ -238,6 +304,7 @@ class HteFlutterActivity : FlutterActivity() {
 
     private companion object {
         const val NAVIGATION_CHANNEL = "hte.universe/navigation"
+        const val SETTINGS_CHANNEL = "hte.universe/settings"
         const val STARTUP_CHANNEL = "hte.universe/startup"
     }
 }
