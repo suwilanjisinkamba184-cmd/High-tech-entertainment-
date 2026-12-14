@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 /// Flutter-owned route hosting the native Media3 surface for HTE originals.
-class HteHostedVideoPlayerPage extends StatelessWidget {
+class HteHostedVideoPlayerPage extends StatefulWidget {
   const HteHostedVideoPlayerPage({
     required this.mediaId,
     required this.sourceUrl,
     required this.title,
     required this.artist,
+    required this.onUnavailable,
     super.key,
   });
 
@@ -16,6 +17,32 @@ class HteHostedVideoPlayerPage extends StatelessWidget {
   final String sourceUrl;
   final String title;
   final String artist;
+  final VoidCallback onUnavailable;
+
+  @override
+  State<HteHostedVideoPlayerPage> createState() => _HteHostedVideoPlayerPageState();
+}
+
+class _HteHostedVideoPlayerPageState extends State<HteHostedVideoPlayerPage> {
+  static const MethodChannel _events = MethodChannel('hte.universe/video-events');
+
+  @override
+  void initState() {
+    super.initState();
+    _events.setMethodCallHandler(_handleNativeEvent);
+  }
+
+  Future<void> _handleNativeEvent(MethodCall call) async {
+    if (call.method == 'unavailable' && call.arguments == widget.mediaId && mounted) {
+      widget.onUnavailable();
+    }
+  }
+
+  @override
+  void dispose() {
+    _events.setMethodCallHandler(null);
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -28,8 +55,8 @@ class HteHostedVideoPlayerPage extends StatelessWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(artist, style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7))),
+            Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
+            Text(widget.artist, style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7))),
           ],
         ),
       ),
@@ -41,8 +68,8 @@ class HteHostedVideoPlayerPage extends StatelessWidget {
                 ? AndroidView(
                     viewType: 'hte.universe/video_player',
                     creationParams: {
-                      'mediaId': mediaId,
-                      'sourceUrl': sourceUrl,
+                      'mediaId': widget.mediaId,
+                      'sourceUrl': widget.sourceUrl,
                     },
                     creationParamsCodec: const StandardMessageCodec(),
                   )
