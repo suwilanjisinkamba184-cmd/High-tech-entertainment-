@@ -2,7 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../lib/src/hte_app.dart';
+import 'package:hte_universe/src/hte_app.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
