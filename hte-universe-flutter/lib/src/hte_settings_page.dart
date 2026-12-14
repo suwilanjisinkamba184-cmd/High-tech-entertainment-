@@ -71,7 +71,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
     onChanged: _saving ? null : (value) => _set(key, value),
     title: Text(title),
     subtitle: Text(detail, style: const TextStyle(color: HteColors.secondaryText)),
-    activeColor: HteColors.gold,
+    activeThumbColor: HteColors.gold,
   );
 
   Widget _choice(String key, String title, String detail, Map<String, String> options, String fallback) => ListTile(
@@ -138,7 +138,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
                 subtitle: Slider(value: bandValue.toDouble(), min: -12, max: 12, divisions: 24, activeColor: HteColors.gold,
                   onChanged: _saving ? null : (value) { final next = [...bands]; next[i] = value.round(); setState(() => _values['equalizerBands'] = next); },
                   onChangeEnd: (value) { final next = [...bands]; next[i] = value.round(); _set('equalizerBands', next); }),
-                trailing: Text('${bandValue} dB'),
+                trailing: Text('$bandValue dB'),
               );
             }),
           ]),
