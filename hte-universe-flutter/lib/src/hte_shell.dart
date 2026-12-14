@@ -17,6 +17,7 @@ import 'media/media_ports.dart';
 import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
+import 'media/youtube_iframe_player.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -48,6 +49,7 @@ class _HteShellState extends State<HteShell> {
   late final Stream<HtePlaybackSnapshot> _playbackSnapshots;
   StreamSubscription<HtePlaybackSnapshot>? _playbackSubscription;
   HtePlaybackSnapshot? _latestPlaybackSnapshot;
+  final Set<String> _unavailableVideoIds = <String>{};
 
   @override
   void initState() {
@@ -173,22 +175,42 @@ class _HteShellState extends State<HteShell> {
 
   Future<void> _playVideo(HteVideo video) async {
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
-    final url = youtubeId == null ? video.videoUrl : 'https://www.youtube.com/watch?v=$youtubeId';
+    if (youtubeId != null) {
+      await Navigator.of(context).push<void>(
+        MaterialPageRoute<void>(
+          builder: (_) => HteYouTubePlayerPage(
+            videoId: youtubeId,
+            title: video.title,
+            artist: video.artist ?? 'HTE Universe',
+            onUnavailable: () {
+              if (!mounted) return;
+              setState(() => _unavailableVideoIds.add(video.id));
+              Navigator.of(context).maybePop();
+              _showLibraryMessage(
+                'This video cannot be embedded or played. It has been hidden from the HTE video catalogue.',
+              );
+            },
+          ),
+        ),
+      );
+      return;
+    }
+
     try {
       await HteAndroidVideoPlaybackPort().open(HteMediaItem(
         id: video.id,
         title: video.title,
         artist: video.artist ?? 'HTE Universe',
-        sourceUrl: url,
+        sourceUrl: video.videoUrl,
         artworkUrl: video.thumbnailUrl,
-        sourcePlatform: youtubeId == null ? 'video' : 'youtube',
+        sourcePlatform: 'video',
       ));
-    } on PlatformException catch (error) {
+    } on PlatformException {
       if (mounted) {
-        final message = error.code == 'youtube_embedded_player_required'
-            ? 'YouTube playback is temporarily unavailable inside HTE Universe. The video will not be opened externally.'
-            : 'This video could not be opened on this device.';
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+        setState(() => _unavailableVideoIds.add(video.id));
+        _showLibraryMessage(
+          'This HTE video is currently unavailable and has been hidden from the video catalogue.',
+        );
       }
     }
   }
@@ -204,6 +226,7 @@ class _HteShellState extends State<HteShell> {
         onRetry: _refreshCatalogue,
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
+        unavailableVideoIds: _unavailableVideoIds,
       ),
       _CataloguePage(
         title: 'Discover music',
@@ -214,6 +237,7 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
+        unavailableVideoIds: _unavailableVideoIds,
       ),
       _CataloguePage(
         title: 'Official videos',
@@ -633,6 +657,7 @@ class _HomePage extends StatelessWidget {
     required this.onRetry,
     required this.onPlayTrack,
     required this.onPlayVideo,
+    required this.unavailableVideoIds,
   });
 
   final Future<HteCatalogue> catalogueFuture;
@@ -642,6 +667,7 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onRetry;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
+  final Set<String> unavailableVideoIds;
 
   @override
   Widget build(BuildContext context) => FutureBuilder<HteCatalogue>(
@@ -895,15 +921,18 @@ class _HomePage extends StatelessWidget {
                 },
               )),
             ],
-            if (catalogue.videos.isNotEmpty) ...[
+            final visibleVideos = catalogue.videos
+                .where((video) => !unavailableVideoIds.contains(video.id))
+                .toList(growable: false);
+            if (visibleVideos.isNotEmpty) ...[
               const SizedBox(height: 22),
               _PremiumSectionHeading(title: 'Watch on HTE',
                 subtitle: 'Official videos and performances', actionLabel: 'All videos', onAction: onVideos),
               SizedBox(height: 150, child: ListView.separated(
-                scrollDirection: Axis.horizontal, itemCount: catalogue.videos.take(8).length,
+                scrollDirection: Axis.horizontal, itemCount: visibleVideos.take(8).length,
                 separatorBuilder: (_, _) => const SizedBox(width: 12),
                 itemBuilder: (context, index) {
-                  final video = catalogue.videos[index];
+                  final video = visibleVideos[index];
                   final poster = HteMediaUrlPolicy.parseSecureUri(video.thumbnailUrl);
                   return SizedBox(width: 220, child: InkWell(
                     onTap: () => onPlayVideo(video), borderRadius: BorderRadius.circular(16),
@@ -928,7 +957,7 @@ class _HomePage extends StatelessWidget {
             const SizedBox(height: 20),
             Wrap(spacing: 8, runSpacing: 8, children: [
               _CountPill(label: 'Tracks', count: catalogue.tracks.length),
-              _CountPill(label: 'Videos', count: catalogue.videos.length),
+              _CountPill(label: 'Videos', count: visibleVideos.length),
               _CountPill(label: 'Releases', count: catalogue.releases.length),
               _CountPill(label: 'Artists', count: catalogue.artists.length),
             ]),
@@ -974,6 +1003,7 @@ class _CataloguePage extends StatefulWidget {
     required this.onPlayTrack,
     required this.onPlayVideo,
     required this.onDownloadTrack,
+    required this.unavailableVideoIds,
   });
 
   final String title;
@@ -984,6 +1014,7 @@ class _CataloguePage extends StatefulWidget {
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
   final ValueChanged<HteTrack> onDownloadTrack;
+  final Set<String> unavailableVideoIds;
 
   @override
   State<_CataloguePage> createState() => _CataloguePageState();
@@ -1111,7 +1142,7 @@ class _CataloguePageState extends State<_CataloguePage> {
                     if (widget.isVideo) {
                       final videos = catalogue.videos.where((video) {
                         final text = '${video.title} ${video.artist ?? ''} ${video.description ?? ''}'.toLowerCase();
-                        return text.contains(_query);
+                        return !widget.unavailableVideoIds.contains(video.id) && text.contains(_query);
                       }).toList(growable: false);
                       if (videos.isEmpty) {
                         return _EmptyPanel(
