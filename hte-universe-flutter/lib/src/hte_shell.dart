@@ -13,14 +13,13 @@ import 'backend/library_repository.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
+import 'media/hosted_video_player.dart';
 import 'media/media_models.dart';
 import 'media/media_ports.dart';
 import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
 import 'media/youtube_iframe_player.dart';
-import 'media/hosted_video_player.dart';
-import 'assistant/hte_assistant_page.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -136,7 +135,7 @@ class _HteShellState extends State<HteShell> {
       if (destinationName == 'account' || destinationName == 'profile') destination = 4;
       if (destination >= 0) {
         _selectDestination(destination);
-        return 'Opening ' + HteDestination.values[destination].label + '.';
+        return 'Opening ${HteDestination.values[destination].label}.';
       }
     }
 
@@ -153,7 +152,7 @@ class _HteShellState extends State<HteShell> {
       }
       if (track == null) return 'There is no playable track in the published HTE catalogue.';
       await _playTrack(track, catalogue.tracks);
-      return 'Playing ' + track.title + ' by ' + track.artist + '.';
+      return 'Playing ${track.title} by ${track.artist}.';
     }
 
     if (normalized.startsWith('play video ')) {
@@ -167,9 +166,9 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (video == null) return 'I could not find an available HTE video matching ' + query + '.';
+      if (video == null) return 'I could not find an available HTE video matching $query.';
       await _playVideo(video);
-      return 'Opening ' + video.title + ' inside HTE Universe.';
+      return 'Opening ${video.title} inside HTE Universe.';
     }
 
     if (normalized.startsWith('play ')) {
@@ -182,9 +181,9 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (track == null) return 'I could not find a published HTE track matching ' + query + '.';
+      if (track == null) return 'I could not find a published HTE track matching $query.';
       await _playTrack(track, catalogue.tracks);
-      return 'Sent ' + track.title + ' by ' + track.artist + ' to the HTE player.';
+      return 'Sent ${track.title} by ${track.artist} to the HTE player.';
     }
 
     if (!widget.backendConfigured) {
@@ -300,6 +299,7 @@ class _HteShellState extends State<HteShell> {
       // A video can still play when the audio session is not connected.
     }
 
+    if (!mounted) return;
     final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     if (youtubeId != null) {
       await navigator.push<void>(
@@ -333,7 +333,7 @@ class _HteShellState extends State<HteShell> {
       return;
     }
 
-    await Navigator.of(context).push<void>(
+    await navigator.push<void>(
       MaterialPageRoute<void>(
         builder: (_) => HteHostedVideoPlayerPage(
           mediaId: video.id,
