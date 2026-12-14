@@ -9,7 +9,8 @@ The compact-layout widget coverage includes 320×568 phones and 2× text scaling
 - Application ID remains `com.hightechentertainment.app`.
 - Existing release signing configuration and certificate identity must remain unchanged.
 - Supabase project identity, schema, RLS policies, credentials and secrets must not be changed for this work.
-- Compose/native Android remains the production fallback until Flutter parity and device acceptance pass.
+- Flutter is the Android launcher and user-facing navigation shell. Compose member/account navigation is no longer registered or invoked; any remaining Compose sources are migration-only. Media3 and Android system APIs remain platform services.
+- Physical-device acceptance and production-signed upgrade verification remain separate release gates; changing the launcher does not mark them passed.
 - Media3 remains the only playback engine. Flutter is a presentation/controller layer.
 - HTE Sonic Engine remains opt-in and disabled by default until device acceptance passes.
 - Keep the official HTE logo artwork; only safe-zone insetting is allowed, not a redraw.
