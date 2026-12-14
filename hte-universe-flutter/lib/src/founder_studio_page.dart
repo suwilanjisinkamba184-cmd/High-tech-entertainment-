@@ -85,39 +85,6 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
     }
   }
 
-  Future<void> _submitYouTubeVideo() async {
-    final url = TextEditingController();
-    var rightsConfirmed = false;
-    final accepted = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Submit a YouTube video'),
-          content: Column(mainAxisSize: MainAxisSize.min, children: [
-            TextField(controller: url, keyboardType: TextInputType.url, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Public YouTube URL', hintText: 'https://youtu.be/...')),
-            const SizedBox(height: 8),
-            CheckboxListTile(contentPadding: EdgeInsets.zero, value: rightsConfirmed, onChanged: (value) => setDialogState(() => rightsConfirmed = value == true), title: const Text('I own this video or have permission to submit and share it.'), controlAffinity: ListTileControlAffinity.leading),
-            const Text('The video remains unpublished until it is reviewed and approved.'),
-          ]),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-            FilledButton(onPressed: url.text.trim().isNotEmpty && rightsConfirmed ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Submit for review')),
-          ],
-        ),
-      ),
-    );
-    if (accepted == true) {
-      setState(() => _busy = true);
-      try {
-        await _client.functions.invoke('submit-public-video', body: {'url': url.text.trim(), 'rights_confirmed': true});
-        await _load();
-        _notice('Video submitted. It will appear publicly after founder approval.');
-      } catch (_) {
-        _notice('The video could not be submitted. Check the URL, rights confirmation and owner access.', error: true);
-      } finally { if (mounted) setState(() => _busy = false); }
-    }
-    url.dispose();
-  }
 
   Future<void> _previewVideo(Map<String, dynamic> row) async {
     final title = (row['title'] ?? 'HTE video').toString();
@@ -261,7 +228,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           )
         : canPublish
           ? TextButton(onPressed: _busy ? null : () => _setPublished(row, table), child: Text(row['is_published'] == true ? 'Unpublish' : 'Publish'))
-        : section == 'Bookings'
+          : section == 'Bookings'
           ? DropdownButton<String>(
               value: const ['pending','confirmed','declined','completed','cancelled'].contains(row['status']) ? row['status'] as String : 'pending',
               items: const ['pending','confirmed','declined','completed','cancelled'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
@@ -272,23 +239,33 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
     ));
   }
 }
-).hasMatch(rawId) ? rawId : HteMediaUrlPolicy.youtubeVideoId(source);
+).hasMatch(rawId)
+        ? rawId
+        : HteMediaUrlPolicy.youtubeVideoId(source);
     if (youtubeId != null) {
-      await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => HteYouTubePlayerPage(videoId: youtubeId, title: title, artist: artist, onUnavailable: () {
-        if (!mounted) return;
-        Navigator.of(context).maybePop();
-        _notice('YouTube reports that this video cannot be embedded. It remains unpublished or hidden until reviewed.', error: true);
-      })));
+      await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => HteYouTubePlayerPage(
+        videoId: youtubeId, title: title, artist: artist,
+        onUnavailable: () {
+          if (!mounted) return;
+          Navigator.of(context).maybePop();
+          _notice('YouTube reports that this video cannot be embedded. Review its availability and permissions before publishing.', error: true);
+        },
+      )));
       return;
     }
     final hosted = HteMediaUrlPolicy.directVideoUri(source);
     if (hosted == null) { _notice('This video has no approved in-app playback source.', error: true); return; }
-    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => HteHostedVideoPlayerPage(mediaId: row['id']?.toString() ?? 'founder-preview', sourceUrl: hosted.toString(), title: title, artist: artist, onUnavailable: () {
-      if (!mounted) return;
-      Navigator.of(context).maybePop();
-      _notice('The HTE-hosted video could not be played. Check its media file and publication rights.', error: true);
-    })));
+    await Navigator.of(context).push<void>(MaterialPageRoute<void>(builder: (_) => HteHostedVideoPlayerPage(
+      mediaId: row['id']?.toString() ?? 'founder-preview', sourceUrl: hosted.toString(),
+      title: title, artist: artist,
+      onUnavailable: () {
+        if (!mounted) return;
+        Navigator.of(context).maybePop();
+        _notice('The HTE-hosted video could not be played. Check its media file and publication rights.', error: true);
+      },
+    )));
   }
+
   Future<void> _setPublished(Map<String, dynamic> row, String table) async {
     final id = row['id']?.toString();
     if (id == null) return;
@@ -355,8 +332,6 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Founder Studio'), actions: [
-      if (_sections[_selected] == 'Videos')
-        IconButton(onPressed: _busy ? null : _submitYouTubeVideo, tooltip: 'Submit YouTube video for review', icon: const Icon(Icons.video_call_outlined)),
       if (_sections[_selected] == 'Artists' || _sections[_selected] == 'Releases')
         IconButton(onPressed: _busy ? null : () => _createSimple(_sections[_selected] == 'Artists' ? 'artist' : 'release'), tooltip: 'Add draft', icon: const Icon(Icons.add)),
       IconButton(onPressed: _busy || _loading ? null : _load, tooltip: 'Refresh', icon: const Icon(Icons.refresh)),
@@ -412,20 +387,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       leading: Icon(canPublish ? (row['is_published'] == true ? Icons.check_circle : Icons.pending_outlined) : Icons.article_outlined, color: HteColors.gold),
       title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(subtitle.isEmpty ? (row['created_at']?.toString() ?? '') : subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
-      trailing: section == 'Videos'
-        ? PopupMenuButton<String>(
-            tooltip: 'Video actions',
-            onSelected: (action) {
-              if (action == 'preview') _previewVideo(row);
-              if (action == 'publish') _setPublished(row, table);
-            },
-            itemBuilder: (_) => [
-              const PopupMenuItem(value: 'preview', child: Text('Preview inside HTE Universe')),
-              PopupMenuItem(value: 'publish', child: Text(row['is_published'] == true ? 'Unpublish' : 'Approve and publish')),
-            ],
-          )
-        : canPublish
-          ? TextButton(onPressed: _busy ? null : () => _setPublished(row, table), child: Text(row['is_published'] == true ? 'Unpublish' : 'Publish'))
+      trailing: canPublish
+        ? TextButton(onPressed: _busy ? null : () => _setPublished(row, table), child: Text(row['is_published'] == true ? 'Unpublish' : 'Publish'))
         : section == 'Bookings'
           ? DropdownButton<String>(
               value: const ['pending','confirmed','declined','completed','cancelled'].contains(row['status']) ? row['status'] as String : 'pending',
