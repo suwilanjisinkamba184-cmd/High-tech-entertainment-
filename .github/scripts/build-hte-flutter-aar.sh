@@ -57,6 +57,7 @@ trap cleanup EXIT
 (
   cd "$MODULE_DIR"
   flutter pub get
+  flutter pub outdated
 
   # Flutter 3.47's bundled Gradle Kotlin DSL plugin is 6.4.2. The
   # generated add-to-app wrapper must use the matching Gradle 9.6 line;
