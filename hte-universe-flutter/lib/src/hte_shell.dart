@@ -666,6 +666,7 @@ class _HomePage extends StatelessWidget {
     required this.backendConfigured,
     required this.onDiscover,
     required this.onVideos,
+    required this.onAssistant,
     required this.onRetry,
     required this.onPlayTrack,
     required this.onPlayVideo,
@@ -676,6 +677,7 @@ class _HomePage extends StatelessWidget {
   final bool backendConfigured;
   final VoidCallback onDiscover;
   final VoidCallback onVideos;
+  final VoidCallback onAssistant;
   final VoidCallback onRetry;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
@@ -720,6 +722,13 @@ class _HomePage extends StatelessWidget {
                   color: HteColors.secondaryText, fontSize: 9, letterSpacing: 1.35)),
               ],
             )),
+            Container(
+              decoration: BoxDecoration(color: HteColors.surfaceRaised, shape: BoxShape.circle,
+                border: Border.all(color: HteColors.divider)),
+              child: IconButton(tooltip: 'Open HTE AI Voice Assistant', onPressed: onAssistant,
+                icon: const Icon(Icons.mic_none_rounded, color: HteColors.gold)),
+            ),
+            const SizedBox(width: 6),
             Container(
               decoration: BoxDecoration(color: HteColors.surfaceRaised, shape: BoxShape.circle,
                 border: Border.all(color: HteColors.divider)),
