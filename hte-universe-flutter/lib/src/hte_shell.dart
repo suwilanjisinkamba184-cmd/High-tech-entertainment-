@@ -11,6 +11,7 @@ import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
 import 'hte_theme.dart';
+import 'hte_settings_page.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
 import 'media/hosted_video_player.dart';
@@ -2317,6 +2318,14 @@ class _AccountPageState extends State<_AccountPage> {
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
                   const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: _busy ? null : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const HteSettingsPage()),
+                    ),
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Settings'),
+                  ),
+                  const SizedBox(height: 16),
                   if (user != null) ...[
                     Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
                     const SizedBox(height: 12),
