@@ -66,25 +66,25 @@ jobs:
         with:
           gradle-version: '9.6.0'
 
-      - name: Install Android SDK 37 for analysis
+      - name: Set up Android SDK 37 for analysis
         if: matrix.language == 'java-kotlin'
-        uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
+        uses: android-actions/setup-android@v3
         with:
           packages: |
             platform-tools
-            platforms/android-37.0
-            build-tools/37.0.0
+            platforms;android-37.0
+            build-tools;37.0.0
             ndk;28.2.13676358
             cmake;3.22.1
 
-      - name: Link and validate Android SDK 37
+      - name: Validate Android SDK 37 for analysis
         if: matrix.language == 'java-kotlin'
         run: |
           set -euo pipefail
           test -d "$ANDROID_HOME/platforms/android-37.0"
-          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          fi
+          test ! -L "$ANDROID_HOME/platforms/android-37"
+          command -v sdkmanager
+          sdkmanager --version
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
