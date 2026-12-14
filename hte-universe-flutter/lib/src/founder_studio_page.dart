@@ -121,7 +121,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       setState(() => _busy = true);
       try {
         final name = title.text.trim();
-        final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-, '');
+        final slug = name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), '-').split('-').where((part) => part.isNotEmpty).join('-');
         if (type == 'artist') {
           await _client.from('artists').insert({'name': name, 'slug': slug, 'bio': details.text.trim(), 'is_published': false});
         } else {
