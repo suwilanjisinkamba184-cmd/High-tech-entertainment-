@@ -23,35 +23,67 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('YouTube links use the official app/browser handoff', () async {
+  test('YouTube selection fails closed without launching an external app', () async {
     final port = HteAndroidVideoPlaybackPort();
-    await port.open(
-      const HteMediaItem(
-        id: 'youtube-1',
-        title: 'Official video',
-        artist: 'HTE Artist',
-        sourceUrl: 'https://youtu.be/abcdefghijk',
-        sourcePlatform: 'youtube',
+
+    await expectLater(
+      port.open(
+        const HteMediaItem(
+          id: 'youtube-1',
+          title: 'Official video',
+          artist: 'HTE Artist',
+          sourceUrl: 'https://youtu.be/abcdefghijk',
+          sourcePlatform: 'youtube',
+        ),
+      ),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'error code',
+          'youtube_embedded_player_required',
+        ),
       ),
     );
 
-    expect(calls, hasLength(1));
-    expect(calls.single.method, 'openExternalUrl');
-    expect(
-      calls.single.arguments,
-      {'url': 'https://www.youtube.com/watch?v=abcdefghijk'},
-    );
+    expect(calls, isEmpty);
   });
 
-  test('eligible track downloads use the first-party secure HTE delivery route', () async {
+  test('temporary HTE audio downloads use the rights-checked private delivery URL', () async {
     final port = HteAndroidOfflineMediaPort();
     const trackId = '123e4567-e89b-12d3-a456-426614174000';
+    const temporaryUrl =
+        'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret';
 
-    await port.openTrackDownloadPage(trackId);
+    await port.enqueueTemporaryDownload(
+      downloadUrl: temporaryUrl,
+      title: 'Approved HTE track',
+      mediaId: trackId,
+    );
 
     expect(calls, hasLength(1));
-    expect(calls.single.method, 'openTrackDownloadPage');
-    expect(calls.single.arguments, {'trackId': trackId});
+    expect(calls.single.method, 'enqueueDownload');
+    expect(calls.single.arguments, {
+      'sourceUrl': temporaryUrl,
+      'title': 'Approved HTE track',
+      'mediaType': 'audio',
+      'mediaId': trackId,
+    });
+  });
+
+  test('temporary downloads reject public, untrusted or unsigned URLs before native handoff', () async {
+    final port = HteAndroidOfflineMediaPort();
+
+    await expectLater(
+      port.enqueueTemporaryDownload(
+        downloadUrl:
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/track.mp3',
+        title: 'Not staged',
+        mediaId: 'track-1',
+      ),
+      throwsArgumentError,
+    );
+
+    expect(calls, isEmpty);
   });
 
   test('HTE-hosted video stays on the native Media3 video player', () async {
