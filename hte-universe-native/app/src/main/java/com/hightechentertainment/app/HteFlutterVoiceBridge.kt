@@ -225,7 +225,7 @@ internal class HteFlutterVoiceBridge(
         permissionResult?.success(false)
         permissionResult = null
         eventSink = null
-        scope.launch(Dispatchers.IO) { voiceEngine.stop() }
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { voiceEngine.stop() }
         scope.cancel()
     }
 
