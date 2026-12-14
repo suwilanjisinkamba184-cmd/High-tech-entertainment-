@@ -59,7 +59,7 @@ class HteFlutterActivity : FlutterActivity() {
         voiceBridge = HteFlutterVoiceBridge(this, flutterEngine)
         flutterEngine.platformViewsController.registry.registerViewFactory(
             "hte.universe/video_player",
-            HteVideoPlatformViewFactory(this),
+            HteVideoPlatformViewFactory(this, flutterEngine.dartExecutor.binaryMessenger),
         )
         navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
             setMethodCallHandler { call, result ->
