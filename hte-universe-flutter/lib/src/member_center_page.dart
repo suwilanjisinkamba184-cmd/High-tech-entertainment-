@@ -40,7 +40,7 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
           <String, dynamic>{
             'id': row['id'],
             'booking_type': row['subject'].toString().replaceFirst(RegExp(r'^Booking request\s*[—-]?\s*', caseSensitive: false), ''),
-            'requested_date': RegExp(r'(?m)^Preferred date:\s*(.+)$').firstMatch(row['message']?.toString() ?? '')?.group(1),
+            'requested_date': RegExp(r'^Preferred date:([^\r\n]+)', multiLine: true).firstMatch(row['message']?.toString() ?? '')?.group(1),
             'message': row['message'],
             'status': 'pending',
             'created_at': row['created_at'],
@@ -114,7 +114,7 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
           TextField(controller: name, maxLength: 120, decoration: const InputDecoration(labelText: 'Your name')),
           TextField(controller: email, maxLength: 254, keyboardType: TextInputType.emailAddress, decoration: const InputDecoration(labelText: 'Email')),
           ValueListenableBuilder<String>(valueListenable: service, builder: (context, value, _) => DropdownButtonFormField<String>(
-            value: value,
+            initialValue: value,
             decoration: const InputDecoration(labelText: 'Service'),
             items: const ['Recording session','Beat production','Mixing and mastering','Artist promotion','Music video','Software development','Other'].map((x) => DropdownMenuItem(value: x, child: Text(x))).toList(),
             onChanged: (next) { if (next != null) service.value = next; },
