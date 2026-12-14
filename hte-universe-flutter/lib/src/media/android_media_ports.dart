@@ -15,11 +15,13 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
   Future<void> open(HteMediaItem item) async {
     _lastItem = item;
     final youtubeId = HteMediaUrlPolicy.youtubeVideoId(item.sourceUrl);
-    if (youtubeId != null) {
-      await _methods.invokeMethod<void>('openExternalUrl', {
-        'url': 'https://www.youtube.com/watch?v=$youtubeId',
-      });
-      return;
+    if (youtubeId != null || item.sourcePlatform.toLowerCase() == 'youtube') {
+      // YouTube playback must use the official embedded IFrame Player inside
+      // the Flutter video screen. Never launch the YouTube app or browser.
+      throw PlatformException(
+        code: 'youtube_embedded_player_required',
+        message: 'This YouTube video cannot be played until the embedded player is available.',
+      );
     }
     await _methods.invokeMethod<void>('openVideo', {
       'mediaId': item.id,
@@ -92,9 +94,6 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
 
   Future<void> removeDownloadById(int id) =>
       _methods.invokeMethod<void>('removeDownload', {'id': id});
-
-  Future<void> openTrackDownloadPage(String trackId) =>
-      _methods.invokeMethod<void>('openTrackDownloadPage', {'trackId': trackId});
 
   /// Enqueue a freshly staged HTE temporary URL immediately; it is never stored in app metadata.
   Future<int?> enqueueTemporaryDownload({
