@@ -34,7 +34,8 @@ void main() {
       await tester.pumpWidget(const HteApp(backendConfigured: false));
 
       expect(find.byType(NavigationBar), findsOneWidget);
-      expect(find.text('HTE UNIVERSE'), findsOneWidget);
+      // The responsive home page renders the brand in both the compact app bar and hero.
+      expect(find.text('HTE UNIVERSE'), findsWidgets);
       expect(find.text('THE SOUND OF AFRICA'), findsOneWidget);
       expect(find.textContaining('Feel the Music.'), findsOneWidget);
       expect(find.text('Search music, artists and videos'), findsOneWidget);
