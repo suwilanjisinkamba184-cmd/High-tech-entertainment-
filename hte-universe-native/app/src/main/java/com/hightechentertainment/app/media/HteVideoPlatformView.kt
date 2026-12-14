@@ -36,6 +36,9 @@ internal class HteVideoPlatformView(
         val mediaId = creationParams["mediaId"] as? String ?: ""
         if (sourceUrl.isNullOrBlank() || !isDirectVideoPlaybackUrl(sourceUrl)) {
             showMessage(context, "This video is not an approved playable HTE video.")
+            // Fail closed: tell Flutter to remove an invalid or unapproved item
+            // from every visible catalogue surface.
+            events.invokeMethod("unavailable", mediaId)
         } else {
             val exoPlayer = ExoPlayer.Builder(context).build()
             player = exoPlayer
