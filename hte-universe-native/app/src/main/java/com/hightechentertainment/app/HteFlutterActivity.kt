@@ -25,8 +25,8 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 
 /**
- * Embedded Flutter surface hosted inside the existing signed Android application.
- * Compose remains the safe fallback shell until Flutter feature parity is verified.
+ * Primary Android application surface. Flutter owns user-facing navigation;
+ * this activity bridges only Android media, voice, startup and auth platform services.
  */
 @UnstableApi
 class HteFlutterActivity : FlutterActivity() {
