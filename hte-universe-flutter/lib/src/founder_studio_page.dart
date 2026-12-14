@@ -158,7 +158,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9), child: ChoiceChip(
             label: Text(_sections[i]), selected: _selected == i,
             onSelected: _busy ? null : (_) => setState(() { _selected = i; _load(); }),
-            selectedColor: HteColors.gold.withOpacity(.2),
+            selectedColor: HteColors.gold.withValues(alpha: .2),
           )),
       ])),
       if (_busy) const LinearProgressIndicator(color: HteColors.gold),
