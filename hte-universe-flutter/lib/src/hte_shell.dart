@@ -10,6 +10,7 @@ import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
+import 'hte_settings_page.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/android_media_ports.dart';
@@ -20,6 +21,7 @@ import 'media/media_url_policy.dart';
 import 'media/player_time_format.dart';
 import 'media/poster_candidates.dart';
 import 'media/youtube_iframe_player.dart';
+import 'member_center_page.dart';
 
 enum HteDestination {
   home('Home', Icons.home_outlined, Icons.home_rounded),
@@ -2242,18 +2244,6 @@ class _AccountPageState extends State<_AccountPage> {
   String? _error;
   String? _message;
 
-  Future<void> _openMemberCenter() async {
-    try {
-      await HteAuthRepository.openMemberCenter(
-        backendConfigured: widget.backendConfigured,
-      );
-    } on MissingPluginException {
-      if (mounted) setState(() => _error = 'The full account centre is not available in this build.');
-    } on PlatformException {
-      if (mounted) setState(() => _error = 'The full account centre could not be opened. Please try again.');
-    }
-  }
-
   @override
   void dispose() {
     _email.dispose();
@@ -2329,14 +2319,24 @@ class _AccountPageState extends State<_AccountPage> {
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    onPressed: _busy ? null : _openMemberCenter,
-                    icon: const Icon(Icons.manage_accounts_outlined),
-                    label: const Text('Open full account centre'),
+                    onPressed: _busy ? null : () => Navigator.of(context).push<void>(
+                      MaterialPageRoute<void>(builder: (_) => const HteSettingsPage()),
+                    ),
+                    icon: const Icon(Icons.settings_outlined),
+                    label: const Text('Settings'),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 16),
                   if (user != null) ...[
                     Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(builder: (_) => const HteMemberCenterPage()),
+                      ),
+                      icon: const Icon(Icons.manage_accounts_outlined),
+                      label: const Text('Manage profile and bookings'),
+                    ),
+                    const SizedBox(height: 16),
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
                       title: 'Signed in',

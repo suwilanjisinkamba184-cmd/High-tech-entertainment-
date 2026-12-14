@@ -19,13 +19,8 @@ on:
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-compose.yml"
+  # Manual dispatch is validation-only while release gates remain open.
   workflow_dispatch:
-    inputs:
-      publish_release:
-        description: 'Build, sign, and publish a production APK'
-        required: true
-        type: boolean
-        default: false
 
 permissions:
   contents: write

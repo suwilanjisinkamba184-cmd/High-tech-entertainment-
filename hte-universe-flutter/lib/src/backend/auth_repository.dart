@@ -26,7 +26,6 @@ abstract final class HteAuthRepository {
   }
 
   static Future<void> _initializeNativeSessionBridge() async {
-    _nativeChannel.setMethodCallHandler(_handleNativeMethodCall);
     _client.auth.stopAutoRefresh();
     try {
       final existing = _client.auth.currentSession;
@@ -127,69 +126,6 @@ abstract final class HteAuthRepository {
     } on PlatformException {
       // The local Flutter sign-out remains authoritative.
     }
-  }
-
-  static Future<void> openMemberCenter({required bool backendConfigured}) async {
-    if (!backendConfigured || kIsWeb) {
-      await _nativeChannel.invokeMethod<void>('openMemberCenter');
-      return;
-    }
-    await initializeNativeSessionBridge();
-    _client.auth.stopAutoRefresh();
-    try {
-      if (_client.auth.currentSession != null) {
-        try {
-          await _client.auth.refreshSession();
-        } catch (_) {
-          await _importNativeSessionIfAvailable();
-        }
-      }
-      final session = _client.auth.currentSession;
-      await _nativeChannel.invokeMethod<void>(
-        'openMemberCenter',
-        session == null ? null : _sessionPayload(session),
-      );
-    } catch (_) {
-      _client.auth.startAutoRefresh();
-      rethrow;
-    }
-  }
-
-  static Future<void> _handleNativeMethodCall(MethodCall call) async {
-    if (call.method != 'memberCenterSessionUpdated') return;
-    final payload = Map<String, dynamic>.from(
-      call.arguments as Map? ?? const <String, dynamic>{},
-    );
-    final revision = ++_nativeAuthRevision;
-    final next = _nativeAuthQueue.then((_) async {
-      if (revision != _nativeAuthRevision) return;
-      _client.auth.stopAutoRefresh();
-      try {
-        if (payload['signedOut'] == true) {
-          // Native Member Center has already cleared its own session.
-          await _client.auth.signOut(scope: SignOutScope.local);
-        } else {
-          final refreshToken = payload['refreshToken'] as String?;
-          if (refreshToken != null && refreshToken.isNotEmpty) {
-            await _client.auth.setSession(refreshToken);
-            final session = _client.auth.currentSession;
-            final expectedUserId = payload['userId'] as String?;
-            if (session != null &&
-                (expectedUserId == null || session.user.id == expectedUserId)) {
-              await _syncSessionToNative(session);
-            }
-          }
-        }
-      } catch (error) {
-        debugPrint('HTE Member Center session return deferred: $error');
-      } finally {
-        _client.auth.startAutoRefresh();
-      }
-    });
-    _nativeAuthQueue = next.then<void>((_) {}, onError: (Object error, StackTrace stack) {
-      debugPrint('HTE native auth queue deferred: $error');
-    });
-    await next;
   }
 
   static Future<void> signInWithPassword({

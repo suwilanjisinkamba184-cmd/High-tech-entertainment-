@@ -413,7 +413,7 @@ fun MemberCenter(
                     MemberCard {
                         Text("FOUNDER VIDEO PUBLISHING", color = MemberGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
                         Text("Submit your YouTube video", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                        Text("Add a public YouTube video to the shared HTE catalogue. Only the verified founder account can publish it to the website and Android app.", color = MemberMuted, fontSize = 12.sp)
+                        Text("Submit a public YouTube video for founder review. Approved videos appear in the shared HTE catalogue.", color = MemberMuted, fontSize = 12.sp)
                         OutlinedTextField(value = artistVideoUrl, onValueChange = { artistVideoUrl = it; artistVideoStatus = null }, modifier = Modifier.fillMaxWidth(), label = { Text("Public YouTube video URL") }, placeholder = { Text("https://www.youtube.com/watch?v=...") }, singleLine = true, enabled = !artistVideoSubmitting)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(checked = artistVideoRightsConfirmed, onCheckedChange = { artistVideoRightsConfirmed = it })
