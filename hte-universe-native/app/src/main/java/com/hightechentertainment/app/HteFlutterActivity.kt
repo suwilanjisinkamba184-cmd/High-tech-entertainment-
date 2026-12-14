@@ -135,68 +135,10 @@ class HteFlutterActivity : FlutterActivity() {
                             result.error("auth_session_sync_failed", "Account session synchronization failed. Please try again.", null)
                         }
                     }
-                    "openMemberCenter" -> authScope.launch {
-                        if (!supabaseReady) {
-                            result.error("supabase_unavailable", "Account services are not configured for this build.", null)
-                            return@launch
-                        }
-                        try {
-                            val auth = SupabaseClientProvider.client.auth
-                            auth.stopAutoRefreshForCurrentSession()
-                            val accessToken = call.argument<String>("accessToken")
-                            val refreshToken = call.argument<String>("refreshToken")
-                            if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                                val existing = auth.currentSessionOrNull()
-                                if (existing?.accessToken == accessToken && existing.refreshToken == refreshToken) {
-                                    auth.startAutoRefreshForCurrentSession()
-                                } else {
-                                    auth.importAuthToken(
-                                        accessToken,
-                                        refreshToken,
-                                        retrieveUser = true,
-                                        autoRefresh = true,
-                                    )
-                                }
-                            } else if (auth.currentSessionOrNull() != null) {
-                                auth.startAutoRefreshForCurrentSession()
-                            }
-                            val intent = Intent(this@HteFlutterActivity, HteMemberCenterActivity::class.java)
-                                .putExtra(
-                                    HteMemberCenterActivity.EXTRA_INITIAL_SESSION_PRESENT,
-                                    auth.currentSessionOrNull() != null,
-                                )
-                            startActivityForResult(intent, MEMBER_CENTER_REQUEST)
-                            result.success(true)
-                        } catch (_: Exception) {
-                            if (supabaseReady) {
-                                runCatching { SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession() }
-                            }
-                            result.error("member_center_open_failed", "Couldn't prepare your account session. Please try again.", null)
-                        }
-                    }
                     else -> result.notImplemented()
                 }
             }
         }
-    }
-
-    @Suppress("DEPRECATION")
-    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode != MEMBER_CENTER_REQUEST) return
-        val payload = mutableMapOf<String, Any?>()
-        if (data?.getBooleanExtra(HteMemberCenterActivity.EXTRA_SIGNED_OUT, false) == true) {
-            payload["signedOut"] = true
-        } else {
-            val accessToken = data?.getStringExtra(HteMemberCenterActivity.EXTRA_ACCESS_TOKEN)
-            val refreshToken = data?.getStringExtra(HteMemberCenterActivity.EXTRA_REFRESH_TOKEN)
-            if (!accessToken.isNullOrBlank() && !refreshToken.isNullOrBlank()) {
-                payload["accessToken"] = accessToken
-                payload["refreshToken"] = refreshToken
-                payload["userId"] = SupabaseClientProvider.client.auth.currentUserOrNull()?.id
-            }
-        }
-        navigationChannel?.invokeMethod("memberCenterSessionUpdated", payload)
     }
 
     @Deprecated("Deprecated in Android")
