@@ -121,7 +121,102 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       setState(() => _busy = true);
       try {
         final name = title.text.trim();
-        final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp('^-|-$'), '');
+        final slug = name.toLowerCase().replaceAll(RegExp('[^a-z0-9]+'), '-').replaceAll(RegExp(r'^-|-, '');
+        if (type == 'artist') {
+          await _client.from('artists').insert({'name': name, 'slug': slug, 'bio': details.text.trim(), 'is_published': false});
+        } else {
+          final value = details.text.trim();
+          await _client.from('releases').insert({
+            'title': name, 'slug': slug,
+            'release_date': RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(value) ? value : null,
+            'spotify_url': value.startsWith('https://') ? value : null,
+            'is_published': false,
+          });
+        }
+        await _load();
+        _notice('Draft saved.');
+      } catch (_) { _notice('Draft could not be saved. Check required fields and owner permissions.', error: true); }
+      finally { if (mounted) setState(() => _busy = false); }
+    }
+    title.dispose(); details.dispose();
+  }
+
+  void _notice(String message, {bool error = false}) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    content: Text(message), backgroundColor: error ? HteColors.danger : HteColors.surfaceRaised,
+  ));
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('Founder Studio'), actions: [
+      if (_sections[_selected] == 'Artists' || _sections[_selected] == 'Releases')
+        IconButton(onPressed: _busy ? null : () => _createSimple(_sections[_selected] == 'Artists' ? 'artist' : 'release'), tooltip: 'Add draft', icon: const Icon(Icons.add)),
+      IconButton(onPressed: _busy || _loading ? null : _load, tooltip: 'Refresh', icon: const Icon(Icons.refresh)),
+    ]),
+    body: Column(children: [
+      SizedBox(height: 58, child: ListView(scrollDirection: Axis.horizontal, padding: const EdgeInsets.symmetric(horizontal: 12), children: [
+        for (var i = 0; i < _sections.length; i++)
+          Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9), child: ChoiceChip(
+            label: Text(_sections[i]), selected: _selected == i,
+            onSelected: _busy ? null : (_) => setState(() { _selected = i; _load(); }),
+            selectedColor: HteColors.gold.withOpacity(.2),
+          )),
+      ])),
+      if (_busy) const LinearProgressIndicator(color: HteColors.gold),
+      Expanded(child: _loading
+        ? const Center(child: CircularProgressIndicator(color: HteColors.gold))
+        : _error != null
+          ? Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisSize: MainAxisSize.min, children: [Text(_error!, textAlign: TextAlign.center), const SizedBox(height: 12), OutlinedButton(onPressed: _load, child: const Text('Retry'))])))
+          : _sections[_selected] == 'Overview' || _sections[_selected] == 'Analytics' || _sections[_selected] == 'Marketing'
+            ? _summaryView()
+            : _rows.isEmpty
+              ? Center(child: Text(_sections[_selected] == 'Videos' || _sections[_selected] == 'Music' ? 'No submissions yet.' : 'Nothing to show yet.'))
+              : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
+                  itemCount: _rows.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (context, i) => _row(_rows[i]),
+                )),
+    ]),
+  );
+
+  Widget _summaryView() => ListView(padding: const EdgeInsets.all(16), children: [
+    for (final entry in _summary.entries)
+      Card(color: HteColors.surface, child: ListTile(
+        leading: const Icon(Icons.insights_outlined, color: HteColors.gold),
+        title: Text(entry.key.replaceAll('_', ' ')),
+        trailing: Text(entry.value?.toString() ?? '—', style: const TextStyle(color: HteColors.gold, fontWeight: FontWeight.bold)),
+      )),
+    if (_sections[_selected] == 'Analytics' && _summary.isEmpty)
+      const Padding(padding: EdgeInsets.all(20), child: Text('No analytics data is available.')),
+  ]);
+
+  Widget _row(Map<String, dynamic> row) {
+    final section = _sections[_selected];
+    final title = (row['title'] ?? row['name'] ?? row['subject'] ?? row['booking_type'] ?? 'HTE item').toString();
+    final subtitle = (row['artist'] ?? row['email'] ?? row['status'] ?? row['campaign_type'] ?? '').toString();
+    final table = switch (section) {
+      'Music' => 'tracks', 'Videos' => 'videos', 'Artists' => 'artists',
+      'Releases' => 'releases', 'AI Ad Studio' => 'audio_ads', _ => '',
+    };
+    final canPublish = table.isNotEmpty && row.containsKey('is_published');
+    return Card(color: HteColors.surface, child: ListTile(
+      leading: Icon(canPublish ? (row['is_published'] == true ? Icons.check_circle : Icons.pending_outlined) : Icons.article_outlined, color: HteColors.gold),
+      title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      subtitle: Text(subtitle.isEmpty ? (row['created_at']?.toString() ?? '') : subtitle, maxLines: 2, overflow: TextOverflow.ellipsis),
+      trailing: canPublish
+        ? TextButton(onPressed: _busy ? null : () => _setPublished(row, table), child: Text(row['is_published'] == true ? 'Unpublish' : 'Publish'))
+        : section == 'Bookings'
+          ? DropdownButton<String>(
+              value: const ['pending','confirmed','declined','completed','cancelled'].contains(row['status']) ? row['status'] as String : 'pending',
+              items: const ['pending','confirmed','declined','completed','cancelled'].map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
+              onChanged: _busy ? null : (s) { if (s != null) _setBookingStatus(row, s); },
+            )
+          : null,
+      isThreeLine: subtitle.isNotEmpty && row['created_at'] != null,
+    ));
+  }
+}
+), '');
         if (type == 'artist') {
           await _client.from('artists').insert({'name': name, 'slug': slug, 'bio': details.text.trim(), 'is_published': false});
         } else {
