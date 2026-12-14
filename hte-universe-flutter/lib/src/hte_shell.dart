@@ -183,11 +183,12 @@ class _HteShellState extends State<HteShell> {
         artworkUrl: video.thumbnailUrl,
         sourcePlatform: youtubeId == null ? 'video' : 'youtube',
       ));
-    } on PlatformException {
+    } on PlatformException catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This video could not be opened on this device.')),
-        );
+        final message = error.code == 'youtube_embedded_player_required'
+            ? 'YouTube playback is temporarily unavailable inside HTE Universe. The video will not be opened externally.'
+            : 'This video could not be opened on this device.';
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
       }
     }
   }
