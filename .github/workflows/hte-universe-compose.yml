@@ -74,6 +74,8 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
+          # Report resolved vs upgradable vs latest packages without changing constraints.
+          flutter pub outdated
           flutter analyze
           flutter test
       - name: Set up Android SDK 37
