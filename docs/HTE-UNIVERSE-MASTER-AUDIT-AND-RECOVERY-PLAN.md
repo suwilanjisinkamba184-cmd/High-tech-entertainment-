@@ -150,3 +150,64 @@ HTE Universe has exactly one user-facing application UI: **Flutter**.
 ## 6. Working rule
 
 Every implementation change belongs on PR #239. Each workstream must have a source-level change, automated tests, workflow evidence, and device acceptance evidence where hardware behavior is involved. Do not report a feature as fixed merely because source code exists or a workflow passed unrelated tests.
+
+## 7. Additional scope confirmed — 14 December 2026
+
+The owner confirmed that the recovery must combine all previously implemented capabilities, the existing master audit workstreams, and the following additions. These are part of the same PR #239 delivery scope; they do not replace existing features.
+
+### 7.1 Single Flutter product interface
+- Flutter is the only user-facing UI and navigation framework after feature parity is reached.
+- Migrate every remaining Compose screen and flow, including Member Centre, profile, account status, settings and all Founder Studio modules.
+- Keep Kotlin/Android for Media3, foreground/background playback, audio focus, notifications, permissions, platform channels, offline voice engines and other device services.
+- Do not switch the production launcher to Flutter until the Flutter equivalents of every currently reachable Compose flow are implemented and tested. This prevents an incomplete migration from hiding existing features.
+- Remove Compose UI dependencies and files only after source search, build and test evidence proves no remaining product screen or required service depends on them.
+
+### 7.2 HTE voice assistant
+- ElevenLabs voice-agent integration remains excluded. Do not reintroduce it.
+- Complete the local Sherpa-ONNX speech recognition and Kokoro TTS path, with the existing low-memory Piper fallback where appropriate.
+- Integrate assistant state, wake phrase controls, voice selection, stop/cancel and permissions into Flutter.
+- Keep HTE answers restricted to approved HTE knowledge sources; cloud knowledge availability must be clearly distinguished from offline voice operation.
+
+### 7.3 Founder Studio UI and feature management
+- Add an owner-only UI Management area that can import a declarative, versioned HTE UI configuration file, validate its schema, preview it, approve it and publish it to compatible app versions.
+- UI configuration may control supported layouts, component choices, content ordering, design tokens and feature visibility. It must not execute arbitrary scripts, native code or downloaded binaries.
+- Add a modular feature registry with server-controlled feature flags, compatibility requirements, permissions, rollout/rollback and audit history.
+- New functionality that requires Dart/native code, new permissions, database changes or bundled assets must still go through source control, automated tests, a signed Android release and the normal update process.
+- Provide an update notice and a safe link/route to the approved release. Do not attempt silent APK installation or bypass Android install confirmation.
+- Keep Founder Studio owner-only with server role verification and RLS; UI hiding is not an authorization boundary.
+
+### 7.4 Instrumental-beat licensing and promotional protection
+- Add per-track founder-controlled policy fields for download permission, app-only playback, promotional preview status and watermark profile. Reuse existing rights structures where possible; add only reviewed, additive schema changes if required.
+- Promotional instrumental beats default to no download button and no offline export.
+- Their approved playback path must include an audible promotional watermark, with the agreed wording: “Purchase your tracks today.” The watermark must be mixed into the preview/output path, not only displayed as screen text.
+- Apply Android secure-window protection to restricted playback screens and disable supported capture paths where Android permits. Clearly document that external recording devices, modified operating systems and some system-level capture paths cannot be guaranteed against.
+- Enforce rights and delivery permissions server-side on every request. Do not expose an unrestricted source URL or treat a client-side lock as content protection.
+
+### 7.5 Shared website and app publishing
+- Website and HTE Universe must read from the same approved catalogue/content source for songs, beats, videos, artists and releases.
+- Publishing, editing, artwork updates, unpublishing and deletion from the authorised Founder Studio workflow must propagate to both surfaces.
+- Draft and pending content remains private. Both clients must respect the same publication, rights, moderation and availability state.
+- Preserve the existing Supabase project, identity and RLS; inspect the actual schema and existing website queries before proposing migrations or duplicate tables.
+
+### 7.6 Flutter platform enhancements
+- Add modular architecture and remote configuration for compatible features.
+- Add configurable themes, supported home-screen layouts and player presentation.
+- Add personalised discovery, listening history, favourites, smart playlists and search suggestions using consented/available catalogue and activity data.
+- Add deep links for tracks, artists, releases and videos; accessible controls, responsive tablet layouts and localisation foundations.
+- Add operational crash/performance diagnostics, app health reporting and clear empty/loading/error states.
+- Preserve low-memory/Android Go behavior and reduced-motion/accessibility settings.
+
+### 7.7 Startup and splash requirements
+- Remove the extra Android system splash logo so the loading presentation contains one HTE logo, not two stacked marks.
+- Keep the branded intro and user startup-sound preference, but mount/initialise the real application shell and Media3 audio services underneath the visual splash.
+- Splash animation or intro playback must not block audio engine, session, queue or catalogue initialisation.
+- Flutter's final splash becomes the single branded implementation after the Flutter launcher migration; until parity is reached, the existing launcher remains in place with the duplicate system icon suppressed.
+- Test cold start, warm start, background/foreground, audio focus, startup-sound disabled, and devices with slower storage/CPU.
+
+### 7.8 Additional release acceptance gates
+- UI import rejects malformed, unsupported, oversized and executable content; preview and rollback are verified.
+- Feature flags fail safely when remote configuration is unavailable and cannot grant privileged backend access.
+- Instrumental previews contain the audible watermark, do not expose downloads, and apply supported capture restrictions.
+- A founder publication change appears consistently on both website and app; unpublishing is reflected on both.
+- New APK versions retain the existing application ID and production signing certificate and support in-place upgrades.
+
