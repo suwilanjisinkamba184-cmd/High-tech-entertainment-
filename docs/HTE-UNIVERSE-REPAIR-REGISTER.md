@@ -34,7 +34,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 | Workstream | Current source state | Required evidence |
 |---|---|---|
 | Netflix-style catalogue | Flutter HTE theme, cinematic home/catalogue rails and app shell are present. | Review every route, posters/fallbacks, loading/empty/error states, responsive layout, text scaling, scrolling and navigation on target devices. |
-| YouTube playback | Flutter-owned route uses official YouTube IFrame Player API. | Playable, private, deleted, embedding-disabled, region-restricted and network-error cases stay in-app. No external YouTube/browser fallback. |
+| YouTube playback | Flutter-owned route uses official YouTube IFrame Player API. The founder submission Edge Function now rejects videos unless YouTube metadata confirms public privacy and `status.embeddable=true`. | Playable, private, deleted, embedding-disabled, region-restricted and network-error cases stay in-app. No external YouTube/browser fallback. |
 | HTE-hosted video | Flutter route hosts AndroidView `hte.universe/video_player`; native PlatformView uses Media3 ExoPlayer/PlayerView. | Real HTE CDN playback, buffering, seeking, controls, fullscreen, rotation, background/foreground, network loss and route disposal on devices. |
 | Audio / offline library | Media3 remains playback authority; Flutter owns user-facing player UI. Rights-checked download delivery and fresh-URL retry exist in source. | Queue identity, audio focus, Bluetooth/headset, notifications, service recreation, download cancellation/deletion, offline playback and no persisted signed URLs. |
 | Founder Studio | Flutter owner console contains Overview, Music, Videos, Artists, Releases, Bookings, Inbox, Analytics, AI Ad Studio, Marketing and Download branding sections; role check is source-present. Video uploads now require explicit rights attestation in Flutter and again in the native repository before storage upload. | Real owner/non-owner sessions; verify RLS and real CRUD, uploads, publish/delete, bookings, inbox, analytics, marketing and download-branding actions. |
@@ -52,6 +52,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - JavaScript/TypeScript CodeQL remains automatic; Android Java/Kotlin CodeQL requires manual `run_android_analysis=true`.
 - Native Supabase OAuth callback scheme/host now matches Flutter and the manifest: `com.hightechentertainment.app://flutter-auth-callback`.
 - Founder Studio HTE-hosted video upload now requires an explicit ownership/licensing attestation in the Flutter form and native repository, with a unit test for the fail-closed policy. No Supabase schema change was made.
+- YouTube founder submissions are rejected unless the YouTube Data API confirms the video is public and embedding is enabled; the player still fails closed and hides provider errors from the current app catalogue session.
 - Added `AuthRedirectUriTest.kt` to assert callback scheme, host and full URI.
 - Corrected the AAR script comment that incorrectly described the Flutter Gradle Kotlin DSL plugin as 6.4.2. Do not independently pin or downgrade the SDK-supplied plugin version.
 
