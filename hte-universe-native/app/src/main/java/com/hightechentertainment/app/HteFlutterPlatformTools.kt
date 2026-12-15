@@ -209,7 +209,7 @@ class HteFlutterPlatformTools(
                 activity.startActivity(Intent(activity, HteDiagnosticsActivity::class.java))
                 true
             }
-            "checkForUpdates" -> runDevice(result) {
+            "checkForUpdates" -> runDeviceSuspend(result) {
                 updateInfoMap(updateManager.checkForUpdate(BuildConfig.VERSION_NAME))
             }
             "downloadUpdate" -> downloadUpdate(call, result)
@@ -438,6 +438,18 @@ class HteFlutterPlatformTools(
             result.success(action())
         } catch (error: Throwable) {
             result.error("platform_action_failed", error.toHteUserMessage("The action could not be completed."), null)
+        }
+    }
+
+    private fun runDeviceSuspend(result: MethodChannel.Result, action: suspend () -> Any?) {
+        scope.launch {
+            try {
+                result.success(action())
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                result.error("platform_action_failed", error.toHteUserMessage("The action could not be completed."), null)
+            }
         }
     }
 
