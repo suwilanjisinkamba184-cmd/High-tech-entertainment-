@@ -294,7 +294,7 @@ The current integration branch has been checked directly:
 
 **Permanent rule:** Do not restore, recreate, re-add, or use any native Jetpack Compose UI file, screen, Activity, navigation destination, dependency, plugin or fallback in HTE Universe. Flutter owns every user-facing screen and navigation route. Kotlin/Android is platform-services and embedded-media infrastructure only. Future UI features, including Founder Studio, Settings, Member Centre, account/profile and HTE Assistant, must be implemented in Flutter.
 
-The Flutter shell's current primary destinations are Home, Discover, Videos, Library and Account. Other feature routes must be verified through Flutter navigation and interaction tests. A feature being present as a source file is not proof that the user can discover or complete its workflow.
+The Flutter shell's current primary destinations are Home, Discover, Videos, Library and Account. Other feature routes must be verified through Flutter navigation and interaction tests. A feature being present as a source file is not proof that the user can discover or complete its workflow. The PR workflow now runs `.github/scripts/verify-hte-flutter-only-ui.sh`, which rejects restored legacy native screen paths, Compose APIs/dependencies and a non-Flutter launcher.
 
 ### Current embedded media source
 
