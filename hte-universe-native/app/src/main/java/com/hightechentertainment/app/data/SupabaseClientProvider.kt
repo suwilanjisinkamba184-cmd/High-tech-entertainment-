@@ -12,7 +12,9 @@ import io.github.jan.supabase.realtime.Realtime
 import io.github.jan.supabase.storage.Storage
 
 object SupabaseClientProvider {
-    const val AUTH_REDIRECT_URI = "com.hightechentertainment.app://auth-callback"
+    const val AUTH_CALLBACK_SCHEME = "com.hightechentertainment.app"
+    const val AUTH_CALLBACK_HOST = "flutter-auth-callback"
+    const val AUTH_REDIRECT_URI = "com.hightechentertainment.app://flutter-auth-callback"
     @Volatile private var appContext: Context? = null
 
     fun initialize(context: Context) {
@@ -28,8 +30,8 @@ object SupabaseClientProvider {
         createSupabaseClient(supabaseUrl = BuildConfig.SUPABASE_URL, supabaseKey = BuildConfig.SUPABASE_PUBLISHABLE_KEY) {
             install(Auth) {
                 flowType = FlowType.PKCE
-                scheme = "com.hightechentertainment.app"
-                host = "auth-callback"
+                scheme = AUTH_CALLBACK_SCHEME
+                host = AUTH_CALLBACK_HOST
                 defaultExternalAuthAction = ExternalAuthAction.CustomTabs()
                 sessionManager = EncryptedSupabaseSessionManager(context)
             }
