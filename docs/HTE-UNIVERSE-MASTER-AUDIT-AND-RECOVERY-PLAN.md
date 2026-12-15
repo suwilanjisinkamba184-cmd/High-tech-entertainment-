@@ -300,7 +300,8 @@ The Flutter shell's current primary destinations are Home, Discover, Videos, Lib
 
 - YouTube playback uses a Flutter-owned WebView route and the official YouTube IFrame Player API. The route must stay inside the app; unavailable, private, deleted or embedding-disabled videos must show an in-app unavailable state and must never launch YouTube/browser as a fallback.
 - HTE-hosted video uses a Flutter-owned route with the registered AndroidView type `hte.universe/video_player`; the native PlatformView hosts Media3 ExoPlayer/PlayerView.
-- These source paths do not replace physical-device acceptance for playable/unavailable examples, buffering, seeking, fullscreen, rotation, background/foreground lifecycle, network loss and Android Go memory behavior.
+- Both embedded player types must pause when the app leaves the foreground. PR #239 now pauses active native Media3 video surfaces from the Activity stop callback and pauses the YouTube IFrame through a Flutter app-lifecycle observer; playback requires explicit user resume after returning.
+- These source paths do not replace physical-device acceptance for playable/unavailable examples, buffering, seeking, fullscreen, rotation, pause/resume lifecycle, network loss and Android Go memory behavior.
 
 ### YouTube submission eligibility tightened
 
