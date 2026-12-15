@@ -38,6 +38,7 @@ class HteFlutterActivity : FlutterActivity() {
     private var voiceBridge: HteFlutterVoiceBridge? = null
     private var navigationChannel: MethodChannel? = null
     private var settingsChannel: MethodChannel? = null
+    private var platformTools: HteFlutterPlatformTools? = null
     private var notificationPermissionResult: MethodChannel.Result? = null
     private var startupChannel: MethodChannel? = null
     private var startupPlayer: MediaPlayer? = null
@@ -61,7 +62,7 @@ class HteFlutterActivity : FlutterActivity() {
         supabaseReady = BuildConfig.SUPABASE_URL.isNotBlank() &&
             BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank() &&
             runCatching {
-                // Flutter owns refresh while its engine is active. Compose resumes ownership on exit.
+                // Flutter owns session refresh for the lifetime of this app surface.
                 SupabaseClientProvider.client.auth.stopAutoRefreshForCurrentSession()
             }.isSuccess
     }
@@ -169,6 +170,7 @@ class HteFlutterActivity : FlutterActivity() {
                 }
             }
         }
+        platformTools = HteFlutterPlatformTools(this, flutterEngine)
         navigationChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAVIGATION_CHANNEL).apply {
             setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -244,6 +246,12 @@ class HteFlutterActivity : FlutterActivity() {
         }
     }
 
+    @Deprecated("Android file picker result callback")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        platformTools?.onActivityResult(requestCode, resultCode, data)
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -279,6 +287,8 @@ class HteFlutterActivity : FlutterActivity() {
         settingsChannel = null
         navigationChannel?.setMethodCallHandler(null)
         navigationChannel = null
+        platformTools?.dispose()
+        platformTools = null
         mediaBridge?.dispose()
         mediaBridge = null
         voiceBridge?.dispose()
