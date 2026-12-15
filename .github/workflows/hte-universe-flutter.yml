@@ -71,7 +71,7 @@ jobs:
           PR_BRANCH: ${{ github.head_ref }}
         run: |
           set -euo pipefail
-          git add hte-universe-flutter -- '*.dart'
+          find hte-universe-flutter -type f -name '*.dart' -print0 | xargs -0 git add --
           if git diff --cached --quiet; then
             echo "Dart files already match canonical formatting."
             exit 0
