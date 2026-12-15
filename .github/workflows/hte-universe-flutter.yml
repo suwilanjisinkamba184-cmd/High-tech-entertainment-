@@ -59,10 +59,11 @@ jobs:
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
       # Format the PR head, commit Dart-only formatting changes, then run static analysis and tests.
-      - name: Apply canonical Dart formatting
+      - name: Apply targeted Dart lint fixes and canonical formatting
         run: |
           set -euo pipefail
           flutter pub get
+          dart fix --apply --code=curly_braces_in_flow_control_structures
           dart format .
 
       - name: Commit Dart formatting fixes to the integration PR
@@ -79,7 +80,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "style(flutter): apply canonical Dart formatting"
+          git commit -m "style(flutter): apply lint fixes and canonical formatting"
           git push origin "HEAD:$PR_BRANCH"
 
       - name: Validate Flutter source without Android compilation
