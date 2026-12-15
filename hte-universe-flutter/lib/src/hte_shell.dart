@@ -2,7 +2,6 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -502,8 +501,8 @@ class _HteShellState extends State<HteShell> {
                     padding: const EdgeInsets.fromLTRB(12, 16, 12, 32),
                     child: Column(
                       children: [
-                        SvgPicture.asset(
-                          'assets/brand/high-tech-logo.svg',
+                        Image.asset(
+                          'assets/brand/hte-universe-official-logo.webp',
                           width: 54,
                           height: 54,
                           semanticsLabel: 'HTE Universe logo',
@@ -1156,8 +1155,8 @@ class _HomePage extends StatelessWidget {
                     ),
                   ],
                 ),
-                child: SvgPicture.asset(
-                  'assets/brand/high-tech-logo.svg',
+                child: Image.asset(
+                  'assets/brand/hte-universe-official-logo.webp',
                   width: 44,
                   height: 44,
                   semanticsLabel: 'HTE Universe logo',
