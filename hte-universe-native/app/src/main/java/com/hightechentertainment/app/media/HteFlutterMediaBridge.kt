@@ -34,6 +34,9 @@ class HteFlutterMediaBridge(
     private val playbackRequestGate = PlaybackRequestGate()
     private var mediaController: MediaController? = null
     private var connection: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
+    // Connection completion can race Flutter-engine teardown.
+    @Volatile
+    private var disposed = false
     private var eventSink: EventChannel.EventSink? = null
     private val playbackTicker = object : Runnable {
         override fun run() {
@@ -98,12 +101,15 @@ class HteFlutterMediaBridge(
         connection = HtePlaybackController.connect(
             appContext,
             onConnected = { controller ->
+                if (disposed) return@connect
                 mediaController = controller
                 controller.addListener(playerListener)
                 publishSnapshot()
                 updatePlaybackTicker()
             },
-            onError = { publishSnapshot(errorCode = "player_unavailable") },
+            onError = {
+                if (!disposed) publishSnapshot(errorCode = "player_unavailable")
+            },
         )
     }
 
@@ -457,6 +463,7 @@ class HteFlutterMediaBridge(
     }
 
     fun dispose() {
+        disposed = true
         mediaController?.removeListener(playerListener)
         mediaController = null
         connection?.let(HtePlaybackController::release)
