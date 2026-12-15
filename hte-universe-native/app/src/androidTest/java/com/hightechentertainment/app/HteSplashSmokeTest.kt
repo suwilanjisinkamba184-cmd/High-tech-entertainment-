@@ -1,75 +1,66 @@
 package com.hightechentertainment.app
 
-import androidx.compose.ui.test.onAllNodesWithContentDescription
-import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.onNodeWithTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import android.content.ComponentName
+import android.view.View
+import android.view.ViewGroup
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import org.junit.Rule
+import io.flutter.embedding.android.FlutterView
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
+/**
+ * Verifies the real product entry point is Flutter, not the retired Compose shell.
+ *
+ * Native Android services remain available through HteFlutterActivity's platform
+ * channels; this test deliberately does not depend on Compose semantics or rules.
+ */
 @RunWith(AndroidJUnit4::class)
-class HteSplashSmokeTest {
-    @get:Rule
-    val composeRule = createAndroidComposeRule<MainActivity>()
+class HteFlutterLauncherSmokeTest {
 
     @Test
-    fun startupDisplaysApprovedBrandingAndOfficialLogo() {
-        // Wait for the final animated branding element so assertions are not
-        // racing the splash's staged subtitle/tagline reveal.
-        composeRule.waitUntil(timeoutMillis = 5_000) {
-            composeRule.onAllNodesWithText("HTE UNIVERSE")
-                    .fetchSemanticsNodes().isNotEmpty() &&
-                composeRule.onAllNodesWithText(HTE_STARTUP_TAGLINE.uppercase())
-                    .fetchSemanticsNodes().isNotEmpty()
+    fun packageLauncherResolvesToFlutterActivity() {
+        val scenario = ActivityScenario.launch(HteFlutterActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                val launchIntent = activity.packageManager.getLaunchIntentForPackage(activity.packageName)
+                assertNotNull("The app must expose a launcher intent", launchIntent)
+                assertEquals(
+                    "The only product launcher must be HteFlutterActivity",
+                    ComponentName(activity, HteFlutterActivity::class.java),
+                    launchIntent?.component,
+                )
+            }
+        } finally {
+            scenario.close()
         }
-        composeRule.onNodeWithText("HTE UNIVERSE").fetchSemanticsNode()
-        composeRule.onNodeWithText(HTE_STARTUP_TAGLINE.uppercase()).fetchSemanticsNode()
-        composeRule.onNodeWithContentDescription("High-Tech Entertainment official logo").fetchSemanticsNode()
     }
 
     @Test
-    fun homeVoiceEntryOpensCompactAssistant() {
-        composeRule.waitUntil(timeoutMillis = 25_000) {
-            composeRule.onAllNodesWithContentDescription("Open HTE AI Voice Assistant")
-                .fetchSemanticsNodes().isNotEmpty()
+    fun flutterActivityHostsFlutterViewWithoutComposeRule() {
+        val scenario = ActivityScenario.launch(HteFlutterActivity::class.java)
+        try {
+            scenario.onActivity { activity ->
+                assertTrue("Flutter launcher activity should remain active", !activity.isFinishing)
+                assertTrue(
+                    "The launcher content hierarchy must contain FlutterView",
+                    containsFlutterView(activity.window.decorView),
+                )
+            }
+        } finally {
+            scenario.close()
         }
-        composeRule.onNodeWithContentDescription("Open HTE AI Voice Assistant").performClick()
-        composeRule.onNodeWithText("HTE Assistant").fetchSemanticsNode()
     }
 
-    @Test
-    fun accountTabAndSettingsHubRemainReachable() {
-        // NavigationBarItem merges its icon and label semantics. Assert and click
-        // the visible label rather than assuming the nested icon description is
-        // exposed as a standalone accessibility node on every Compose version.
-        composeRule.waitUntil(timeoutMillis = 25_000) {
-            composeRule.onAllNodesWithText("Account")
-                .fetchSemanticsNodes().isNotEmpty()
+    private fun containsFlutterView(view: View): Boolean {
+        if (view is FlutterView) return true
+        if (view !is ViewGroup) return false
+        for (index in 0 until view.childCount) {
+            if (containsFlutterView(view.getChildAt(index))) return true
         }
-        composeRule.onNodeWithText("Account").performClick()
-
-        // The control-centre card is below the fold in this LazyColumn. Wait for
-        // the list itself, then scroll to the target item so LazyColumn composes
-        // it before asserting its text. Waiting for off-screen text first will
-        // always time out because that item has not been composed yet.
-        composeRule.waitUntil(timeoutMillis = 12_000) {
-            runCatching {
-                composeRule.onNodeWithTag("member_center_list").fetchSemanticsNode()
-            }.isSuccess
-        }
-        val memberCenter = composeRule.onNodeWithTag("member_center_list")
-        memberCenter.performScrollToNode(hasText("HTE Control Centre"))
-        composeRule.onNodeWithText("HTE Control Centre").fetchSemanticsNode()
-        memberCenter.performScrollToNode(hasText("Open Settings"))
-        composeRule.onNodeWithText("Open Settings").performClick()
-        composeRule.onNodeWithText("Settings").fetchSemanticsNode()
-        composeRule.onNodeWithText("Personalise your universe.").fetchSemanticsNode()
+        return false
     }
 }
