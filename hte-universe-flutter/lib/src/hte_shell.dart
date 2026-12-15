@@ -10,6 +10,7 @@ import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
+import 'founder_studio_page.dart';
 import 'hte_settings_page.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
@@ -2335,6 +2336,14 @@ class _AccountPageState extends State<_AccountPage> {
                       ),
                       icon: const Icon(Icons.manage_accounts_outlined),
                       label: const Text('Manage profile and bookings'),
+                    ),
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: _busy ? null : () => Navigator.of(context).push<void>(
+                        MaterialPageRoute<void>(builder: (_) => const HteFounderStudioPage()),
+                      ),
+                      icon: const Icon(Icons.dashboard_customize_outlined),
+                      label: const Text('Founder Studio'),
                     ),
                     const SizedBox(height: 16),
                     const _StatusPanel(
