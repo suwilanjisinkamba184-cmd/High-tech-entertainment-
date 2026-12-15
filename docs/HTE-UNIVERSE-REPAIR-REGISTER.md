@@ -56,7 +56,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - YouTube founder submissions are rejected unless the YouTube Data API confirms the video is public and embedding is enabled; the player still fails closed and hides provider errors from the current app catalogue session.
 - Added `AuthRedirectUriTest.kt` to assert callback scheme, host and full URI.
 - Corrected the AAR script comment that incorrectly described the Flutter Gradle Kotlin DSL plugin as 6.4.2. Do not independently pin or downgrade the SDK-supplied plugin version.
-- CI applied canonical Dart formatting to 29 Flutter source/test files and the targeted `curly_braces_in_flow_control_structures` fix to nine Dart files. Final Flutter-only run `49572480415` on PR head `6dd555d0661a6fe24ee49e421b4eadc9a61d4d56` passed: `flutter analyze` reported no issues and all 46 Flutter tests passed. The permanent Flutter-only UI guard also passed; Android validation was skipped.
+- CI applied canonical Dart formatting to 29 Flutter source/test files and the targeted `curly_braces_in_flow_control_structures` fix to nine Dart files. Latest Flutter-only run `49573890077` on PR head `3391e1801842d6d57f42c59e48ffbb9406d22901` passed: `flutter analyze` reported no issues and all 46 Flutter tests passed. The permanent Flutter-only UI guard also passed; Android validation was skipped. The native Founder Studio rights/MIME/size unit tests are added but remain unexecuted because Android/Kotlin compilation is intentionally gated.
 
 ## Previous CI evidence and limitations
 
