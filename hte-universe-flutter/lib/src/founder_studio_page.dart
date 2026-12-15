@@ -668,26 +668,27 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         setState(() => _busy = true);
         try {
           final thumbnailUrl = await _uploadArtworkFile(thumbnail);
-        await _platformTools.invokeMethod<void>('uploadVideo', {
-          'title': title.text.trim(),
-          'artist': artist.text.trim(),
-          'description': description.text.trim(),
-          'uri': selectedVideo['uri'],
-          'name': selectedVideo['name'],
-          'mimeType': selectedVideo['mimeType'],
-          'size': selectedVideo['size'],
-          'thumbnailUrl': thumbnailUrl,
-          'rightsConfirmed': rightsConfirmed,
-        });
-        await _load();
-        _notice('Video uploaded as an unpublished draft.');
-      } catch (_) {
-        _notice(
-          'Video upload failed. Check the file and owner access, then retry.',
-          error: true,
-        );
-      } finally {
-        if (mounted) setState(() => _busy = false);
+          await _platformTools.invokeMethod<void>('uploadVideo', {
+            'title': title.text.trim(),
+            'artist': artist.text.trim(),
+            'description': description.text.trim(),
+            'uri': selectedVideo['uri'],
+            'name': selectedVideo['name'],
+            'mimeType': selectedVideo['mimeType'],
+            'size': selectedVideo['size'],
+            'thumbnailUrl': thumbnailUrl,
+            'rightsConfirmed': rightsConfirmed,
+          });
+          await _load();
+          _notice('Video uploaded as an unpublished draft.');
+        } catch (_) {
+          _notice(
+            'Video upload failed. Check the file and owner access, then retry.',
+            error: true,
+          );
+        } finally {
+          if (mounted) setState(() => _busy = false);
+        }
       }
     }
     title.dispose();
