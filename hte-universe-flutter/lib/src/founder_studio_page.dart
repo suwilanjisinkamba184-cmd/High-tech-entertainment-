@@ -541,13 +541,33 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           'Track upload failed. Check the file and owner access, then retry.',
           error: true,
         );
-      } finally {
-        if (mounted) setState(() => _busy = false);
+        } finally {
+          if (mounted) setState(() => _busy = false);
+        }
       }
     }
     title.dispose();
     artist.dispose();
     genre.dispose();
+  }
+
+  bool _isSupportedFounderVideoFile(Map<String, dynamic> file) {
+    final mimeType = (file['mimeType'] ?? '')
+        .toString()
+        .split(';')
+        .first
+        .trim()
+        .toLowerCase();
+    final rawSize = file['size'];
+    final size = rawSize is num ? rawSize.toInt() : 0;
+    return const {
+          'video/mp4',
+          'video/x-m4v',
+          'video/quicktime',
+          'video/webm',
+        }.contains(mimeType) &&
+        size > 0 &&
+        size <= 500 * 1024 * 1024;
   }
 
   Future<void> _uploadVideo() async {
@@ -639,9 +659,15 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
     );
     final selectedVideo = video;
     if (accepted == true && selectedVideo != null) {
-      setState(() => _busy = true);
-      try {
-        final thumbnailUrl = await _uploadArtworkFile(thumbnail);
+      if (!_isSupportedFounderVideoFile(selectedVideo)) {
+        _notice(
+          'Choose an MP4, M4V, MOV or WebM video up to 500 MB.',
+          error: true,
+        );
+      } else {
+        setState(() => _busy = true);
+        try {
+          final thumbnailUrl = await _uploadArtworkFile(thumbnail);
         await _platformTools.invokeMethod<void>('uploadVideo', {
           'title': title.text.trim(),
           'artist': artist.text.trim(),
