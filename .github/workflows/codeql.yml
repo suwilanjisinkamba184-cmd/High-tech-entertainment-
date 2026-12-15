@@ -19,23 +19,14 @@ permissions:
   contents: read
 
 jobs:
-  analyze:
-    name: Analyze (${{ matrix.language }})
-    if: matrix.language != 'java-kotlin' || (github.event_name == 'workflow_dispatch' && inputs.run_android_analysis == true)
+  analyze-javascript-typescript:
+    name: Analyze JavaScript and TypeScript
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
       contents: read
       security-events: write
       actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: javascript-typescript
-            build-mode: none
-          - language: java-kotlin
-            build-mode: manual
     steps:
       - name: Check out source
         uses: actions/checkout@v7
@@ -43,18 +34,40 @@ jobs:
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
+          languages: javascript-typescript
+          build-mode: none
+
+      - name: Analyze
+        uses: github/codeql-action/analyze@v4
+        with:
+          category: /language:javascript-typescript
+
+  analyze-android:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_android_analysis == true
+    name: Analyze Android and Kotlin
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+      actions: read
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: java-kotlin
+          build-mode: manual
 
       - name: Set up Java for Android analysis
-        if: matrix.language == 'java-kotlin'
         uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
       - name: Set up Flutter for Android host analysis
-        if: matrix.language == 'java-kotlin'
         uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -63,24 +76,20 @@ jobs:
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
 
       - name: Resolve Flutter dependencies for Android analysis
-        if: matrix.language == 'java-kotlin'
         working-directory: hte-universe-flutter
         run: flutter pub get
 
       - name: Set up Gradle 9.6 for Android analysis
-        if: matrix.language == 'java-kotlin'
         uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
 
       - name: Set up Android SDK 37 for analysis
-        if: matrix.language == 'java-kotlin'
         uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1'
 
       - name: Validate Android SDK 37 for analysis
-        if: matrix.language == 'java-kotlin'
         run: |
           set -euo pipefail
           test -d "$ANDROID_HOME/platforms/android-37.0"
@@ -92,15 +101,13 @@ jobs:
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
 
       - name: Build Flutter module AARs for Android analysis
-        if: matrix.language == 'java-kotlin'
         run: bash .github/scripts/build-hte-flutter-aar.sh
 
       - name: Build Android sources for CodeQL
-        if: matrix.language == 'java-kotlin'
         working-directory: hte-universe-native
         run: gradle --no-daemon :app:assembleDebug --stacktrace
 
       - name: Analyze
         uses: github/codeql-action/analyze@v4
         with:
-          category: /language:${{ matrix.language }}
+          category: /language:java-kotlin
