@@ -24,7 +24,8 @@ class HteYouTubePlayerPage extends StatefulWidget {
   State<HteYouTubePlayerPage> createState() => _HteYouTubePlayerPageState();
 }
 
-class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
+class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage>
+    with WidgetsBindingObserver {
   WebViewController? _controller;
   bool _ready = false;
   bool _unavailableReported = false;
