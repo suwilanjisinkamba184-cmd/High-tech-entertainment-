@@ -15,7 +15,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - Preserve package ID `com.hightechentertainment.app`, the production signing identity, existing Supabase project/schema/RLS/secrets, GitHub Pages hosting, canonical URLs and sitemap policy.
 - Keep SIMON AI caller separate from HTE app UI and calling behavior.
 - Do not merge PR #239, deploy Supabase, publish an APK, change signing identity, or publish version 4.3.1/build 55 until every applicable gate passes.
-- **No Android AAR/Gradle build, emulator build, Android instrumentation, APK packaging or Android CodeQL build during correction mode.** PR workflows are Flutter-only; Android validation requires a separate manual dispatch after source/document corrections and Flutter checks pass.
+- **No Android AAR/Gradle build, emulator build, Android instrumentation, APK packaging, Android CodeQL build or native DSP compilation during correction mode.** PR workflows are Flutter-only; Android/DSP validation requires a separate manual dispatch after source/document corrections and Flutter checks pass.
 
 ## Verified current architecture
 
@@ -50,6 +50,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - Main Android workflow now runs Flutter dependency resolution, Dart formatting, Flutter analysis and Flutter tests on PRs. Android API 34/35/36 AAR/Gradle/instrumentation/lint jobs require manual `workflow_dispatch` with `run_android_build=true`.
 - HTE Assistant Deno source-policy/gateway checks remain automatic; its Android compile job requires manual `run_android_build=true`.
 - JavaScript/TypeScript CodeQL remains automatic; Android Java/Kotlin CodeQL requires manual `run_android_analysis=true`.
+- HTE Sonic native DSP compilation/tests are now manual-only through `workflow_dispatch` with `run_native_dsp_tests=true`.
 - Native Supabase OAuth callback scheme/host now matches Flutter and the manifest: `com.hightechentertainment.app://flutter-auth-callback`.
 - Founder Studio HTE-hosted video upload now requires an explicit ownership/licensing attestation in the Flutter form and native repository, with a unit test for the fail-closed policy. No Supabase schema change was made.
 - YouTube founder submissions are rejected unless the YouTube Data API confirms the video is public and embedding is enabled; the player still fails closed and hides provider errors from the current app catalogue session.
