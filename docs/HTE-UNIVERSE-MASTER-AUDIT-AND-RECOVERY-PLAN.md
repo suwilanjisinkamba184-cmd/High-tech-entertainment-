@@ -274,3 +274,63 @@ This section supersedes the CI snapshot and pre-cutover statements above whereve
 ### Pre-build gate after this correction
 
 Do not start a new Android build or release candidate until the current PR head has been reviewed for all stale test expectations and document contradictions, and the repair register and this master audit are synchronized. After that source/document gate is complete, run Flutter format, analyze and the full test suite first. Only if those pass should the Android API 34/35/36 build, instrumentation, lint, CodeQL and signing-continuity validation proceed. No signed candidate, APK publication, Supabase deployment or merge is authorised by this validation sequence.
+
+
+---
+
+## 12. Superseding source verification — 15 December 2026
+
+This section is the current source-of-truth correction to the earlier baseline findings in sections 1–10. Earlier findings document the migration history and must not be repeated as current defects where the source has since changed.
+
+### Flutter-only UI and permanent Compose retirement
+
+The current integration branch has been checked directly:
+
+- `hte-universe-native/app/src/main/AndroidManifest.xml` assigns both `MAIN/LAUNCHER` and the OAuth deep-link intent filter to `.HteFlutterActivity`.
+- `HteFlutterActivity` extends `FlutterActivity`; its documented role is to bridge Android platform services to Flutter.
+- The former native presentation paths `MainActivity.kt`, `UniverseShell.kt`, `FounderStudioScreen.kt`, `SettingsHub.kt` and `VoiceAssistantDialog.kt` do not exist in the current branch (GitHub contents lookup returned not found for each path).
+- `hte-universe-native/app/build.gradle.kts` contains no Jetpack Compose UI dependencies or Compose compiler/plugin configuration.
+- The Android module retains Kotlin for platform services, Media3, voice, secure storage, notifications, permissions and Flutter platform/channel bridges. These are not permission to recreate native Compose product screens.
+
+**Permanent rule:** Do not restore, recreate, re-add, or use any native Jetpack Compose UI file, screen, Activity, navigation destination, dependency, plugin or fallback in HTE Universe. Flutter owns every user-facing screen and navigation route. Kotlin/Android is platform-services and embedded-media infrastructure only. Future UI features, including Founder Studio, Settings, Member Centre, account/profile and HTE Assistant, must be implemented in Flutter.
+
+The Flutter shell's current primary destinations are Home, Discover, Videos, Library and Account. Other feature routes must be verified through Flutter navigation and interaction tests. A feature being present as a source file is not proof that the user can discover or complete its workflow.
+
+### Current embedded media source
+
+- YouTube playback uses a Flutter-owned WebView route and the official YouTube IFrame Player API. The route must stay inside the app; unavailable, private, deleted or embedding-disabled videos must show an in-app unavailable state and must never launch YouTube/browser as a fallback.
+- HTE-hosted video uses a Flutter-owned route with the registered AndroidView type `hte.universe/video_player`; the native PlatformView hosts Media3 ExoPlayer/PlayerView.
+- These source paths do not replace physical-device acceptance for playable/unavailable examples, buffering, seeking, fullscreen, rotation, background/foreground lifecycle, network loss and Android Go memory behavior.
+
+### OAuth callback mismatch repaired
+
+Flutter's Google OAuth redirect and the Android manifest both use:
+
+`com.hightechentertainment.app://flutter-auth-callback`
+
+The native Supabase client and `HteFlutterActivity.handleSupabaseIntent` previously expected the stale host `auth-callback`. PR #239 now aligns the native scheme/host constants and intent check with Flutter and the manifest, and adds `AuthRedirectUriTest.kt` to protect the values. This is a source-level repair only. Confirm that the exact redirect remains allowlisted in the existing Supabase Auth provider settings during the authorized device acceptance; do not alter the production project as part of this code change.
+
+### Correction-first CI controls
+
+The previous PR automation automatically entered Flutter AAR generation and Android SDK setup before the correction phase was complete. The workflow definitions have now been changed:
+
+- `.github/workflows/hte-universe-flutter.yml`: every PR runs Flutter dependency resolution, format check, analysis and tests only. Android API 34/35/36 AAR/Gradle/instrumentation/lint work is gated behind a manual `workflow_dispatch` input `run_android_build=true`.
+- `.github/workflows/validate-hte-assistant.yml`: Deno source-policy and gateway checks remain automatic; native Android compilation is gated behind manual `run_android_build=true`.
+- `.github/workflows/codeql.yml`: JavaScript/TypeScript analysis remains automatic; Android/Java/Kotlin analysis is gated behind manual `run_android_analysis=true`.
+
+Do not manually dispatch any Android build or Android CodeQL job until source corrections, documentation synchronization and Flutter format/analyze/test checks have passed and the user has approved that validation stage. Release signing/publication remains separately disabled and unauthorized.
+
+### Gradle resolution finding
+
+The earlier Android workflow failed during Flutter module AAR generation when Gradle attempted to resolve the Kotlin DSL plugin marker at version 6.6.4. This occurred before native app Gradle compilation, unit tests, instrumentation, lint or APK packaging. The plugin version exists; the exact runner-side repository/network resolution failure has not been conclusively diagnosed. The AAR build-script comment that incorrectly stated 6.4.2 has been corrected. Do not pin or downgrade the plugin/toolchain without reproducible evidence. Diagnose with full Gradle dependency-resolution logs during a separately approved Android validation run.
+
+### Current correction and release gates
+
+1. Complete the source audit, including Flutter navigation, catalogue/player states, Founder Studio real actions/RLS, auth lifecycle, assistant controls, downloads/rights and documentation.
+2. Keep all Compose UI paths permanently absent; add regression checks to prevent reintroduction of Compose dependencies and legacy screen paths.
+3. Keep the app package ID, production signer, existing Supabase project/schema/RLS/secrets, GitHub Pages hosting and canonical SEO URLs unchanged.
+4. Complete Flutter formatting, analysis and the full Flutter test suite. PR automation must not start Android AAR/Gradle compilation.
+5. Only after the correction/document gate and Flutter checks pass, obtain explicit approval for Android API 34/35/36 build, instrumentation and lint.
+6. Complete Java/Kotlin CodeQL, security, backend and physical-device acceptance; verify the existing Supabase redirect allowlist without changing production settings.
+7. Verify the production signing certificate and same-package in-place upgrade before release consideration.
+8. Keep PR #239 draft and unmerged. No APK publication, Supabase deployment, production website deployment, signing change or release is authorized by these repairs.
