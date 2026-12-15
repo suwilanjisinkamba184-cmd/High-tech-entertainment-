@@ -36,6 +36,7 @@ import kotlinx.coroutines.launch
 class HteFlutterActivity : FlutterActivity() {
     private var mediaBridge: HteFlutterMediaBridge? = null
     private var voiceBridge: HteFlutterVoiceBridge? = null
+    private var videoPlatformViewFactory: HteVideoPlatformViewFactory? = null
     private var navigationChannel: MethodChannel? = null
     private var settingsChannel: MethodChannel? = null
     private var platformTools: HteFlutterPlatformTools? = null
