@@ -105,7 +105,7 @@ class _HteStartupGateState extends State<HteStartupGate> {
                         'assets/brand/hte-universe-official-logo.webp',
                         height: 142,
                         fit: BoxFit.contain,
-                        semanticsLabel: 'High-Tech Entertainment',
+                        semanticLabel: 'High-Tech Entertainment',
                       ),
                       const SizedBox(height: 22),
                       const Text(

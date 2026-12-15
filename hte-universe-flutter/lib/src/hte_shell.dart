@@ -505,7 +505,7 @@ class _HteShellState extends State<HteShell> {
                           'assets/brand/hte-universe-official-logo.webp',
                           width: 54,
                           height: 54,
-                          semanticsLabel: 'HTE Universe logo',
+                          semanticLabel: 'HTE Universe logo',
                         ),
                         const SizedBox(height: 10),
                         const Text(
@@ -1159,7 +1159,7 @@ class _HomePage extends StatelessWidget {
                   'assets/brand/hte-universe-official-logo.webp',
                   width: 44,
                   height: 44,
-                  semanticsLabel: 'HTE Universe logo',
+                  semanticLabel: 'HTE Universe logo',
                 ),
               ),
               const SizedBox(width: 12),
