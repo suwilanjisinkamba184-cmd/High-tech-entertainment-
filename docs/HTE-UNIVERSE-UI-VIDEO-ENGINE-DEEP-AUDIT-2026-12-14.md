@@ -1,5 +1,8 @@
 # HTE Universe — UI and Video Engine Deep Audit
 
+> **Historical audit baseline.** The findings below describe the source before the corrective work on PR #239. The current source state is superseded by section 11 and the [master audit](HTE-UNIVERSE-MASTER-AUDIT-AND-RECOVERY-PLAN.md). Do not restore native Jetpack Compose UI or external YouTube/browser playback fallbacks.
+
+
 **Audit date:** 14 December 2026  
 **Integration destination:** PR #239  
 **Audited commit before corrective commits:** `2e027613b415eaae93720bdf566d9a8008aa33c2`  
@@ -182,3 +185,23 @@ The public catalogue query already filters `is_published = true`; the static SEO
 - Use the official YouTube embedded player for YouTube content.
 - Keep PR #239 as the single integration destination.
 - Do not merge, deploy database changes or publish a release until all gates above pass.
+
+
+---
+
+## 11. Superseding current source state — 15 December 2026
+
+The source findings above are historical and were captured before the current PR #239 corrections. The current integration branch now differs:
+
+- `.HteFlutterActivity` is the sole Android `MAIN/LAUNCHER` activity.
+- Legacy native Compose presentation files and Compose UI dependencies are absent. PR validation includes a guard that rejects restored Compose UI APIs, known legacy screens, Compose dependencies or a non-Flutter launcher.
+- Flutter owns the user-facing shell and feature routes. Kotlin remains platform services and embedded Media3/voice bridges only.
+- YouTube playback is an official IFrame Player embedded in a Flutter-owned WebView route. HTE-hosted video uses a Flutter route with an embedded Media3 PlatformView. No external YouTube/browser handoff is permitted.
+- The founder-only `submit-public-video` Edge Function requires explicit rights confirmation and now rejects videos unless YouTube metadata confirms public privacy and `embeddable=true`.
+- Provider errors in the Flutter IFrame route are handled in-app; videos that cannot be embedded or played are hidden from the current catalogue session.
+- HTE-hosted Founder Studio video uploads require a rights attestation in Flutter and a second fail-closed native repository check before upload. Uploaded videos remain unpublished drafts until approval.
+- The native Supabase OAuth callback now matches Flutter and the manifest: `com.hightechentertainment.app://flutter-auth-callback`.
+- PR automation runs Flutter format/analyze/tests only. Android AAR/Gradle/emulator/lint and Android Java/Kotlin CodeQL are opt-in after explicit approval.
+- Current source still requires successful Flutter validation, separately approved Android validation and physical-device acceptance. No merge, deployment or release is authorized by this historical audit.
+
+**Permanent rule:** Never restore native Jetpack Compose UI. Implement all future user-facing screens and navigation in Flutter.
