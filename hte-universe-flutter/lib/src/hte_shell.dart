@@ -820,7 +820,10 @@ class _HomePage extends StatelessWidget {
     builder: (context, snapshot) {
       final catalogue = snapshot.data ?? HteCatalogue.empty;
       final featured = catalogue.tracks.isNotEmpty ? catalogue.tracks.first : null;
-      final heroImage = catalogue.releases.isNotEmpty ? catalogue.releases.first.coverUrl : featured?.coverUrl;
+      final featuredVideo = catalogue.videos.isNotEmpty ? catalogue.videos.first : null;
+      final heroImage = catalogue.releases.isNotEmpty
+          ? catalogue.releases.first.coverUrl
+          : featured?.coverUrl ?? featuredVideo?.thumbnailUrl;
       final heroUri = HteMediaUrlPolicy.parseSecureUri(heroImage);
       final textScale = MediaQuery.textScalerOf(context).scale(1.0);
       final heroHeight = 304.0 + (500.0 * (textScale - 1.0).clamp(0.0, 1.0));
@@ -1073,6 +1076,45 @@ class _HomePage extends StatelessWidget {
                       ),
                     ),
                   );
+                },
+              )),
+            ],
+            if (catalogue.releases.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _PremiumSectionHeading(title: 'New releases',
+                subtitle: 'Discover the latest HTE projects', actionLabel: 'Explore', onAction: onDiscover),
+              SizedBox(height: 166, child: ListView.separated(
+                scrollDirection: Axis.horizontal,
+                itemCount: catalogue.releases.take(10).length,
+                separatorBuilder: (_, _) => const SizedBox(width: 12),
+                itemBuilder: (context, index) {
+                  final release = catalogue.releases[index];
+                  final poster = HteMediaUrlPolicy.parseSecureUri(release.coverUrl);
+                  return SizedBox(width: 224, child: InkWell(
+                    onTap: onDiscover,
+                    borderRadius: BorderRadius.circular(16),
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Expanded(child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Stack(fit: StackFit.expand, children: [
+                          if (poster != null)
+                            Image.network(poster.toString(), fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised)),
+                          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
+                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
+                            colors: [Colors.transparent, Color(0xCC000000)]))),
+                          const Positioned(left: 10, bottom: 10,
+                            child: Text('HTE RELEASE', style: TextStyle(
+                              color: HteColors.goldHighlight, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
+                        ]),
+                      )),
+                      const SizedBox(height: 7),
+                      Text(release.title, maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                      Text(release.releaseDate ?? 'Official HTE release', maxLines: 1, overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
+                    ]),
+                  ));
                 },
               )),
             ],
