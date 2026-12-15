@@ -48,6 +48,21 @@ void main() {
       expect(find.text('Music. Beats.\\nProduction. Beyond.'), findsNothing);
     });
 
+    testWidgets('home account avatar opens the Account destination', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(const HteApp(backendConfigured: false));
+      await tester.tap(find.byTooltip('Open account'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Account service unavailable'), findsOneWidget);
+    });
+
     testWidgets(
       'library reports a safe unavailable state without backend config',
       (tester) async {

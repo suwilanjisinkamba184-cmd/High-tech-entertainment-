@@ -323,13 +323,13 @@ The native Supabase client and `HteFlutterActivity.handleSupabaseIntent` previou
 
 The previous PR automation automatically entered Flutter AAR generation and Android SDK setup before the correction phase was complete. The workflow definitions have now been changed:
 
-- `.github/workflows/hte-universe-flutter.yml`: every PR runs Flutter dependency resolution, format check, analysis and tests only. Android API 34/35/36 AAR/Gradle/instrumentation/lint work is gated behind a manual `workflow_dispatch` input `run_android_build=true`.
+- `.github/workflows/hte-universe-flutter.yml`: every PR runs Flutter dependency resolution, format check, analysis and tests first. After those pass, Android API 34/35/36 AAR/Gradle/unit/instrumentation/lint jobs run automatically. Production signing and publishing remain disabled.
 - `.github/workflows/validate-hte-assistant.yml`: Deno source-policy and gateway checks remain automatic; native Android compilation is gated behind manual `run_android_build=true`.
 - `.github/workflows/codeql.yml`: JavaScript/TypeScript analysis remains automatic; Android/Java/Kotlin analysis is gated behind manual `run_android_analysis=true`.
 - `.github/workflows/hte-sonic-native-tests.yml`: native DSP compilation/tests are manual-only through `workflow_dispatch` input `run_native_dsp_tests=true` during correction mode.
 - Latest Flutter-only run `49573890077` on PR head `3391e1801842d6d57f42c59e48ffbb9406d22901` passed the permanent Flutter-only UI guard, `flutter analyze` (no issues) and all 46 Flutter tests. Android AAR/Gradle validation and Android Java/Kotlin CodeQL were skipped as intended. The new native Founder Studio upload-policy unit tests are source-present but unexecuted until separately approved Android validation.
 
-Do not manually dispatch any Android build or Android CodeQL job until source corrections, documentation synchronization and Flutter format/analyze/test checks have passed and the user has approved that validation stage. Release signing/publication remains separately disabled and unauthorized.
+Android API 34/35/36 validation is now authorized by the user's request and runs automatically after Flutter validation passes. This does not authorize production signing, APK publication, Supabase deployment or merge. Physical-device acceptance remains outstanding.
 
 ### Gradle resolution finding
 

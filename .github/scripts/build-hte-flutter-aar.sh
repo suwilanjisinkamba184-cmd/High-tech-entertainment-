@@ -43,9 +43,9 @@ INIT_FILE="$(mktemp --suffix=.gradle "$INIT_DIR/hte-universe-maven-repos.XXXXXX"
 cat > "$INIT_FILE" <<'GRADLE'
 gradle.beforeSettings { settings ->
     settings.pluginManagement.repositories {
+        gradlePluginPortal()
         google()
         mavenCentral()
-        gradlePluginPortal()
     }
 }
 GRADLE
@@ -57,7 +57,6 @@ trap cleanup EXIT
 (
   cd "$MODULE_DIR"
   flutter pub get
-  flutter pub outdated
 
   # Keep the generated add-to-app wrapper on the Gradle 9.6 line required
   # by this Flutter toolchain. Do not pin the Kotlin DSL plugin independently:
@@ -69,10 +68,10 @@ trap cleanup EXIT
     exit 1
   fi
   if ! grep -q 'distributionUrl=.*gradle-9\.6\.0-' "$GENERATED_WRAPPER"; then
-    sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-all.zip#' "$GENERATED_WRAPPER"
+    sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip#' "$GENERATED_WRAPPER"
   fi
 
-  flutter build aar \
+  flutter build aar --verbose \
     --dart-define="SUPABASE_URL=$SUPABASE_URL_VALUE" \
     --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE"
 )

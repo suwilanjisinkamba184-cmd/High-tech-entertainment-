@@ -15,7 +15,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - Preserve package ID `com.hightechentertainment.app`, the production signing identity, existing Supabase project/schema/RLS/secrets, GitHub Pages hosting, canonical URLs and sitemap policy.
 - Keep SIMON AI caller separate from HTE app UI and calling behavior.
 - Do not merge PR #239, deploy Supabase, publish an APK, change signing identity, or publish version 4.3.1/build 55 until every applicable gate passes.
-- **No Android AAR/Gradle build, emulator build, Android instrumentation, APK packaging, Android CodeQL build or native DSP compilation during correction mode.** PR workflows are Flutter-only; Android/DSP validation requires a separate manual dispatch after source/document corrections and Flutter checks pass.
+- Android API 34/35/36 validation now runs automatically on the PR after Flutter formatting, analysis and tests pass. This is validation only: production signing, signed-candidate upload, APK publication, Supabase deployment and release remain disabled. Physical-device acceptance remains a separate gate.
 
 ## Verified current architecture
 
@@ -47,7 +47,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 
 ## Confirmed repairs in this correction phase
 
-- Main Android workflow now runs Flutter dependency resolution, Dart formatting, Flutter analysis and Flutter tests on PRs. Android API 34/35/36 AAR/Gradle/instrumentation/lint jobs require manual `workflow_dispatch` with `run_android_build=true`.
+- Main Android workflow runs Flutter dependency resolution, Dart formatting, Flutter analysis and Flutter tests first; after those pass, it automatically runs the Android API 34/35/36 AAR/Gradle/unit/instrumentation/lint matrix on the PR. Production signing and publishing remain disabled.
 - HTE Assistant Deno source-policy/gateway checks remain automatic; its Android compile job requires manual `run_android_build=true`.
 - JavaScript/TypeScript CodeQL remains automatic; Android Java/Kotlin CodeQL requires manual `run_android_analysis=true`.
 - HTE Sonic native DSP compilation/tests are now manual-only through `workflow_dispatch` with `run_native_dsp_tests=true`.
@@ -72,11 +72,11 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 1. Complete the source audit and repair all confirmed defects. Keep native Compose UI files/dependencies permanently absent.
 2. Synchronize this register, the master audit, HTE Assistant architecture and app-facing documentation.
 3. Review Flutter route completeness, YouTube/Media3 embedded playback, Founder Studio real actions/RLS, auth/session lifecycle, assistant bridge, audio/download rights and accessibility.
-4. Run Flutter format, analysis and the complete Flutter test suite. The PR workflow must not generate Android AARs or invoke Gradle.
-5. If a new issue appears, return to correction mode; update source and documents before repeating Flutter-only checks.
-6. Only after the correction/document gate and Flutter checks pass, obtain explicit approval before manually dispatching Android API 34/35/36 compilation, instrumentation and lint.
+4. Run Flutter format, analysis and the complete Flutter test suite. Android API 34/35/36 validation starts automatically only after this gate passes.
+5. If a new issue appears, return to correction mode; update source and documents before repeating validation.
+6. Complete Android AAR/Gradle compilation, unit tests, instrumentation and lint for API 34/35/36; fix every failure before release consideration.
 7. Complete Android Java/Kotlin CodeQL, security/backend checks and physical-device acceptance.
 8. Verify production signer continuity and same-package in-place upgrade.
 9. Only then consider PR review/merge, deployment or APK publication. Each production action requires separate approval.
 
-**Current decision:** PR #239 remains open and draft. No Android build has been manually dispatched in this correction phase. Automatic earlier CI runs were triggered by PR updates; no merge, Supabase deployment, production signing, APK publication or release is authorized.
+**Current decision:** PR #239 remains open and draft. Android API validation is now PR-gated after the Flutter suite passes. No production signing, APK publication, Supabase deployment, merge or release is authorized.

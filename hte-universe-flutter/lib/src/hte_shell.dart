@@ -420,6 +420,7 @@ class _HteShellState extends State<HteShell> {
         onDiscover: () => _selectDestination(1),
         onVideos: () => _selectDestination(2),
         onAssistant: _openAssistant,
+        onAccount: () => _selectDestination(4),
         onRetry: _refreshCatalogue,
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
@@ -1098,6 +1099,7 @@ class _HomePage extends StatelessWidget {
     required this.onDiscover,
     required this.onVideos,
     required this.onAssistant,
+    required this.onAccount,
     required this.onRetry,
     required this.onPlayTrack,
     required this.onPlayVideo,
@@ -1109,6 +1111,7 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onDiscover;
   final VoidCallback onVideos;
   final VoidCallback onAssistant;
+  final VoidCallback onAccount;
   final VoidCallback onRetry;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
@@ -1211,9 +1214,9 @@ class _HomePage extends StatelessWidget {
                   border: Border.all(color: HteColors.divider),
                 ),
                 child: IconButton(
-                  tooltip: 'Discover music and videos',
-                  onPressed: onDiscover,
-                  icon: const Icon(Icons.search_rounded, color: HteColors.gold),
+                  tooltip: 'Open account',
+                  onPressed: onAccount,
+                  icon: const Icon(Icons.account_circle_outlined, color: HteColors.gold),
                 ),
               ),
             ],
@@ -1916,6 +1919,7 @@ class _CataloguePage extends StatefulWidget {
 
 class _CataloguePageState extends State<_CataloguePage> {
   String _query = '';
+  String _selectedGenre = 'All';
   HteLibraryRepository? _library;
   HteLibraryRepository get _libraryRepository =>
       _library ??= HteLibraryRepository();
@@ -1925,6 +1929,45 @@ class _CataloguePageState extends State<_CataloguePage> {
     ScaffoldMessenger.of(
       context,
     ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Widget _buildGenreFilters(List<String> genres, String activeGenre) {
+    return ExpansionTile(
+      key: const PageStorageKey<String>('hte-discover-genres'),
+      tilePadding: const EdgeInsets.symmetric(horizontal: 22),
+      title: const Text('Browse genres'),
+      subtitle: Text(
+        activeGenre == 'All'
+            ? '${genres.length - 1} genres'
+            : 'Showing $activeGenre',
+      ),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(22, 0, 22, 12),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final genre in genres)
+                ChoiceChip(
+                  label: Text(genre),
+                  selected: activeGenre == genre,
+                  selectedColor: HteColors.gold.withValues(alpha: .18),
+                  labelStyle: TextStyle(
+                    color: activeGenre == genre
+                        ? HteColors.goldHighlight
+                        : HteColors.secondaryText,
+                  ),
+                  side: BorderSide(
+                    color: HteColors.gold.withValues(alpha: .35),
+                  ),
+                  onSelected: (_) => setState(() => _selectedGenre = genre),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
   }
 
   Future<void> _saveFavourite(HteTrack track) async {
@@ -2108,25 +2151,53 @@ class _CataloguePageState extends State<_CataloguePage> {
                       );
                     }
 
+                    final sortedGenres = catalogue.tracks
+                        .map((track) => track.genre?.trim() ?? '')
+                        .where((genre) => genre.isNotEmpty)
+                        .toSet()
+                        .toList()
+                      ..sort();
+                    final genreOptions = <String>['All', ...sortedGenres];
+                    final activeGenre = genreOptions.contains(_selectedGenre)
+                        ? _selectedGenre
+                        : 'All';
+                    final genreFilters = _buildGenreFilters(
+                      genreOptions,
+                      activeGenre,
+                    );
                     final tracks = catalogue.tracks
                         .where((track) {
                           final text =
                               '${track.title} ${track.artist} ${track.genre ?? ''}'
                                   .toLowerCase();
-                          return text.contains(_query);
+                          final matchesGenre = activeGenre == 'All' ||
+                              (track.genre ?? '').trim().toLowerCase() ==
+                                  activeGenre.toLowerCase();
+                          return text.contains(_query) && matchesGenre;
                         })
                         .toList(growable: false);
                     if (tracks.isEmpty) {
-                      return _EmptyPanel(
-                        title: _query.isEmpty
-                            ? 'No published tracks yet'
-                            : 'No tracks match this search',
-                        detail: _query.isEmpty
-                            ? 'Published HTE tracks will appear here.'
-                            : 'Try another song, artist or genre.',
+                      return Column(
+                        children: [
+                          genreFilters,
+                          Expanded(
+                            child: _EmptyPanel(
+                              title: _query.isEmpty
+                                  ? 'No published tracks yet'
+                                  : 'No tracks match this search',
+                              detail: _query.isEmpty
+                                  ? 'Published HTE tracks will appear here.'
+                                  : 'Try another song, artist or genre.',
+                            ),
+                          ),
+                        ],
                       );
                     }
-                    return ListView.separated(
+                    return Column(
+                      children: [
+                        genreFilters,
+                        Expanded(
+                          child: ListView.separated(
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 28),
                       itemCount: tracks.length,
                       separatorBuilder: (_, _) => const Divider(height: 20),
@@ -3112,7 +3183,9 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
                             color: HteColors.secondaryText,
                           ),
                         ),
-                      );
+                          ),
+                      ],
+                    );
                     },
                   );
                 },
