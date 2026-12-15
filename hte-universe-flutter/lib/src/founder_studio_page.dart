@@ -45,6 +45,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   List<Map<String, dynamic>> _socialConnections = [];
   List<Map<String, dynamic>> _voices = [];
   Map<String, dynamic>? _downloadBranding;
+  int _loadGeneration = 0;
 
   @override
   void initState() {
@@ -53,6 +54,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   }
 
   Future<void> _load() async {
+    final generation = ++_loadGeneration;
+    final selectedSection = _sections[_selected];
     setState(() {
       _loading = true;
       _error = null;
@@ -69,7 +72,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         );
       }
       dynamic result;
-      switch (_sections[_selected]) {
+      switch (selectedSection) {
         case 'Overview':
           final values = await Future.wait<dynamic>([
             _client.from('tracks').select('id,is_published'),
@@ -183,7 +186,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           result = <dynamic>[];
           break;
       }
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _rows = result is List
             ? result
@@ -194,7 +197,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         _loading = false;
       });
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || generation != _loadGeneration) return;
       setState(() {
         _error = error is StateError
             ? error.message
