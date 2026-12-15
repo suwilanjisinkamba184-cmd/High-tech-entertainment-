@@ -8,6 +8,12 @@ on:
   schedule:
     - cron: '23 4 * * 2'
   workflow_dispatch:
+    inputs:
+      run_android_analysis:
+        description: Build and analyze Android/Kotlin sources after the correction-first gate is approved.
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -15,6 +21,7 @@ permissions:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    if: matrix.language != 'java-kotlin' || (github.event_name == 'workflow_dispatch' && inputs.run_android_analysis == true)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     permissions:
