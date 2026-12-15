@@ -241,13 +241,14 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         ],
       ),
     ));
-    if (accepted == true && audio != null) {
+    final selectedAudio = audio;
+    if (accepted == true && selectedAudio != null) {
       setState(() => _busy = true);
       try {
         final coverUrl = await _uploadArtworkFile(cover);
         await _platformTools.invokeMethod<void>('uploadTrack', {
           'title': title.text.trim(), 'artist': artist.text.trim(), 'genre': genre.text.trim(),
-          'uri': audio['uri'], 'name': audio['name'], 'mimeType': audio['mimeType'], 'size': audio['size'],
+          'uri': selectedAudio['uri'], 'name': selectedAudio['name'], 'mimeType': selectedAudio['mimeType'], 'size': selectedAudio['size'],
           'coverUrl': coverUrl, 'rightsConfirmed': rightsConfirmed,
         });
         await _load();
@@ -280,13 +281,14 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         ],
       ),
     ));
-    if (accepted == true && video != null) {
+    final selectedVideo = video;
+    if (accepted == true && selectedVideo != null) {
       setState(() => _busy = true);
       try {
         final thumbnailUrl = await _uploadArtworkFile(thumbnail);
         await _platformTools.invokeMethod<void>('uploadVideo', {
           'title': title.text.trim(), 'artist': artist.text.trim(), 'description': description.text.trim(),
-          'uri': video['uri'], 'name': video['name'], 'mimeType': video['mimeType'], 'size': video['size'],
+          'uri': selectedVideo['uri'], 'name': selectedVideo['name'], 'mimeType': selectedVideo['mimeType'], 'size': selectedVideo['size'],
           'thumbnailUrl': thumbnailUrl,
         });
         await _load();
