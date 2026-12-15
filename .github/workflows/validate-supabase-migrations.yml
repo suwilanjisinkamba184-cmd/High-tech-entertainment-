@@ -33,6 +33,7 @@ jobs:
       - name: Start isolated local Supabase services
         run: supabase start
 
+      # Re-run the isolated migration/RLS checks on the current correction head; this never deploys to production.
       - name: Replay every migration against a clean local database
         run: supabase db reset --local
 
