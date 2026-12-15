@@ -100,6 +100,11 @@ internal class HteVideoPlatformView(
 
     override fun getView(): View = root
 
+    /** Pause when the host Activity stops; playback resumes only after user input. */
+    fun pausePlayback() {
+        player?.pause()
+    }
+
     override fun dispose() {
         playerView?.player = null
         playerView = null
