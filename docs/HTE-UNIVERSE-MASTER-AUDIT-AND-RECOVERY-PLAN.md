@@ -248,3 +248,29 @@ This section supersedes the earlier baseline statements above where they describ
 - Validate HTE Assistant microphone permissions, model download/checksum, ASR, Kokoro TTS, Piper low-memory fallback, stop/interruption, and offline versus online knowledge behavior on physical devices.
 - Complete Android API 34/35/36 builds, CodeQL, signing-certificate continuity and same-package in-place upgrade verification.
 - Physical-device acceptance remains outstanding. No merge, Supabase deployment, signed APK publication or production release is authorised until every gate above passes.
+
+
+## 10. Superseding CI and source review — 15 December 2026 (latest evidence)
+
+This section supersedes the CI snapshot and pre-cutover statements above wherever newer source or workflow evidence differs.
+
+### Current automated evidence before the next validation run
+
+- GitHub Actions production Android workflow run `49563678506` checked out PR #239's merge ref `22ffc1244ccd47fa32e1a071be5103220bb0e2dc` (merge of PR head `fce2992e8d23283e88881a7434df6f0c1ca40c35` into base `9fe76f1759225ccd43a7e71e1ab1d84f9d602bf4`). Its three API 34/35/36 jobs stopped in the Flutter validation step before Android SDK setup, AAR generation, Gradle compilation, emulator tests, lint or APK packaging.
+- The Flutter validation reported `45 tests passed, 1 failed`. The failing test was `android_media_ports_test.dart: HTE-hosted video stays on the native Media3 video player`. It expected the retired `openVideo` MethodChannel handoff, but the current Flutter adapter correctly fails closed with `flutter_embedded_video_required` because video must be opened from the Flutter-owned embedded Media3 PlatformView route.
+- Corrected that stale test in commit `4ae9de17756661e02a5c031c074fe0859dd14041`. It now asserts the fail-closed exception and verifies that no legacy native Activity channel call occurs. This source correction has not yet been validated by a subsequent workflow run.
+- The separate HTE Assistant workflow run `49563678243` failed at the same Flutter validation stage; its Deno allowlist, policy tests and Edge Function type-check passed. It did not reach Android AAR/Gradle checks.
+- CodeQL run `49563678247`: JavaScript/TypeScript analysis passed; Java/Kotlin analysis was still running at the time checked. Do not mark CodeQL complete until the run concludes.
+- Website validation, website redesign validation, temporary download delivery validation, Supabase migration/security SQL validation and HTE Sonic native DSP tests passed in the same PR workflow batch. These results do not establish Android build or device acceptance.
+- Flutter dependency resolution reported four packages with newer versions incompatible with the current declared constraints. This is informational, not a test failure; do not perform blind major-version upgrades. Review package compatibility and lockfile drift separately before changing constraints.
+
+### Correct current video contract
+
+- The Dart `HteAndroidVideoPlaybackPort.open()` intentionally rejects direct invocation for both YouTube and HTE-hosted videos. It is not the in-screen playback controller; it prevents old callers from launching an external provider or standalone Activity.
+- YouTube content must be opened by the Flutter route containing the official IFrame Player. HTE-hosted content must be opened by the Flutter route containing the embedded Android Media3 PlatformView. The player widgets own playback lifecycle and unavailable/error state.
+- The regression tests must assert absence of external/native Activity handoffs. Tests expecting `openVideo` or a standalone native video Activity are obsolete and must be migrated, not restored.
+- Physical playback acceptance remains outstanding: YouTube playable/private/deleted/embedding-disabled cases; HTE-hosted MP4 playback, buffering, controls, lifecycle, rotation and fullscreen; plus Android Go memory behavior.
+
+### Pre-build gate after this correction
+
+Do not start a new Android build or release candidate until the current PR head has been reviewed for all stale test expectations and document contradictions, and the repair register and this master audit are synchronized. After that source/document gate is complete, run Flutter format, analyze and the full test suite first. Only if those pass should the Android API 34/35/36 build, instrumentation, lint, CodeQL and signing-continuity validation proceed. No signed candidate, APK publication, Supabase deployment or merge is authorised by this validation sequence.
