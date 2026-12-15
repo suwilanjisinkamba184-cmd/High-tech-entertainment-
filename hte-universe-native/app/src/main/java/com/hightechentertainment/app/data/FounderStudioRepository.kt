@@ -1,5 +1,8 @@
 package com.hightechentertainment.app.data
 
+import com.hightechentertainment.app.BuildConfig
+import com.hightechentertainment.app.trustedFounderStoragePath
+
 import com.hightechentertainment.app.validateFounderVideoUpload
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
@@ -603,11 +606,8 @@ class FounderStudioRepository {
         }
     }
 
-    private fun storagePath(url: String?, bucketId: String): String? {
-        if (url.isNullOrBlank()) return null
-        val marker = "/object/public/$bucketId/"
-        return url.substringAfter(marker, "").takeIf { it.isNotBlank() }
-    }
+    private fun storagePath(url: String?, bucketId: String): String? =
+        trustedFounderStoragePath(url, BuildConfig.SUPABASE_URL, bucketId)
 
     private fun safeName(name: String): String = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "media" }
 
