@@ -326,7 +326,7 @@ The previous PR automation automatically entered Flutter AAR generation and Andr
 - `.github/workflows/validate-hte-assistant.yml`: Deno source-policy and gateway checks remain automatic; native Android compilation is gated behind manual `run_android_build=true`.
 - `.github/workflows/codeql.yml`: JavaScript/TypeScript analysis remains automatic; Android/Java/Kotlin analysis is gated behind manual `run_android_analysis=true`.
 - `.github/workflows/hte-sonic-native-tests.yml`: native DSP compilation/tests are manual-only through `workflow_dispatch` input `run_native_dsp_tests=true` during correction mode.
-- Final Flutter-only run `49572480415` on PR head `6dd555d0661a6fe24ee49e421b4eadc9a61d4d56` passed the permanent Flutter-only UI guard, `flutter analyze` (no issues) and all 46 Flutter tests. Android AAR/Gradle validation and Android Java/Kotlin CodeQL were skipped as intended.
+- Latest Flutter-only run `49573890077` on PR head `3391e1801842d6d57f42c59e48ffbb9406d22901` passed the permanent Flutter-only UI guard, `flutter analyze` (no issues) and all 46 Flutter tests. Android AAR/Gradle validation and Android Java/Kotlin CodeQL were skipped as intended. The new native Founder Studio upload-policy unit tests are source-present but unexecuted until separately approved Android validation.
 
 Do not manually dispatch any Android build or Android CodeQL job until source corrections, documentation synchronization and Flutter format/analyze/test checks have passed and the user has approved that validation stage. Release signing/publication remains separately disabled and unauthorized.
 
