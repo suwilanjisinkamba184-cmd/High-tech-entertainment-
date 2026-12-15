@@ -606,8 +606,13 @@ class FounderStudioRepository {
         }
     }
 
-    private fun storagePath(url: String?, bucketId: String): String? =
-        trustedFounderStoragePath(url, BuildConfig.SUPABASE_URL, bucketId)
+    private fun storagePath(url: String?, bucketId: String): String? {
+        if (url.isNullOrBlank()) return null
+        return trustedFounderStoragePath(url, BuildConfig.SUPABASE_URL, bucketId)
+            ?: throw IllegalStateException(
+                "Cannot safely delete this content's storage object. The content record was kept for review."
+            )
+    }
 
     private fun safeName(name: String): String = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "media" }
 
