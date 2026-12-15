@@ -70,6 +70,29 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage>
       );
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      unawaited(_pauseEmbeddedVideo());
+    }
+  }
+
+  Future<void> _pauseEmbeddedVideo() async {
+    try {
+      await _controller?.runJavaScript(
+        'window.hteYouTubePlayer?.pauseVideo();',
+      );
+    } catch (_) {
+      // The WebView may already be disposing during an app lifecycle change.
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
   static bool _isApprovedPlayerHost(String host) {
     final normalized = host.toLowerCase();
     const allowed = <String>[
