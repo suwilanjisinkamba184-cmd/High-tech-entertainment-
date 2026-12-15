@@ -110,9 +110,11 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
   Future<void> _installUpdate() async {
     try {
       final opened = await _platformTools.invokeMethod<bool>('installUpdate') ?? false;
-      if (mounted) setState(() => _maintenanceMessage = opened
-          ? 'Android opened the verified update installer.'
-          : 'Allow HTE Universe to install updates in Android settings, then return here and tap Install again.');
+      if (mounted) {
+        setState(() => _maintenanceMessage = opened
+            ? 'Android opened the verified update installer.'
+            : 'Allow HTE Universe to install updates in Android settings, then return here and tap Install again.');
+      }
     } on PlatformException catch (error) {
       if (mounted) setState(() => _updateError = error.message ?? 'The installer could not be opened.');
     }
@@ -121,7 +123,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
   Future<void> _removeDownload(Map<String, dynamic> row) async {
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: const Text('Remove this download?'),
-      content: Text('Remove ' + (row['title']?.toString() ?? 'this file') + ' from this device? The online catalogue item is not affected.'),
+      content: Text('Remove ${row['title']?.toString() ?? 'this file'} from this device? The online catalogue item is not affected.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, true), child: const Text('Remove')),
@@ -165,25 +167,38 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
     }
   }
 
+  String _downloadSubtitle(Map<String, dynamic> item) {
+    final status = (item['status'] ?? item['mediaType'] ?? 'Download').toString();
+    final downloadedBytes = item['downloadedBytes'];
+    return downloadedBytes is num ? '$status · ${_formatBytes(downloadedBytes)}' : status;
+  }
+
   String _formatBytes(Object? raw) {
     final bytes = (raw as num?)?.toDouble() ?? 0;
-    if (bytes < 1024) return bytes.round().toString() + ' B';
-    if (bytes < 1024 * 1024) return (bytes / 1024).toStringAsFixed(1) + ' KB';
-    return (bytes / (1024 * 1024)).toStringAsFixed(1) + ' MB';
+    if (bytes < 1024) return '${bytes.round()} B';
+    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
   }
 
   Future<void> _openTools(String method) async {
-    try { await _platformTools.invokeMethod<void>(method); }
-    on PlatformException { if (mounted) setState(() => _maintenanceMessage = 'This device action could not be opened.'); }
+    try {
+      await _platformTools.invokeMethod<void>(method);
+    } on PlatformException {
+      if (mounted) {
+        setState(() => _maintenanceMessage = 'This device action could not be opened.');
+      }
+    }
   }
 
   Future<void> _clearCachedUpdate() async {
     try {
       await _platformTools.invokeMethod<void>('clearUpdateCache');
-      if (mounted) setState(() {
+      if (mounted) {
+        setState(() {
         _updateInfo = {...?_updateInfo, 'cachedUpdateSize': null, 'partialDownloadSize': 0};
         _maintenanceMessage = 'Saved update files were cleared.';
-      });
+        });
+      }
     } on PlatformException {
       if (mounted) setState(() => _maintenanceMessage = 'Saved update files could not be cleared.');
     }
@@ -289,7 +304,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
           _section('Offline downloads', [
             ListTile(
               leading: const Icon(Icons.download_done_outlined, color: HteColors.gold),
-              title: Text(_downloads.isEmpty ? 'No HTE downloads on this device' : _downloads.length.toString() + ' saved or in-progress items'),
+              title: Text(_downloads.isEmpty ? 'No HTE downloads on this device' : '${_downloads.length} saved or in-progress items'),
               trailing: IconButton(onPressed: _loadDownloads, tooltip: 'Refresh downloads', icon: const Icon(Icons.refresh)),
             ),
             if (_maintenanceMessage != null) Padding(padding: const EdgeInsets.symmetric(horizontal: 16), child: Text(_maintenanceMessage!, style: const TextStyle(color: HteColors.secondaryText))),
@@ -298,9 +313,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
                 dense: true,
                 leading: Icon(item['status'] == 'completed' ? Icons.offline_pin_outlined : Icons.downloading_outlined, color: HteColors.silver),
                 title: Text((item['title'] ?? 'HTE download').toString(), maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: Text((item['status'] ?? item['mediaType'] ?? 'Download').toString() +
-                  ((item['downloadedBytes'] is num) ? ' · ' + _formatBytes(item['downloadedBytes']) : ''),
-                  style: const TextStyle(color: HteColors.secondaryText)),
+                subtitle: Text(_downloadSubtitle(item), style: const TextStyle(color: HteColors.secondaryText)),
                 trailing: IconButton(onPressed: _saving ? null : () => _removeDownload(item), tooltip: 'Remove download', icon: const Icon(Icons.delete_outline, color: HteColors.secondaryText)),
               ),
             if (_downloads.length > 8) const Padding(padding: EdgeInsets.symmetric(horizontal: 16), child: Text('Manage the full list in Library.', style: TextStyle(color: HteColors.secondaryText))),
@@ -309,9 +322,9 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
           _section('App updates', [
             ListTile(
               leading: const Icon(Icons.system_update_alt_rounded, color: HteColors.gold),
-              title: Text('Installed version · ' + ((_updateInfo?['currentVersion'] ?? 'HTE Universe').toString())),
+              title: Text('Installed version · ${_updateInfo?['currentVersion'] ?? 'HTE Universe'}'),
               subtitle: Text(_updateInfo == null ? 'Check for the latest signed HTE release.' :
-                'Latest published version: ' + (_updateInfo?['latestVersion']?.toString() ?? 'Unavailable'),
+                'Latest published version: ${_updateInfo?['latestVersion']?.toString() ?? 'Unavailable'}',
                 style: const TextStyle(color: HteColors.secondaryText)),
               trailing: _checkingUpdates ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: HteColors.gold)) :
                 IconButton(onPressed: _checkForUpdates, tooltip: 'Check for updates', icon: const Icon(Icons.refresh)),
