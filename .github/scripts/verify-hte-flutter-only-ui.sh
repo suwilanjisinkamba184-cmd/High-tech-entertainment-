@@ -32,7 +32,7 @@ done
 # No Compose presentation API or Activity content renderer may exist in the
 # native application source. Kotlin platform services remain permitted.
 if grep -R -n -E '@Composable|androidx\.compose|ComposeView|AbstractComposeView|setContent[[:space:]]*[{]' \
-  "$APP_DIR/src/main" --include='*.kt'; then
+  "$APP_DIR/src" --include='*.kt'; then
   echo "::error::Jetpack Compose UI code is forbidden. Implement product UI in Flutter."
   exit 1
 fi
