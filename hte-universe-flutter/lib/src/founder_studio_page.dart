@@ -549,7 +549,10 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         for (var i = 0; i < _sections.length; i++)
           Padding(padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 9), child: ChoiceChip(
             label: Text(_sections[i]), selected: _selected == i,
-            onSelected: _busy ? null : (_) => setState(() { _selected = i; _load(); }),
+            onSelected: _busy ? null : (_) {
+              setState(() => _selected = i);
+              _load();
+            },
             selectedColor: HteColors.gold.withValues(alpha: .2),
           )),
       ])),
