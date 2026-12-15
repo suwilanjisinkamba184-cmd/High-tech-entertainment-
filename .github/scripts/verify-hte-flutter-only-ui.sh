@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "$0")/../.." && pwd)"
+NATIVE_DIR="$ROOT_DIR/hte-universe-native"
+APP_DIR="$NATIVE_DIR/app"
+MANIFEST="$APP_DIR/src/main/AndroidManifest.xml"
+APP_GRADLE="$APP_DIR/build.gradle.kts"
+
+# Known former Compose product screens must remain deleted, not dormant fallbacks.
+legacy_ui_paths=(
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/MainActivity.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/UniverseShell.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/FounderStudioScreen.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/SettingsHub.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/VoiceAssistantDialog.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/MemberCenter.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/Universe2026Home.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/HteSplashScreen.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/ui/design/HteComponents.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/ui/design/HteGlowingIconBadge.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/ui/design/HteIcons.kt"
+  "$APP_DIR/src/main/java/com/hightechentertainment/app/ui/design/HteTheme.kt"
+)
+for path in "${legacy_ui_paths[@]}"; do
+  if [[ -e "$path" ]]; then
+    echo "::error::Legacy native Compose UI file has been restored: ${path#"$ROOT_DIR/"}"
+    exit 1
+  fi
+done
+
+# No Compose presentation API or Activity content renderer may exist in the
+# native application source. Kotlin platform services remain permitted.
+if grep -R -n -E '@Composable|androidx\.compose|ComposeView|AbstractComposeView|setContent[[:space:]]*\\{' \
+  "$APP_DIR/src/main" --include='*.kt'; then
+  echo "::error::Jetpack Compose UI code is forbidden. Implement product UI in Flutter."
+  exit 1
+fi
+
+# No Compose UI dependencies, compiler plugin, or build feature may be re-added.
+if grep -R -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|composeOptions|buildFeatures[[:space:]]*\\{[^}]*compose' \
+  "$NATIVE_DIR" --include='*.gradle' --include='*.gradle.kts' --include='*.toml'; then
+  echo "::error::Jetpack Compose Gradle configuration is forbidden."
+  exit 1
+fi
+
+python3 - "$MANIFEST" <<'PY'
+import sys
+import xml.etree.ElementTree as ET
+
+android = "{http://schemas.android.com/apk/res/android}"
+root = ET.parse(sys.argv[1]).getroot()
+launchers = []
+for activity in root.findall("./application/activity"):
+    intent_filters = activity.findall("intent-filter")
+    for intent_filter in intent_filters:
+        actions = {node.get(android + "name") for node in intent_filter.findall("action")}
+        categories = {node.get(android + "name") for node in intent_filter.findall("category")}
+        if "android.intent.action.MAIN" in actions and "android.intent.category.LAUNCHER" in categories:
+            launchers.append(activity.get(android + "name"))
+if launchers != [".HteFlutterActivity"]:
+    raise SystemExit(f"Expected only .HteFlutterActivity as launcher; found {launchers!r}")
+PY
+
+if grep -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|composeOptions' "$APP_GRADLE"; then
+  echo "::error::Compose build configuration detected in app Gradle file."
+  exit 1
+fi
+
+echo "Flutter-only UI invariant verified: no native Compose UI, legacy screens or Compose dependencies; FlutterActivity is the sole launcher."
