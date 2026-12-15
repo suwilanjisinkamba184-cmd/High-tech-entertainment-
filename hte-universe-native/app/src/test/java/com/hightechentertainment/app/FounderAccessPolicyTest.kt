@@ -1,6 +1,7 @@
 package com.hightechentertainment.app
 
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -29,3 +30,10 @@ class FounderAccessPolicyTest {
         assertFalse(shouldShowFounderStudio(true, "user-1", false, null))
     }
 }
+
+    @Test fun videoUploadRequiresRightsAttestation() {
+        assertThrows(IllegalArgumentException::class.java) {
+            requireFounderVideoRightsConfirmed(false)
+        }
+        requireFounderVideoRightsConfirmed(true)
+    }
