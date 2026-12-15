@@ -1178,7 +1178,7 @@ class _HomePage extends StatelessWidget {
                     ),
                     SizedBox(height: 3),
                     Text(
-                      'MUSIC. CREATIVITY. CONNECTION.',
+                      'MUSIC. BEATS. PRODUCTION. BEYOND.',
                       style: TextStyle(
                         color: HteColors.secondaryText,
                         fontSize: 9,

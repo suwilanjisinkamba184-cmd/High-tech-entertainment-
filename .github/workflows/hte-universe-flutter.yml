@@ -92,7 +92,9 @@ jobs:
           flutter test
 
   android-build:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
+    # Run the Android API matrix on every same-repository PR after Flutter validation.
+    # Manual dispatch remains available for explicit reruns; signing and publishing stay disabled.
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
     needs: flutter-validation
     name: Android validation (API ${{ matrix.api-level }})
     strategy:

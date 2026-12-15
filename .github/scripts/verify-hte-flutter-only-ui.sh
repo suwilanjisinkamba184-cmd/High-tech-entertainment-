@@ -67,4 +67,20 @@ if grep -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|compose
   exit 1
 fi
 
-echo "Flutter-only UI invariant verified: no native Compose UI, legacy screens or Compose dependencies; FlutterActivity is the sole launcher."
+# Enforce the user-supplied official logo across the Flutter UI and Android launcher.
+FLUTTER_LOGO="$ROOT_DIR/hte-universe-flutter/assets/brand/hte-universe-official-logo.webp"
+ANDROID_LOGO="$APP_DIR/src/main/res/drawable-nodpi/ht_logo_official.webp"
+FLUTTER_PUBSPEC="$ROOT_DIR/hte-universe-flutter/pubspec.yaml"
+FLUTTER_SHELL="$ROOT_DIR/hte-universe-flutter/lib/src/hte_shell.dart"
+ANDROID_INSET="$APP_DIR/src/main/res/drawable/ht_logo_inset.xml"
+test -s "$FLUTTER_LOGO"
+test -s "$ANDROID_LOGO"
+grep -Fq 'assets/brand/hte-universe-official-logo.webp' "$FLUTTER_PUBSPEC"
+grep -Fq 'assets/brand/hte-universe-official-logo.webp' "$FLUTTER_SHELL"
+grep -Fq '@drawable/ht_logo_official' "$ANDROID_INSET"
+if grep -R -n 'assets/brand/high-tech-logo.svg' "$ROOT_DIR/hte-universe-flutter/lib" "$ROOT_DIR/hte-universe-flutter/pubspec.yaml"; then
+  echo "::error::Retired Flutter logo is still referenced. Use only the user-supplied official HTE logo."
+  exit 1
+fi
+
+echo "Flutter-only UI and official supplied-logo invariants verified."
