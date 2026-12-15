@@ -24,7 +24,14 @@ internal fun validateFounderVideoUpload(
 ) {
     requireFounderVideoRightsConfirmed(rightsConfirmed)
     val normalizedMimeType = mimeType.substringBefore(';').trim().lowercase()
-    require(normalizedMimeType in setOf("video/mp4", "video/x-m4v", "video/quicktime", "video/webm")) {
+    require(
+        normalizedMimeType in setOf(
+            "video/mp4",
+            "video/x-m4v",
+            "video/quicktime",
+            "video/webm",
+        )
+    ) {
         "Choose an MP4, M4V, MOV or WebM video."
     }
     require(size in 1L..(500L * 1024L * 1024L)) {
