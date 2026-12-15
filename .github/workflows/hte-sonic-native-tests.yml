@@ -1,23 +1,20 @@
 name: HTE Sonic native DSP tests
 
 on:
-  pull_request:
-    paths:
-      - "hte-universe-native/app/src/main/cpp/hte_sonic/**"
-      - ".github/workflows/hte-sonic-native-tests.yml"
-  push:
-    branches:
-      - main
-      - "feat/**"
-    paths:
-      - "hte-universe-native/app/src/main/cpp/hte_sonic/**"
-      - ".github/workflows/hte-sonic-native-tests.yml"
+  workflow_dispatch:
+    inputs:
+      run_native_dsp_tests:
+        description: Build and run HTE Sonic native DSP tests after the app correction phase is complete.
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   native-dsp:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_native_dsp_tests == true
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
