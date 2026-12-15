@@ -302,6 +302,10 @@ The Flutter shell's current primary destinations are Home, Discover, Videos, Lib
 - HTE-hosted video uses a Flutter-owned route with the registered AndroidView type `hte.universe/video_player`; the native PlatformView hosts Media3 ExoPlayer/PlayerView.
 - These source paths do not replace physical-device acceptance for playable/unavailable examples, buffering, seeking, fullscreen, rotation, background/foreground lifecycle, network loss and Android Go memory behavior.
 
+### YouTube submission eligibility tightened
+
+The founder-only `submit-public-video` Edge Function now requires YouTube Data API metadata to report both `privacyStatus = public` and `embeddable = true` before a video can enter the HTE catalogue as an unpublished submission. The Flutter IFrame route still handles provider-side changes and hides videos that later become unavailable or embedding-disabled. No schema or production deployment was performed.
+
 ### Founder Studio video upload rights gate repaired
 
 The Founder Studio HTE-hosted video upload form previously allowed upload without a rights attestation. The Flutter form now requires the owner to confirm that they own the video or have permission to upload/distribute it. The native platform bridge passes the attestation into `FounderStudioRepository.uploadVideo`, which rejects a missing/false value before uploading to HTE storage. A native unit test covers the fail-closed policy. Video records remain unpublished drafts until owner approval. This source repair does not add or alter Supabase columns, policies or production data.
