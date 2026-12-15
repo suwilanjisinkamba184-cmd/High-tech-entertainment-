@@ -145,12 +145,11 @@ class HteFlutterMediaBridge(
             }
             "openExternalUrl" -> openExternalUrl(call, result)
             "openTrackDownloadPage" -> openTrackDownloadPage(call, result)
-            "openVideo" -> openVideo(call, result)
-            "closeVideo" -> {
-                playbackRequestGate.begin()
-                HteVideoPlayerActivity.closeActive()
-                result.success(true)
-            }
+            "openVideo", "closeVideo" -> result.error(
+                "flutter_embedded_video_required",
+                "Video playback must be hosted by the Flutter video route.",
+                null,
+            )
             "enqueueDownload" -> enqueueDownload(call, result)
             "listDownloads" -> listDownloads(result)
             "playOfflineDownload" -> playOfflineDownload(call, result)
@@ -356,28 +355,6 @@ class HteFlutterMediaBridge(
             )
         }.onSuccess { result.success(true) }
             .onFailure { result.error("external_open_failed", "The official media link could not be opened.", null) }
-    }
-
-    private fun openVideo(call: MethodCall, result: MethodChannel.Result) {
-        val sourceUrl = call.argument<String>("sourceUrl")
-        if (!isDirectVideoPlaybackUrl(sourceUrl.orEmpty())) {
-            result.error("invalid_media_url", "Only valid secure HTTPS video URLs can be played.", null)
-            return
-        }
-        // Invalidate queue resolution that may still be running in the background.
-        playbackRequestGate.begin()
-        // Do not let the background audio session play over the video soundtrack.
-        mediaController?.pause()
-        runCatching {
-            appContext.startActivity(
-                Intent(appContext, HteVideoPlayerActivity::class.java).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    putExtra(HteVideoPlayerActivity.EXTRA_SOURCE_URL, sourceUrl)
-                    putExtra(HteVideoPlayerActivity.EXTRA_MEDIA_ID, call.argument<String>("mediaId"))
-                },
-            )
-        }.onSuccess { result.success(true) }
-            .onFailure { result.error("video_open_failed", "The video could not be opened.", null) }
     }
 
     private fun enqueueDownload(call: MethodCall, result: MethodChannel.Result) {
