@@ -66,6 +66,16 @@ class FounderAccessPolicyTest {
         )
     }
 
+    @Test fun storageDeletionPreservesLiteralPlusCharacters() {
+        assertTrue(
+            trustedFounderStoragePath(
+                "https://project.supabase.co/storage/v1/object/public/hte-audio/tracks/live+version.mp3",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) == "tracks/live+version.mp3",
+        )
+    }
+
     @Test fun storageDeletionRejectsForeignHostsAndBuckets() {
         assertFalse(
             trustedFounderStoragePath(
