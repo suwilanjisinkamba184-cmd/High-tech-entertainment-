@@ -1,56 +1,76 @@
 # HTE Universe — Consolidated Repair Register
 
-**Integration PR:** [#239 — HTE Universe single consolidated integration](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)  
+**Integration PR:** [#239 — HTE Universe single consolidated application and website integration](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/239)  
 **Only integration branch:** `integration/hte-universe-ui-recovery-2026-12-07`  
-**Production branch:** `main` (must remain unchanged until release gates pass)  
-**Status:** Active — not release-ready  
+**Production branch:** `main` — keep unchanged until all gates pass  
+**Status:** Active correction phase — not release-ready  
 **Last source/document review:** 15 December 2026
 
-This register is the operational checklist for application recovery. The [Master Audit and Recovery Plan](HTE-UNIVERSE-MASTER-AUDIT-AND-RECOVERY-PLAN.md) contains the detailed architecture, historical findings, and acceptance criteria. The [Website Expansion Plan](HTE-UNIVERSE-WEB-EXPANSION.md) is a separate phased website scope and is not a claim that those future modules are already delivered.
+This is the single operational checklist for the HTE Universe recovery. All application corrections stay on PR #239. PR #289 remains deferred. The master audit contains detailed source findings; the website expansion plan is a separate phased scope and is not a claim that those future modules are already released.
 
-## Protected invariants
+## Non-negotiable invariants
 
-- Flutter is the only user-facing app UI. Kotlin/Android is limited to platform services, Media3 and embedded platform surfaces.
-- Keep package ID `com.hightechentertainment.app`, production signing certificate/keystore identity, Supabase project/schema/RLS/secrets, GitHub Pages hosting, canonical URLs and sitemap policy unchanged.
-- Keep SIMON AI caller separate from the HTE app UI and calling behavior.
+- Flutter is the sole user-facing UI and navigation layer.
+- **Never restore or recreate any native Jetpack Compose UI file, screen, Activity, navigation destination, dependency, plugin or fallback.** Kotlin is limited to platform services, Media3, embedded Android media surfaces and Flutter bridges.
+- Preserve package ID `com.hightechentertainment.app`, the production signing identity, existing Supabase project/schema/RLS/secrets, GitHub Pages hosting, canonical URLs and sitemap policy.
+- Keep SIMON AI caller separate from HTE app UI and calling behavior.
 - Do not merge PR #239, deploy Supabase, publish an APK, change signing identity, or publish version 4.3.1/build 55 until every applicable gate passes.
-- Do not start a fresh Android build until source corrections and required documents have been reviewed and synchronized, then Flutter format/analyze/tests pass.
+- **No Android AAR/Gradle build, emulator build, Android instrumentation, APK packaging or Android CodeQL build during correction mode.** PR workflows are Flutter-only; Android validation requires a separate manual dispatch after source/document corrections and Flutter checks pass.
 
-## Workstream register
+## Verified current architecture
 
-| Workstream | Source status | Required evidence before release |
+### Flutter-only UI / permanent Compose retirement
+
+- Android manifest assigns `MAIN/LAUNCHER` and OAuth callback intents to `.HteFlutterActivity`.
+- `HteFlutterActivity` extends FlutterActivity and bridges platform services.
+- Legacy native presentation paths `MainActivity.kt`, `UniverseShell.kt`, `FounderStudioScreen.kt`, `SettingsHub.kt` and `VoiceAssistantDialog.kt` are absent from the current branch.
+- Android app Gradle configuration contains no Jetpack Compose UI dependencies or Compose compiler/plugin configuration.
+- Kotlin remains for Media3, voice, permissions, notifications, secure storage, downloads, startup, and Flutter method/event/platform-view bridges.
+- Flutter primary tabs currently include Home, Discover, Videos, Library and Account. Settings, Member Centre, Founder Studio and HTE Assistant must remain Flutter routes and pass route/interaction acceptance.
+
+### Current source workstreams and acceptance evidence
+
+| Workstream | Current source state | Required evidence |
 |---|---|---|
-| Flutter-only shell and legacy Compose retirement | Source migration is present in PR #239; the Flutter activity is the app launcher and former Compose screens/dependencies are removed per the current source review. | Fresh API 34/35/36 build, navigation/deep-link/auth regression tests, device verification that no legacy Compose UI or Activity is reachable. |
-| Netflix-style catalogue and responsive UI | Flutter catalogue shell and cinematic rails are present. | Full route-by-route visual/interaction review on compact phones, tablets and larger text; verify loading/empty/error states, scrolling, focus and navigation. |
-| YouTube embedded playback | Official YouTube IFrame Player route is present. Legacy external/native handoffs are fail-closed. | Test playable, private, deleted and embedding-disabled videos; ensure all stay in-app and unsupported content is not falsely presented as playable. |
-| HTE-hosted video playback | Flutter route with embedded Android Media3 PlatformView is present; standalone native video Activity was removed. | Device tests for actual playback, buffering, seek/controls, fullscreen, rotation, route disposal, background/foreground and network loss. |
-| Audio and offline library | Media3 remains the playback authority; rights-checked temporary download flow and fresh-URL retry are implemented. | Re-run rights/branding tests, offline queue/migration/delete/cancel tests, service recreation, audio focus, notification and Bluetooth controls; verify signed URLs are never persisted. |
-| Founder Studio | Flutter owner-console sections and role checks are present in source. | Real owner and non-owner sessions; verify backend/RLS authorization and real CRUD/publish/upload/delete, bookings, inbox, analytics, marketing and download-branding actions. UI presence alone is insufficient. |
-| HTE Assistant | Sherpa-ONNX ASR, Kokoro int8 TTS and Piper low-memory fallback are implemented in the native platform layer and exposed to Flutter. | Permission and active-listening UX, model checksum/install/resume, ASR/TTS, voice selection, stop/interruption, offline/online HTE-only knowledge and low-memory device tests. |
-| Security and backend boundaries | Existing Supabase identity and server-side rights/role checks are preserved in source. | Fresh security SQL, RLS, allowlist, secret scanning, CodeQL and optional-backend startup tests. No production migration/deployment as part of source validation. |
-| Website and SEO | GitHub Pages/Astro changes are retained in PR #239. | Fresh Astro build, route/canonical/robots/sitemap validation, responsive/accessibility checks and deployment verification after approval. |
-| Signing and release | Release workflow is configured to protect production signing and publishing. No signed candidate is authorised by this register. | Compare signer certificate SHA-256 against known production identity, verify same-package in-place upgrade, APK metadata/version and install/launch on supported devices. |
+| Netflix-style catalogue | Flutter HTE theme, cinematic home/catalogue rails and app shell are present. | Review every route, posters/fallbacks, loading/empty/error states, responsive layout, text scaling, scrolling and navigation on target devices. |
+| YouTube playback | Flutter-owned route uses official YouTube IFrame Player API. | Playable, private, deleted, embedding-disabled, region-restricted and network-error cases stay in-app. No external YouTube/browser fallback. |
+| HTE-hosted video | Flutter route hosts AndroidView `hte.universe/video_player`; native PlatformView uses Media3 ExoPlayer/PlayerView. | Real HTE CDN playback, buffering, seeking, controls, fullscreen, rotation, background/foreground, network loss and route disposal on devices. |
+| Audio / offline library | Media3 remains playback authority; Flutter owns user-facing player UI. Rights-checked download delivery and fresh-URL retry exist in source. | Queue identity, audio focus, Bluetooth/headset, notifications, service recreation, download cancellation/deletion, offline playback and no persisted signed URLs. |
+| Founder Studio | Flutter owner console contains Overview, Music, Videos, Artists, Releases, Bookings, Inbox, Analytics, AI Ad Studio, Marketing and Download branding sections; role check is source-present. | Real owner/non-owner sessions; verify RLS and real CRUD, uploads, publish/delete, bookings, inbox, analytics, marketing and download-branding actions. |
+| Settings / Member Centre / Account | Flutter-owned route sources are present. | Test discoverability, back stack, auth transitions, profile editing, membership rights, accessibility and state persistence. |
+| HTE Assistant | Flutter assistant page connects to native Sherpa-ONNX ASR, Kokoro int8 TTS and Piper low-memory fallback; online answers use authenticated HTE-only gateway. | Model checksum/install/resume, microphone permission, ASR/TTS, voice selection, stop/interruption, low-memory behavior, privacy notice, HTE-only answer policy and offline/online distinction. |
+| Auth | Flutter and native Supabase clients synchronize session state. OAuth redirect mismatch has been corrected in native client/intent handler; a regression test was added. | Test password and Google OAuth, callback routing, cross-account switching, refresh-token rotation, sign-out and session restore on device. Confirm the exact callback is allowlisted in existing Supabase Auth settings; do not change production settings here. |
+| Security / backend | Existing Supabase identity and server-side role/rights checks are preserved. | Deno policy tests, Edge Function tests, RLS verification, CodeQL, secret scanning, URL policy and upload validation. No production migration/deployment. |
+| Website / SEO | GitHub Pages/Astro changes are retained in PR #239. | Fresh Astro build, canonical/robots/sitemap, responsive/accessibility and SEO checks; deploy only after separate approval. |
+| Signing / release | Package/version identity is configured for 4.3.1 build 55; release publishing flags remain disabled. | Compare signing certificate SHA-256 with production identity; verify same-package in-place upgrade on supported devices before any release. |
 
-## Latest CI evidence and correction
+## Confirmed repairs in this correction phase
 
-- Android workflow run `49563678506` checked out merge ref `22ffc1244ccd47fa32e1a071be5103220bb0e2dc`, containing PR head `fce2992e8d23283e88881a7434df6f0c1ca40c35`.
-- All API 34/35/36 Android jobs failed in the Flutter validation step before Android SDK setup, AAR generation, Gradle compilation, emulator tests, lint or APK packaging.
-- Flutter reported 45 passing tests and one failure: `android_media_ports_test.dart` still expected the retired `openVideo` native Activity channel call.
-- Commit `4ae9de17756661e02a5c031c074fe0859dd14041` corrected that stale test to expect `flutter_embedded_video_required` and zero native channel calls. This correction has not yet been verified by a subsequent workflow run.
-- HTE Assistant workflow run `49563678243` failed at the same Flutter validation stage; its Deno allowlist, policy tests and type-check passed.
-- CodeQL run `49563678247`: JavaScript/TypeScript analysis passed; Java/Kotlin analysis was still in progress at the time of review.
-- Website validation, website redesign validation, temporary download delivery validation, Supabase migration/security SQL validation and HTE Sonic native DSP tests passed in that workflow batch. These results do not prove Android readiness.
-- Flutter dependency resolution reported four packages with newer versions incompatible with current constraints. Review compatibility deliberately; do not blindly upgrade or loosen dependency constraints.
+- Main Android workflow now runs Flutter dependency resolution, Dart formatting, Flutter analysis and Flutter tests on PRs. Android API 34/35/36 AAR/Gradle/instrumentation/lint jobs require manual `workflow_dispatch` with `run_android_build=true`.
+- HTE Assistant Deno source-policy/gateway checks remain automatic; its Android compile job requires manual `run_android_build=true`.
+- JavaScript/TypeScript CodeQL remains automatic; Android Java/Kotlin CodeQL requires manual `run_android_analysis=true`.
+- Native Supabase OAuth callback scheme/host now matches Flutter and the manifest: `com.hightechentertainment.app://flutter-auth-callback`.
+- Added `AuthRedirectUriTest.kt` to assert callback scheme, host and full URI.
+- Corrected the AAR script comment that incorrectly described the Flutter Gradle Kotlin DSL plugin as 6.4.2. Do not independently pin or downgrade the SDK-supplied plugin version.
 
-## Ordered next steps — do not skip
+## Previous CI evidence and limitations
 
-1. Finish source review for stale native video handoffs and stale tests; update this register and the Master Audit whenever evidence changes.
-2. Review the app-facing documents for contradictory pre-migration claims; preserve historical findings but clearly label superseded source states.
-3. Complete the static/source review of Flutter catalogue, YouTube and HTE-hosted players, Founder Studio authorization/actions, assistant bridge, offline download rights, and startup/lifecycle behavior.
-4. Only after steps 1–3 are complete, run Flutter formatting, analysis and the full Flutter test suite.
-5. If Flutter validation passes, run Android API 34/35/36 compilation, instrumentation, lint and packaging validation, followed by CodeQL and website/security checks.
-6. Complete physical-device and real-account acceptance.
-7. Verify production signing certificate continuity and same-package in-place upgrade.
-8. Only then consider marking PR #239 ready, merging, deployment or APK publication. Each production action requires its own approval and applicable checks.
+- Automatic PR Android run `49566262232` passed Flutter validation on API 36 and installed Android SDK 37, then failed during Flutter module AAR generation while Gradle resolved Kotlin DSL plugin marker version 6.6.4. Native app Gradle compilation, unit tests, instrumentation, lint and APK packaging were not reached on that job. API 34/35 were still in progress at the last status check.
+- The plugin version exists; the exact runner-side artifact repository/network resolution failure remains undiagnosed. Do not blindly downgrade Flutter or Gradle. Diagnose using full dependency-resolution logs during an explicitly approved Android validation run.
+- The previous Flutter test failure was a stale test expecting the retired native video Activity handoff. The test was corrected to expect a fail-closed Flutter embedded route; a fresh Flutter-only validation is still required.
+- Earlier website validation, temporary download delivery, Supabase security SQL, HTE Sonic native DSP checks and JS/TS CodeQL checks passed in their recorded runs. They do not prove current Android or physical-device readiness.
+- No assistant claims of successful fresh Android build, physical-device playback, owner-account backend mutation, or production signing verification are made.
 
-**Current decision:** No fresh Android build has been deliberately started after commit `4ae9de17756661e02a5c031c074fe0859dd14041`. The previous automatic PR workflow failure is recorded above. No merge, release, APK publication or Supabase deployment is authorised.
+## Ordered gates
+
+1. Complete the source audit and repair all confirmed defects. Keep native Compose UI files/dependencies permanently absent.
+2. Synchronize this register, the master audit, HTE Assistant architecture and app-facing documentation.
+3. Review Flutter route completeness, YouTube/Media3 embedded playback, Founder Studio real actions/RLS, auth/session lifecycle, assistant bridge, audio/download rights and accessibility.
+4. Run Flutter format, analysis and the complete Flutter test suite. The PR workflow must not generate Android AARs or invoke Gradle.
+5. If a new issue appears, return to correction mode; update source and documents before repeating Flutter-only checks.
+6. Only after the correction/document gate and Flutter checks pass, obtain explicit approval before manually dispatching Android API 34/35/36 compilation, instrumentation and lint.
+7. Complete Android Java/Kotlin CodeQL, security/backend checks and physical-device acceptance.
+8. Verify production signer continuity and same-package in-place upgrade.
+9. Only then consider PR review/merge, deployment or APK publication. Each production action requires separate approval.
+
+**Current decision:** PR #239 remains open and draft. No Android build has been manually dispatched in this correction phase. Automatic earlier CI runs were triggered by PR updates; no merge, Supabase deployment, production signing, APK publication or release is authorized.
