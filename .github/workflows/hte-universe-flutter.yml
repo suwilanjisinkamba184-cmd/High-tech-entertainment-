@@ -46,6 +46,9 @@ jobs:
         working-directory: hte-universe-flutter
     steps:
       - uses: actions/checkout@v7
+      - name: Enforce permanent Flutter-only UI architecture
+        working-directory: .
+        run: bash .github/scripts/verify-hte-flutter-only-ui.sh
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
