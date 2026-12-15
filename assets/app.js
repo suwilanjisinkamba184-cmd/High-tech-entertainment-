@@ -75,7 +75,7 @@ function renderPublic(){
  let timeoutId;
  try{
   const results=await Promise.race([
-   Promise.allSettled(targets.map(target=>rows(target[0],target[2],target[0]!=='artists'))),
+   Promise.allSettled(targets.map(target=>rows(target[0],target[2],true))),
    new Promise((_,reject)=>{timeoutId=window.setTimeout(()=>reject(new Error('The music catalogue request timed out after 12 seconds.')),12000)})
   ]);
   const values={tracks,artists,releases};let failed=[];
@@ -181,7 +181,6 @@ async function profileLoad(){const u=session?.user;if(!u)throw Error('No authent
    await withTimeout(resolveAvatar(),10000,'Profile image request timed out.');
    if(revision!==authRevision)return;
    updateUserUI();
-   if(location.pathname.includes('/account/')){await withTimeout(loadAccountDownloads(),15000,'Downloads are taking too long to load.');await withTimeout(loadAccountActivity(),20000,'Member activity is taking too long to load.')}
    if(revision!==authRevision)return;
   }catch(e){
    if(revision!==authRevision)return;
@@ -190,6 +189,13 @@ async function profileLoad(){const u=session?.user;if(!u)throw Error('No authent
    updateUserUI();
    const message=e.message||'Supabase profile access failed';
    notice($('#profile-status')||$('[data-auth-status]'),'You are signed in, but your profile could not be loaded yet. '+message,'error');
+  }
+  if(location.pathname.includes('/account/')){
+   const panelLoads=await Promise.allSettled([
+    withTimeout(loadAccountDownloads(),15000,'Downloads are taking too long to load.'),
+    withTimeout(loadAccountActivity(),20000,'Member activity is taking too long to load.')
+   ]);
+   panelLoads.forEach((result,index)=>{if(result.status==='rejected')logDiagnostic(index===0?'HTE account downloads panel failed':'HTE account activity panel failed',result.reason)});
   }
  }
  if(u&&!location.pathname.includes('/admin/')&&!location.pathname.includes('/account/')){
