@@ -71,8 +71,8 @@ Deno.serve(async (req) => {
   if (!metadataResponse.ok) return reply({ error: "YouTube could not verify this video right now." }, 502);
   const metadata = await metadataResponse.json();
   const item = metadata.items?.[0];
-  if (!item || item.status?.privacyStatus !== "public" || item.snippet?.liveBroadcastContent === "upcoming") {
-    return reply({ error: "Only publicly available YouTube videos can be submitted." }, 422);
+  if (!item || item.status?.privacyStatus !== "public" || item.status?.embeddable !== true || item.snippet?.liveBroadcastContent === "upcoming") {
+    return reply({ error: "Only publicly available YouTube videos that allow embedding can be submitted." }, 422);
   }
 
   const snippet = item.snippet;
