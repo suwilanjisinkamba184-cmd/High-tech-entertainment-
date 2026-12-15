@@ -43,7 +43,6 @@
             </intent-filter>
         </activity>
         <activity android:name=".HteDiagnosticsActivity" android:exported="false" android:label="HTE Diagnostics" />
-        <activity android:name=".media.HteVideoPlayerActivity" android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize" android:theme="@style/Theme.HteUniverse" />
         <service android:name=".media.HtePlaybackService" android:exported="true"
             android:foregroundServiceType="mediaPlayback" tools:ignore="ExportedService">
             <intent-filter><action android:name="androidx.media3.session.MediaSessionService" /></intent-filter>
