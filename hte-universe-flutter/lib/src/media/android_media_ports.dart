@@ -15,23 +15,18 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
   Future<void> open(HteMediaItem item) async {
     _lastItem = item;
     final youtubeId = HteMediaUrlPolicy.youtubeVideoId(item.sourceUrl);
-    if (youtubeId != null || item.sourcePlatform.toLowerCase() == 'youtube') {
-      // YouTube playback must use the official embedded IFrame Player inside
-      // the Flutter video screen. Never launch the YouTube app or browser.
-      throw PlatformException(
-        code: 'youtube_embedded_player_required',
-        message: 'This YouTube video cannot be played until the embedded player is available.',
-      );
-    }
-    await _methods.invokeMethod<void>('openVideo', {
-      'mediaId': item.id,
-      'sourceUrl': item.sourceUrl,
-    });
+    throw PlatformException(
+      code: youtubeId != null || item.sourcePlatform.toLowerCase() == 'youtube'
+          ? 'youtube_embedded_player_required'
+          : 'flutter_embedded_video_required',
+      message: 'Open videos through the Flutter-owned provider player route.',
+    );
   }
 
   @override
   Future<void> close() async {
-    await _methods.invokeMethod<void>('closeVideo');
+    // Flutter owns the embedded player widget lifecycle. There is no native
+    // video Activity to launch or close.
   }
 
   @override
