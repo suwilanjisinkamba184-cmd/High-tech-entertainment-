@@ -7,6 +7,7 @@ on:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
       - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/scripts/verify-hte-flutter-only-ui.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-flutter.yml"
