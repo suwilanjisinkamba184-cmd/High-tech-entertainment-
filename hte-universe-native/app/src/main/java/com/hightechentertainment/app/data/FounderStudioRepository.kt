@@ -1,6 +1,6 @@
 package com.hightechentertainment.app.data
 
-import com.hightechentertainment.app.requireFounderVideoRightsConfirmed
+import com.hightechentertainment.app.validateFounderVideoUpload
 
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
@@ -320,9 +320,8 @@ class FounderStudioRepository {
         rightsConfirmed: Boolean
     ) {
         requireOwner()
-        requireFounderVideoRightsConfirmed(rightsConfirmed)
+        validateFounderVideoUpload(rightsConfirmed, mimeType, size)
         require(title.isNotBlank()) { "Enter a video title." }
-        require(size > 0L && size <= 500L * 1024L * 1024L) { "Video files must be between 1 byte and 500 MB." }
         val extension = extensionFor(mimeType, "mp4")
         val path = "videos/${UUID.randomUUID()}.$extension"
         val videoUrl = uploadStream("hte-videos", path, input, size, mimeType)
