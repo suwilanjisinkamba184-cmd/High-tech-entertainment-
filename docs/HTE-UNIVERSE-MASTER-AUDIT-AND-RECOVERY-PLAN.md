@@ -308,7 +308,7 @@ The founder-only `submit-public-video` Edge Function now requires YouTube Data A
 
 ### Founder Studio video upload rights gate repaired
 
-The Founder Studio HTE-hosted video upload form previously allowed upload without a rights attestation. The Flutter form now requires the owner to confirm that they own the video or have permission to upload/distribute it. The native platform bridge passes the attestation into `FounderStudioRepository.uploadVideo`, which rejects a missing/false value before uploading to HTE storage. A native unit test covers the fail-closed policy. Video records remain unpublished drafts until owner approval. This source repair does not add or alter Supabase columns, policies or production data.
+The Founder Studio HTE-hosted video upload form previously allowed upload without a rights attestation. The Flutter form now requires the owner to confirm that they own the video or have permission to upload/distribute it. Flutter validates MP4/M4V/MOV/WebM MIME types and the 1-byte–500 MB size range before uploading optional artwork; the native platform bridge passes the attestation into `FounderStudioRepository.uploadVideo`, which independently revalidates rights, MIME type and size before uploading to HTE storage. Native unit tests cover the fail-closed policy. Video records remain unpublished drafts until owner approval. This source repair does not add or alter Supabase columns, policies or production data.
 
 ### OAuth callback mismatch repaired
 
