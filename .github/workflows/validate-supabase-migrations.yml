@@ -21,6 +21,10 @@ jobs:
     name: Clean local migration replay and database tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # GitHub-hosted runners may already have PostgreSQL bound to Supabase's default 54322.
+    # Override only the local CI stack port; supabase status supplies the resulting DB_URL.
+    env:
+      SUPABASE_DB_PORT: 55432
     steps:
       - name: Check out PR source
         uses: actions/checkout@v7
