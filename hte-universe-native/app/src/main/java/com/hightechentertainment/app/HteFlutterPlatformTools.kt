@@ -105,6 +105,7 @@ class HteFlutterPlatformTools(
                         size = size,
                         mimeType = mime,
                         thumbnailUrl = optionalString(call, "thumbnailUrl"),
+                        rightsConfirmed = call.argument<Boolean>("rightsConfirmed") == true,
                     )
                 } ?: error("Could not open the selected video file.")
             }
