@@ -7,8 +7,8 @@ import 'media_ports.dart';
 /// The Dart layer sends commands; the native service owns the player and queue.
 class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
   HteAndroidAudioPlaybackPort()
-      : _methods = const MethodChannel('hte.universe/media'),
-        _events = const EventChannel('hte.universe/playback');
+    : _methods = const MethodChannel('hte.universe/media'),
+      _events = const EventChannel('hte.universe/playback');
 
   final MethodChannel _methods;
   final EventChannel _events;
@@ -17,7 +17,9 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
   Stream<HtePlaybackSnapshot> get snapshots => _events
       .receiveBroadcastStream()
       .where((event) => event is Map)
-      .map((event) => _decodeSnapshot(Map<Object?, Object?>.from(event as Map)));
+      .map(
+        (event) => _decodeSnapshot(Map<Object?, Object?>.from(event as Map)),
+      );
 
   static HtePlaybackSnapshot decodeSnapshot(Map<Object?, Object?> value) =>
       _decodeSnapshot(value);
@@ -48,13 +50,15 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
         final queueId = map['id'] as String? ?? '';
         final queueUrl = map['sourceUrl'] as String? ?? '';
         if (queueId.isEmpty || queueUrl.isEmpty) continue;
-        queue.add(HteMediaItem(
-          id: queueId,
-          title: map['title'] as String? ?? '',
-          artist: map['artist'] as String? ?? '',
-          sourceUrl: queueUrl,
-          artworkUrl: map['artworkUrl'] as String?,
-        ));
+        queue.add(
+          HteMediaItem(
+            id: queueId,
+            title: map['title'] as String? ?? '',
+            artist: map['artist'] as String? ?? '',
+            sourceUrl: queueUrl,
+            artworkUrl: map['artworkUrl'] as String?,
+          ),
+        );
       }
     }
     final repeatMode = switch (value['repeatMode']) {
@@ -66,8 +70,12 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
       currentItem: item,
       isPlaying: value['isPlaying'] as bool? ?? false,
       isBuffering: value['isBuffering'] as bool? ?? false,
-      position: Duration(milliseconds: (value['positionMs'] as num?)?.toInt() ?? 0),
-      duration: Duration(milliseconds: (value['durationMs'] as num?)?.toInt() ?? 0),
+      position: Duration(
+        milliseconds: (value['positionMs'] as num?)?.toInt() ?? 0,
+      ),
+      duration: Duration(
+        milliseconds: (value['durationMs'] as num?)?.toInt() ?? 0,
+      ),
       errorCode: value['errorCode'] as String?,
       shuffleEnabled: value['shuffleEnabled'] as bool? ?? false,
       repeatMode: repeatMode,
@@ -78,15 +86,20 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
 
   @override
   Future<void> setQueue(List<HteMediaItem> items, {int startIndex = 0}) async {
-    if (items.isEmpty) throw ArgumentError.value(items, 'items', 'Queue cannot be empty');
+    if (items.isEmpty)
+      throw ArgumentError.value(items, 'items', 'Queue cannot be empty');
     await _methods.invokeMethod<void>('setQueue', {
-      'items': items.map((item) => {
-        'id': item.id,
-        'title': item.title,
-        'artist': item.artist,
-        'sourceUrl': item.sourceUrl,
-        'artworkUrl': item.artworkUrl,
-      }).toList(growable: false),
+      'items': items
+          .map(
+            (item) => {
+              'id': item.id,
+              'title': item.title,
+              'artist': item.artist,
+              'sourceUrl': item.sourceUrl,
+              'artworkUrl': item.artworkUrl,
+            },
+          )
+          .toList(growable: false),
       'startIndex': startIndex,
     });
   }
@@ -98,10 +111,9 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
   Future<void> pause() => _methods.invokeMethod<void>('pause');
 
   @override
-  Future<void> seek(Duration position) => _methods.invokeMethod<void>(
-        'seek',
-        {'positionMs': position.inMilliseconds.clamp(0, 1 << 62).toInt()},
-      );
+  Future<void> seek(Duration position) => _methods.invokeMethod<void>('seek', {
+    'positionMs': position.inMilliseconds.clamp(0, 1 << 62).toInt(),
+  });
 
   @override
   Future<void> skipNext() => _methods.invokeMethod<void>('skipNext');

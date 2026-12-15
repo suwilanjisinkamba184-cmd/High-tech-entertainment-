@@ -13,9 +13,9 @@ void main() {
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(startupChannel, (call) async {
-      calls.add(call.method);
-      return true;
-    });
+          calls.add(call.method);
+          return true;
+        });
   });
 
   tearDown(() {
@@ -23,7 +23,9 @@ void main() {
         .setMockMethodCallHandler(startupChannel, null);
   });
 
-  testWidgets('mounts the application underneath the single branded splash', (tester) async {
+  testWidgets('mounts the application underneath the single branded splash', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       const MaterialApp(
         home: HteStartupGate(

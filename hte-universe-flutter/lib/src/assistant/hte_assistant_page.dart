@@ -35,9 +35,13 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
   @override
   void initState() {
     super.initState();
-    _subscription = _voice.events.listen(_handleEvent, onError: (Object error) {
-      if (mounted) setState(() => _error = 'HTE AI voice events are unavailable.');
-    });
+    _subscription = _voice.events.listen(
+      _handleEvent,
+      onError: (Object error) {
+        if (mounted)
+          setState(() => _error = 'HTE AI voice events are unavailable.');
+      },
+    );
     _loadVoiceOptions();
   }
 
@@ -50,7 +54,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
           .toList(growable: false);
       final recommended = options['recommendedVoiceId'] as String? ?? '';
       final selected = options['selectedVoiceId'] as String? ?? recommended;
-      final voiceId = voices.any((voice) => voice['id'] == selected) ? selected : recommended;
+      final voiceId = voices.any((voice) => voice['id'] == selected)
+          ? selected
+          : recommended;
       final ready = voiceId.isNotEmpty && await _voice.modelsReady(voiceId);
       if (!mounted) return;
       setState(() {
@@ -58,7 +64,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _voiceId = voiceId;
         _lowRam = options['lowRamDevice'] == true;
         _modelsReady = ready;
-        _status = ready ? 'Offline voice models ready' : 'Install the offline voice models to begin';
+        _status = ready
+            ? 'Offline voice models ready'
+            : 'Install the offline voice models to begin';
         _loading = false;
       });
     } on PlatformException catch (error) {
@@ -82,7 +90,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         setState(() => _status = message);
         break;
       case 'wake':
-        setState(() => _status = 'HTE AI is awake — listening for your request');
+        setState(
+          () => _status = 'HTE AI is awake — listening for your request',
+        );
         break;
       case 'command':
         unawaited(_processCommand(message));
@@ -109,10 +119,15 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _modelsReady = ready;
         _progress = '';
         _error = null;
-        _status = ready ? 'Offline voice models ready' : 'Install the selected voice models';
+        _status = ready
+            ? 'Offline voice models ready'
+            : 'Install the selected voice models';
       });
     } on PlatformException catch (error) {
-      if (mounted) setState(() => _error = error.message ?? 'The voice could not be selected.');
+      if (mounted)
+        setState(
+          () => _error = error.message ?? 'The voice could not be selected.',
+        );
     }
   }
 
@@ -129,11 +144,19 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       if (!mounted) return;
       setState(() {
         _modelsReady = ready;
-        _status = ready ? 'Offline voice models ready' : 'Voice model verification did not complete';
-        if (!ready) _error = 'The downloaded voice files did not pass the final integrity check.';
+        _status = ready
+            ? 'Offline voice models ready'
+            : 'Voice model verification did not complete';
+        if (!ready)
+          _error =
+              'The downloaded voice files did not pass the final integrity check.';
       });
     } on PlatformException catch (error) {
-      if (mounted) setState(() => _error = error.message ?? 'Offline voice models could not be installed.');
+      if (mounted)
+        setState(
+          () => _error =
+              error.message ?? 'Offline voice models could not be installed.',
+        );
     } finally {
       if (mounted) setState(() => _installing = false);
     }
@@ -151,7 +174,8 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       if (!granted) {
         throw PlatformException(
           code: 'microphone_permission_denied',
-          message: 'Microphone permission is required. Allow it in Android app settings, then try again.',
+          message:
+              'Microphone permission is required. Allow it in Android app settings, then try again.',
         );
       }
       await _voice.startListening(_voiceId);
@@ -160,7 +184,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _listening = true;
         _status = 'Listening locally — say Hey HTE';
       });
-      await _voice.speak('HTE AI is ready. Say Hey HTE, then tell me what you need.');
+      await _voice.speak(
+        'HTE AI is ready. Say Hey HTE, then tell me what you need.',
+      );
     } on PlatformException catch (error) {
       if (mounted) {
         setState(() {
@@ -186,11 +212,16 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       if (!mounted) return;
       setState(() {
         _response = answer;
-        _status = _listening ? 'Listening locally — say Hey HTE' : 'HTE AI is on standby';
+        _status = _listening
+            ? 'Listening locally — say Hey HTE'
+            : 'HTE AI is on standby';
       });
       if (_listening) await _voice.speak(answer);
     } catch (error) {
-      if (mounted) setState(() => _error = 'HTE AI could not complete that request: $error');
+      if (mounted)
+        setState(
+          () => _error = 'HTE AI could not complete that request: $error',
+        );
     }
   }
 
@@ -234,7 +265,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         title: const Text('HTE AI Voice Assistant'),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator(color: Color(0xFFC5A45A)))
+          ? const Center(
+              child: CircularProgressIndicator(color: Color(0xFFC5A45A)),
+            )
           : SafeArea(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(18, 12, 18, 28),
@@ -251,28 +284,53 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                       children: [
                         const Row(
                           children: [
-                            Icon(Icons.graphic_eq_rounded, color: Color(0xFFC5A45A), size: 28),
+                            Icon(
+                              Icons.graphic_eq_rounded,
+                              color: Color(0xFFC5A45A),
+                              size: 28,
+                            ),
                             SizedBox(width: 10),
                             Expanded(
                               child: Text(
                                 'LOCAL VOICE CORE',
-                                style: TextStyle(color: Color(0xFFC5A45A), fontWeight: FontWeight.w800, letterSpacing: 1.5),
+                                style: TextStyle(
+                                  color: Color(0xFFC5A45A),
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 1.5,
+                                ),
                               ),
                             ),
                           ],
                         ),
                         const SizedBox(height: 12),
-                        Text(_status, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                        Text(
+                          _status,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                         const SizedBox(height: 7),
                         Text(
                           'Wake phrase detection, speech recognition and voice output run on this device. The microphone is active only during an assistant session. Knowledge questions use the approved HTE Assistant service.',
-                          style: TextStyle(color: Colors.grey.shade400, fontSize: 12, height: 1.45),
+                          style: TextStyle(
+                            color: Colors.grey.shade400,
+                            fontSize: 12,
+                            height: 1.45,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 18),
-                  const Text('ASSISTANT VOICE', style: TextStyle(color: Color(0xFFC5A45A), fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+                  const Text(
+                    'ASSISTANT VOICE',
+                    style: TextStyle(
+                      color: Color(0xFFC5A45A),
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   DropdownButtonFormField<String>(
                     initialValue: _voiceId.isEmpty ? null : _voiceId,
@@ -287,7 +345,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                         DropdownMenuItem<String>(
                           value: voice['id'] as String,
                           enabled: !_lowRam || voice['lowMemory'] == true,
-                          child: Text(voice['label'] as String? ?? voice['id'] as String),
+                          child: Text(
+                            voice['label'] as String? ?? voice['id'] as String,
+                          ),
                         ),
                     ],
                     onChanged: _listening || _installing ? null : _selectVoice,
@@ -295,7 +355,13 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                   if (selectedVoiceDescription != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 7),
-                      child: Text(selectedVoiceDescription, style: TextStyle(color: Colors.grey.shade400, fontSize: 11)),
+                      child: Text(
+                        selectedVoiceDescription,
+                        style: TextStyle(
+                          color: Colors.grey.shade400,
+                          fontSize: 11,
+                        ),
+                      ),
                     ),
                   const SizedBox(height: 18),
                   if (!_modelsReady) ...[
@@ -303,30 +369,63 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                       _lowRam
                           ? 'Install the lightweight offline speech and Piper voice models. Allow approximately 160 MB of free storage.'
                           : 'Install the offline speech-recognition and selected voice models once. Allow approximately 450 MB of free storage for the full voice pack.',
-                      style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+                      style: TextStyle(
+                        color: Colors.grey.shade400,
+                        fontSize: 12,
+                      ),
                     ),
-                    if (_progress.isNotEmpty) Padding(
-                      padding: const EdgeInsets.only(top: 9),
-                      child: Text(_progress, style: const TextStyle(color: Color(0xFFC5A45A), fontSize: 11)),
-                    ),
-                    if (_installing) const Padding(
-                      padding: EdgeInsets.only(top: 10),
-                      child: LinearProgressIndicator(color: Color(0xFFC5A45A), backgroundColor: Color(0xFF30343A)),
-                    ),
+                    if (_progress.isNotEmpty)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 9),
+                        child: Text(
+                          _progress,
+                          style: const TextStyle(
+                            color: Color(0xFFC5A45A),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ),
+                    if (_installing)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 10),
+                        child: LinearProgressIndicator(
+                          color: Color(0xFFC5A45A),
+                          backgroundColor: Color(0xFF30343A),
+                        ),
+                      ),
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       onPressed: _installing ? null : _installModels,
                       icon: const Icon(Icons.download_rounded),
-                      label: Text(_installing ? 'Installing voice models…' : 'Install offline voice models'),
-                      style: FilledButton.styleFrom(backgroundColor: const Color(0xFFC5A45A), foregroundColor: Colors.black),
+                      label: Text(
+                        _installing
+                            ? 'Installing voice models…'
+                            : 'Install offline voice models',
+                      ),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: const Color(0xFFC5A45A),
+                        foregroundColor: Colors.black,
+                      ),
                     ),
                   ] else ...[
                     FilledButton.icon(
-                      onPressed: _starting ? null : (_listening ? _stopListening : _startListening),
-                      icon: Icon(_listening ? Icons.stop_rounded : Icons.mic_rounded),
-                      label: Text(_starting ? 'Starting…' : (_listening ? 'Stop listening' : 'Start listening')),
+                      onPressed: _starting
+                          ? null
+                          : (_listening ? _stopListening : _startListening),
+                      icon: Icon(
+                        _listening ? Icons.stop_rounded : Icons.mic_rounded,
+                      ),
+                      label: Text(
+                        _starting
+                            ? 'Starting…'
+                            : (_listening
+                                  ? 'Stop listening'
+                                  : 'Start listening'),
+                      ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: _listening ? const Color(0xFF8E3434) : const Color(0xFFC5A45A),
+                        backgroundColor: _listening
+                            ? const Color(0xFF8E3434)
+                            : const Color(0xFFC5A45A),
                         foregroundColor: Colors.white,
                         minimumSize: const Size.fromHeight(50),
                       ),
@@ -334,19 +433,45 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                   ],
                   if (_transcript.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    const Text('YOU SAID', style: TextStyle(color: Color(0xFFC5A45A), fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    const Text(
+                      'YOU SAID',
+                      style: TextStyle(
+                        color: Color(0xFFC5A45A),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(_transcript, style: const TextStyle(color: Colors.white)),
+                    Text(
+                      _transcript,
+                      style: const TextStyle(color: Colors.white),
+                    ),
                   ],
                   if (_response.isNotEmpty) ...[
                     const SizedBox(height: 18),
-                    const Text('HTE AI RESPONSE', style: TextStyle(color: Color(0xFFC5A45A), fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                    const Text(
+                      'HTE AI RESPONSE',
+                      style: TextStyle(
+                        color: Color(0xFFC5A45A),
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                      ),
+                    ),
                     const SizedBox(height: 6),
-                    Text(_response, style: const TextStyle(color: Colors.white, height: 1.4)),
+                    Text(
+                      _response,
+                      style: const TextStyle(color: Colors.white, height: 1.4),
+                    ),
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 16),
-                    Text(_error!, style: const TextStyle(color: Color(0xFFFFA0A0), fontSize: 12)),
+                    Text(
+                      _error!,
+                      style: const TextStyle(
+                        color: Color(0xFFFFA0A0),
+                        fontSize: 12,
+                      ),
+                    ),
                   ],
                 ],
               ),

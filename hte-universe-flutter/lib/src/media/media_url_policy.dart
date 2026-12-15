@@ -4,14 +4,35 @@ abstract final class HteMediaUrlPolicy {
   static const _hteStorageHost = 'wqrxacjbsldbnoekbkbf.supabase.co';
 
   static const _audioExtensions = {
-    '.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus', '.webm', '.m3u8',
+    '.mp3',
+    '.m4a',
+    '.aac',
+    '.wav',
+    '.flac',
+    '.ogg',
+    '.opus',
+    '.webm',
+    '.m3u8',
   };
 
-  static const _videoExtensions = {'.mp4', '.m4v', '.mov', '.webm', '.m3u8', '.mpd'};
+  static const _videoExtensions = {
+    '.mp4',
+    '.m4v',
+    '.mov',
+    '.webm',
+    '.m3u8',
+    '.mpd',
+  };
 
   static const _externalHosts = {
-    'spotify.com', 'spotify.link', 'youtube.com', 'youtu.be',
-    'youtube-nocookie.com', 'soundcloud.com', 'audiomack.com', 'boomplay.com',
+    'spotify.com',
+    'spotify.link',
+    'youtube.com',
+    'youtu.be',
+    'youtube-nocookie.com',
+    'soundcloud.com',
+    'audiomack.com',
+    'boomplay.com',
   };
 
   static Uri? parseSecureUri(String? value) {
@@ -40,7 +61,8 @@ abstract final class HteMediaUrlPolicy {
   /// Spotify pages are never accepted as direct audio streams.
   static Uri? spotifyTrackUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || uri.host.toLowerCase() != 'open.spotify.com') return null;
+    if (uri == null || uri.host.toLowerCase() != 'open.spotify.com')
+      return null;
     final segments = uri.pathSegments
         .where((segment) => segment.isNotEmpty)
         .toList(growable: false);
@@ -53,7 +75,8 @@ abstract final class HteMediaUrlPolicy {
 
   static Uri? directAudioUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri))
+      return null;
     final path = uri.path.toLowerCase();
     if (!_isStorageObject(uri, const {'hte-audio'}) ||
         !_audioExtensions.any(path.endsWith)) {
@@ -73,14 +96,21 @@ abstract final class HteMediaUrlPolicy {
     if (!uri.path.toLowerCase().contains('/requests/')) return null;
     if (uri.queryParameters['token']?.isNotEmpty != true) return null;
     const downloadExtensions = {
-      '.mp3', '.m4a', '.aac', '.wav', '.ogg', '.webm', '.flac',
+      '.mp3',
+      '.m4a',
+      '.aac',
+      '.wav',
+      '.ogg',
+      '.webm',
+      '.flac',
     };
     return downloadExtensions.any(uri.path.toLowerCase().endsWith) ? uri : null;
   }
 
   static Uri? directVideoUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) return null;
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri))
+      return null;
     final path = uri.path.toLowerCase();
     if (!_isStorageObject(uri, const {'hte-video', 'hte-videos'})) return null;
     return _videoExtensions.any(path.endsWith) ? uri : null;

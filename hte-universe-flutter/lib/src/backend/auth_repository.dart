@@ -9,7 +9,9 @@ import 'auth_session_policy.dart';
 
 abstract final class HteAuthRepository {
   static SupabaseClient get _client => Supabase.instance.client;
-  static const MethodChannel _nativeChannel = MethodChannel('hte.universe/navigation');
+  static const MethodChannel _nativeChannel = MethodChannel(
+    'hte.universe/navigation',
+  );
   static Future<void>? _bridgeInitialization;
   static Future<void> _nativeAuthQueue = Future<void>.value();
   static int _nativeAuthRevision = 0;
@@ -29,10 +31,12 @@ abstract final class HteAuthRepository {
     _client.auth.stopAutoRefresh();
     try {
       final existing = _client.auth.currentSession;
-      final nativeSession = await _nativeChannel.invokeMapMethod<String, dynamic>('getNativeSession');
+      final nativeSession = await _nativeChannel
+          .invokeMapMethod<String, dynamic>('getNativeSession');
       final nativeRefreshToken = nativeSession?['refreshToken'] as String?;
       final nativeUserId = nativeSession?['userId'] as String?;
-      final hasNativeSession = nativeRefreshToken != null && nativeRefreshToken.isNotEmpty;
+      final hasNativeSession =
+          nativeRefreshToken != null && nativeRefreshToken.isNotEmpty;
 
       // The native client is the fallback authority. If it holds a different
       // account, import it before any Flutter refresh can overwrite that account.
@@ -62,7 +66,6 @@ abstract final class HteAuthRepository {
     } finally {
       _client.auth.startAutoRefresh();
     }
-
   }
 
   static Future<void> syncAuthStateToNative(AuthState state) {
@@ -85,17 +88,23 @@ abstract final class HteAuthRepository {
         await _syncSessionToNative(current);
       }
     });
-    _nativeAuthQueue = next.then<void>((_) {}, onError: (Object error, StackTrace stack) {
-      debugPrint('HTE native auth queue deferred: $error');
-    });
+    _nativeAuthQueue = next.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stack) {
+        debugPrint('HTE native auth queue deferred: $error');
+      },
+    );
     return next;
   }
 
   static Future<void> _importNativeSessionIfAvailable([
     Map<String, dynamic>? knownNativeSession,
   ]) async {
-    final nativeSession = knownNativeSession ??
-        await _nativeChannel.invokeMapMethod<String, dynamic>('getNativeSession');
+    final nativeSession =
+        knownNativeSession ??
+        await _nativeChannel.invokeMapMethod<String, dynamic>(
+          'getNativeSession',
+        );
     final refreshToken = nativeSession?['refreshToken'] as String?;
     if (refreshToken == null || refreshToken.isEmpty) return;
     await _client.auth.setSession(refreshToken);
@@ -104,13 +113,16 @@ abstract final class HteAuthRepository {
   }
 
   static Map<String, Object?> _sessionPayload(Session session) => {
-        'accessToken': session.accessToken,
-        'refreshToken': session.refreshToken,
-      };
+    'accessToken': session.accessToken,
+    'refreshToken': session.refreshToken,
+  };
 
   static Future<void> _syncSessionToNative(Session session) async {
     try {
-      await _nativeChannel.invokeMethod<void>('syncAuthSession', _sessionPayload(session));
+      await _nativeChannel.invokeMethod<void>(
+        'syncAuthSession',
+        _sessionPayload(session),
+      );
     } on MissingPluginException {
       // The native bridge is unavailable on this target.
     } on PlatformException catch (error) {
@@ -120,7 +132,9 @@ abstract final class HteAuthRepository {
 
   static Future<void> _syncSignedOutToNative() async {
     try {
-      await _nativeChannel.invokeMethod<void>('syncAuthSession', {'signedOut': true});
+      await _nativeChannel.invokeMethod<void>('syncAuthSession', {
+        'signedOut': true,
+      });
     } on MissingPluginException {
       // The native bridge is unavailable on this target.
     } on PlatformException {
@@ -146,12 +160,11 @@ abstract final class HteAuthRepository {
     required String password,
   }) async {
     if (email.trim().isEmpty || password.length < 8) {
-      throw const AuthException('Enter an email and a password with at least 8 characters.');
+      throw const AuthException(
+        'Enter an email and a password with at least 8 characters.',
+      );
     }
-    await _client.auth.signUp(
-      email: email.trim(),
-      password: password,
-    );
+    await _client.auth.signUp(email: email.trim(), password: password);
   }
 
   static Future<void> signInWithGoogle() async {
@@ -166,7 +179,6 @@ abstract final class HteAuthRepository {
 
   static Future<void> signOut() => _client.auth.signOut();
 }
-
 
 /// Owns the auth listener for the lifetime of the Flutter application.
 class HteAuthSessionSyncHost extends StatefulWidget {

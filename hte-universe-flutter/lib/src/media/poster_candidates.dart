@@ -11,7 +11,10 @@ List<String> htePosterCandidates({
   final seenUrls = <String>{};
   final supplied = HteMediaUrlPolicy.parseSecureUri(suppliedThumbnailUrl);
   if (supplied != null &&
-      RegExp(r'\.(jpg|jpeg|png|webp)$', caseSensitive: false).hasMatch(supplied.path)) {
+      RegExp(
+        r'\.(jpg|jpeg|png|webp)$',
+        caseSensitive: false,
+      ).hasMatch(supplied.path)) {
     final url = supplied.toString();
     if (seenUrls.add(url)) candidates.add(url);
   }

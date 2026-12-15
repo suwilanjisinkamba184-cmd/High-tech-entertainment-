@@ -23,15 +23,14 @@ class HtePlaylist {
   factory HtePlaylist.fromJson(
     Map<String, dynamic> json, {
     int trackCount = 0,
-  }) =>
-      HtePlaylist(
-        id: json['id']?.toString() ?? '',
-        name: json['name']?.toString() ?? 'Untitled playlist',
-        description: json['description']?.toString(),
-        isPublic: json['is_public'] == true,
-        updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
-        trackCount: trackCount,
-      );
+  }) => HtePlaylist(
+    id: json['id']?.toString() ?? '',
+    name: json['name']?.toString() ?? 'Untitled playlist',
+    description: json['description']?.toString(),
+    isPublic: json['is_public'] == true,
+    updatedAt: DateTime.tryParse(json['updated_at']?.toString() ?? ''),
+    trackCount: trackCount,
+  );
 }
 
 class HteLibrarySnapshot {
@@ -48,7 +47,7 @@ class HteLibrarySnapshot {
 /// read and write; the client never uses a service-role credential.
 class HteLibraryRepository {
   HteLibraryRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
@@ -56,7 +55,8 @@ class HteLibraryRepository {
 
   String _requireUserId() {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null) throw StateError('Sign in is required for your library.');
+    if (userId == null)
+      throw StateError('Sign in is required for your library.');
     return userId;
   }
 
@@ -100,11 +100,13 @@ class HteLibraryRepository {
       }
     }
 
-    return rows.map((row) {
-      final data = Map<String, dynamic>.from(row as Map);
-      final id = data['id']?.toString() ?? '';
-      return HtePlaylist.fromJson(data, trackCount: counts[id] ?? 0);
-    }).toList(growable: false);
+    return rows
+        .map((row) {
+          final data = Map<String, dynamic>.from(row as Map);
+          final id = data['id']?.toString() ?? '';
+          return HtePlaylist.fromJson(data, trackCount: counts[id] ?? 0);
+        })
+        .toList(growable: false);
   }
 
   Future<List<HteTrack>> loadPlaylistTracks(String playlistId) async {
@@ -114,7 +116,9 @@ class HteLibraryRepository {
         .select('track_id,position')
         .eq('playlist_id', playlistId)
         .order('position');
-    final ids = rows.map((row) => row['track_id'].toString()).toList(growable: false);
+    final ids = rows
+        .map((row) => row['track_id'].toString())
+        .toList(growable: false);
     return _loadTracks(ids);
   }
 
@@ -122,7 +126,9 @@ class HteLibraryRepository {
     if (ids.isEmpty) return const [];
     final rows = await _client
         .from('tracks')
-        .select('id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds')
+        .select(
+          'id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds',
+        )
         .eq('is_published', true)
         .inFilter('id', ids);
     final byId = <String, HteTrack>{};
@@ -131,15 +137,18 @@ class HteLibraryRepository {
       final track = HteTrack.fromJson(data);
       byId[track.id] = track;
     }
-    return ids.map((id) => byId[id]).whereType<HteTrack>().toList(growable: false);
+    return ids
+        .map((id) => byId[id])
+        .whereType<HteTrack>()
+        .toList(growable: false);
   }
 
   Future<void> addFavorite(String trackId) async {
     final userId = _requireUserId();
-    await _client.from('user_favorites').upsert(
-      {'user_id': userId, 'track_id': trackId},
-      onConflict: 'user_id,track_id',
-    );
+    await _client.from('user_favorites').upsert({
+      'user_id': userId,
+      'track_id': trackId,
+    }, onConflict: 'user_id,track_id');
     _notifyChanged();
   }
 
@@ -159,14 +168,17 @@ class HteLibraryRepository {
   }) async {
     final userId = _requireUserId();
     final cleanName = name.trim();
-    if (cleanName.isEmpty) throw ArgumentError.value(name, 'name', 'Playlist name is required.');
+    if (cleanName.isEmpty)
+      throw ArgumentError.value(name, 'name', 'Playlist name is required.');
     final cleanDescription = description?.trim();
     final row = await _client
         .from('playlists')
         .insert({
           'user_id': userId,
           'name': cleanName,
-          'description': cleanDescription == null || cleanDescription.isEmpty ? null : cleanDescription,
+          'description': cleanDescription == null || cleanDescription.isEmpty
+              ? null
+              : cleanDescription,
           'is_public': false,
         })
         .select('id,name,description,is_public,updated_at')
@@ -182,13 +194,16 @@ class HteLibraryRepository {
   }) async {
     final userId = _requireUserId();
     final cleanName = name.trim();
-    if (cleanName.isEmpty) throw ArgumentError.value(name, 'name', 'Playlist name is required.');
+    if (cleanName.isEmpty)
+      throw ArgumentError.value(name, 'name', 'Playlist name is required.');
     final cleanDescription = description?.trim();
     await _client
         .from('playlists')
         .update({
           'name': cleanName,
-          'description': cleanDescription == null || cleanDescription.isEmpty ? null : cleanDescription,
+          'description': cleanDescription == null || cleanDescription.isEmpty
+              ? null
+              : cleanDescription,
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', playlistId)
@@ -198,7 +213,11 @@ class HteLibraryRepository {
 
   Future<void> deletePlaylist(String playlistId) async {
     final userId = _requireUserId();
-    await _client.from('playlists').delete().eq('id', playlistId).eq('user_id', userId);
+    await _client
+        .from('playlists')
+        .delete()
+        .eq('id', playlistId)
+        .eq('user_id', userId);
     _notifyChanged();
   }
 
@@ -238,7 +257,10 @@ class HteLibraryRepository {
     }
   }
 
-  Future<void> removeTrackFromPlaylist(String playlistId, String trackId) async {
+  Future<void> removeTrackFromPlaylist(
+    String playlistId,
+    String trackId,
+  ) async {
     final userId = _requireUserId();
     await _client
         .from('playlist_tracks')

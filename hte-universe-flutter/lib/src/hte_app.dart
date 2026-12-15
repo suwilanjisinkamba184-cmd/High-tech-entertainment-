@@ -28,11 +28,12 @@ class HteApp extends StatelessWidget {
           child: content,
         );
       },
-      home: HteStartupGate(child: HteShell(backendConfigured: backendConfigured)),
+      home: HteStartupGate(
+        child: HteShell(backendConfigured: backendConfigured),
+      ),
     );
   }
 }
-
 
 /// Displays one branded Flutter splash while the application shell and native
 /// audio service initialise underneath it. The splash never delays shell startup.
@@ -46,27 +47,37 @@ class HteStartupGate extends StatefulWidget {
 }
 
 class _HteStartupGateState extends State<HteStartupGate> {
-  static const MethodChannel _startupChannel = MethodChannel('hte.universe/startup');
+  static const MethodChannel _startupChannel = MethodChannel(
+    'hte.universe/startup',
+  );
   Timer? _finishTimer;
   bool _visible = true;
 
   @override
   void initState() {
     super.initState();
-    unawaited(_startupChannel.invokeMethod<void>('startIntro').catchError((Object _) {}));
+    unawaited(
+      _startupChannel
+          .invokeMethod<void>('startIntro')
+          .catchError((Object _) {}),
+    );
     _finishTimer = Timer(const Duration(seconds: 15), _finish);
   }
 
   void _finish() {
     if (!mounted || !_visible) return;
     setState(() => _visible = false);
-    unawaited(_startupChannel.invokeMethod<void>('stopIntro').catchError((Object _) {}));
+    unawaited(
+      _startupChannel.invokeMethod<void>('stopIntro').catchError((Object _) {}),
+    );
   }
 
   @override
   void dispose() {
     _finishTimer?.cancel();
-    unawaited(_startupChannel.invokeMethod<void>('stopIntro').catchError((Object _) {}));
+    unawaited(
+      _startupChannel.invokeMethod<void>('stopIntro').catchError((Object _) {}),
+    );
     super.dispose();
   }
 
@@ -126,7 +137,9 @@ class _HteStartupGateState extends State<HteStartupGate> {
                             value: value,
                             minHeight: 3,
                             backgroundColor: const Color(0x33BFC3C7),
-                            valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFFC5A45A)),
+                            valueColor: const AlwaysStoppedAnimation<Color>(
+                              Color(0xFFC5A45A),
+                            ),
                           ),
                         ),
                       ),

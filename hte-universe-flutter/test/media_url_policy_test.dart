@@ -14,20 +14,35 @@ void main() {
 
     test('rejects cleartext and malformed media URLs', () {
       expect(
-        HteMediaUrlPolicy.directAudioUri('http://wqrxacjbsldbnoekbkbf.supabase.co/track.mp3'),
+        HteMediaUrlPolicy.directAudioUri(
+          'http://wqrxacjbsldbnoekbkbf.supabase.co/track.mp3',
+        ),
         isNull,
       );
       expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
     });
 
-    test('rejects direct media files hosted outside HTE storage or in the wrong bucket', () {
-      expect(HteMediaUrlPolicy.directAudioUri('https://attacker.example/track.mp3'), isNull);
-      expect(HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/clip.mp4'), isNull);
-      expect(
-        HteMediaUrlPolicy.directAudioUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/audio/track.mp3'),
-        isNull,
-      );
-    });
+    test(
+      'rejects direct media files hosted outside HTE storage or in the wrong bucket',
+      () {
+        expect(
+          HteMediaUrlPolicy.directAudioUri(
+            'https://attacker.example/track.mp3',
+          ),
+          isNull,
+        );
+        expect(
+          HteMediaUrlPolicy.directVideoUri('https://cdn.example.com/clip.mp4'),
+          isNull,
+        );
+        expect(
+          HteMediaUrlPolicy.directAudioUri(
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/audio/track.mp3',
+          ),
+          isNull,
+        );
+      },
+    );
 
     test('temporary downloads require a signed private staging URL', () {
       expect(
@@ -73,23 +88,33 @@ void main() {
 
     test('accepts direct hosted video files but rejects provider pages', () {
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4'),
+        HteMediaUrlPolicy.directVideoUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
+        ),
         isNotNull,
       );
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/live.m3u8'),
+        HteMediaUrlPolicy.directVideoUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/live.m3u8',
+        ),
         isNotNull,
       );
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/stream.mpd'),
+        HteMediaUrlPolicy.directVideoUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/stream.mpd',
+        ),
         isNotNull,
       );
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://www.youtube.com/watch?v=abcdefghijk'),
+        HteMediaUrlPolicy.directVideoUri(
+          'https://www.youtube.com/watch?v=abcdefghijk',
+        ),
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.directVideoUri('https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/page.html'),
+        HteMediaUrlPolicy.directVideoUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/page.html',
+        ),
         isNull,
       );
     });
@@ -98,7 +123,9 @@ void main() {
       const videoUrl = 'https://youtu.be/abcdefghijk';
       expect(HteMediaUrlPolicy.youtubeVideoId(videoUrl), 'abcdefghijk');
       expect(
-        HteMediaUrlPolicy.youtubeThumbnailCandidates(videoUrl).map((uri) => uri.path),
+        HteMediaUrlPolicy.youtubeThumbnailCandidates(
+          videoUrl,
+        ).map((uri) => uri.path),
         [
           '/vi/abcdefghijk/hqdefault.jpg',
           '/vi/abcdefghijk/sddefault.jpg',
@@ -117,7 +144,9 @@ void main() {
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.youtubeThumbnailCandidates('https://example.com/video'),
+        HteMediaUrlPolicy.youtubeThumbnailCandidates(
+          'https://example.com/video',
+        ),
         isEmpty,
       );
     });
@@ -129,7 +158,6 @@ void main() {
         isNull,
       );
     });
-
   });
 
   group('Spotify provider URL policy', () {
@@ -144,26 +172,36 @@ void main() {
 
     test('rejects non-track Spotify pages and non-canonical hosts', () {
       expect(
-        HteMediaUrlPolicy.spotifyTrackUri('https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC'),
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
+        ),
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.spotifyTrackUri('https://spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+        ),
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.spotifyTrackUri('http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'http://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+        ),
         isNull,
       );
     });
 
     test('rejects malformed track identifiers and credential-bearing URLs', () {
       expect(
-        HteMediaUrlPolicy.spotifyTrackUri('https://open.spotify.com/track/not-a-track-id'),
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://open.spotify.com/track/not-a-track-id',
+        ),
         isNull,
       );
       expect(
-        HteMediaUrlPolicy.spotifyTrackUri('https://user:password@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC'),
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://user:password@open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC',
+        ),
         isNull,
       );
     });

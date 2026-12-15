@@ -20,11 +20,14 @@ class HteHostedVideoPlayerPage extends StatefulWidget {
   final VoidCallback onUnavailable;
 
   @override
-  State<HteHostedVideoPlayerPage> createState() => _HteHostedVideoPlayerPageState();
+  State<HteHostedVideoPlayerPage> createState() =>
+      _HteHostedVideoPlayerPageState();
 }
 
 class _HteHostedVideoPlayerPageState extends State<HteHostedVideoPlayerPage> {
-  static const MethodChannel _events = MethodChannel('hte.universe/video-events');
+  static const MethodChannel _events = MethodChannel(
+    'hte.universe/video-events',
+  );
 
   @override
   void initState() {
@@ -33,7 +36,9 @@ class _HteHostedVideoPlayerPageState extends State<HteHostedVideoPlayerPage> {
   }
 
   Future<void> _handleNativeEvent(MethodCall call) async {
-    if (call.method == 'unavailable' && call.arguments == widget.mediaId && mounted) {
+    if (call.method == 'unavailable' &&
+        call.arguments == widget.mediaId &&
+        mounted) {
       widget.onUnavailable();
     }
   }
@@ -56,7 +61,10 @@ class _HteHostedVideoPlayerPageState extends State<HteHostedVideoPlayerPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(widget.artist, style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7))),
+            Text(
+              widget.artist,
+              style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7)),
+            ),
           ],
         ),
       ),
@@ -84,7 +92,11 @@ class _HteHostedVideoPlayerPageState extends State<HteHostedVideoPlayerPage> {
             padding: EdgeInsets.all(14),
             child: Row(
               children: [
-                Icon(Icons.verified_outlined, color: Color(0xFFC5A45A), size: 18),
+                Icon(
+                  Icons.verified_outlined,
+                  color: Color(0xFFC5A45A),
+                  size: 18,
+                ),
                 SizedBox(width: 8),
                 Expanded(
                   child: Text(

@@ -11,5 +11,6 @@ abstract final class HteSupabaseConfig {
     defaultValue: 'sb_publishable_hB_aRh-dnicpRQq3wiRtWg_JTdhmMda',
   );
 
-  static bool get isConfigured => url.startsWith('https://') && publishableKey.isNotEmpty;
+  static bool get isConfigured =>
+      url.startsWith('https://') && publishableKey.isNotEmpty;
 }

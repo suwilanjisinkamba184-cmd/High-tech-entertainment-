@@ -29,15 +29,16 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
   Future<void> retry() async {
     throw PlatformException(
       code: 'flutter_embedded_video_required',
-      message: 'Retry video playback from the Flutter-owned provider player route.',
+      message:
+          'Retry video playback from the Flutter-owned provider player route.',
     );
   }
 }
 
 class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
   HteAndroidOfflineMediaPort()
-      : _methods = const MethodChannel('hte.universe/media'),
-        _events = const EventChannel('hte.universe/downloads');
+    : _methods = const MethodChannel('hte.universe/media'),
+      _events = const EventChannel('hte.universe/downloads');
 
   final MethodChannel _methods;
   final EventChannel _events;
@@ -63,9 +64,12 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
       _ => HteDownloadStatus.failed,
     };
     return HteDownloadProgress(
-      mediaId: (record['mediaId'] as String?) ?? (record['id'] ?? '').toString(),
+      mediaId:
+          (record['mediaId'] as String?) ?? (record['id'] ?? '').toString(),
       bytesReceived: (record['downloadedBytes'] as num?)?.toInt() ?? 0,
-      totalBytes: ((record['totalBytes'] as num?)?.toInt() ?? -1).clamp(0, 1 << 62).toInt(),
+      totalBytes: ((record['totalBytes'] as num?)?.toInt() ?? -1)
+          .clamp(0, 1 << 62)
+          .toInt(),
       status: status,
     );
   }
@@ -80,8 +84,10 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     });
   }
 
-  Future<void> playDownloadById(int downloadId) =>
-      _methods.invokeMethod<void>('playOfflineDownload', {'downloadId': downloadId});
+  Future<void> playDownloadById(int downloadId) => _methods.invokeMethod<void>(
+    'playOfflineDownload',
+    {'downloadId': downloadId},
+  );
 
   Future<List<Map<Object?, Object?>>> listDownloads() => _list();
 
@@ -95,7 +101,12 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     required String mediaId,
   }) async {
     final uri = HteMediaUrlPolicy.temporaryDownloadUri(downloadUrl);
-    if (uri == null) throw ArgumentError.value(downloadUrl, 'downloadUrl', 'Not an approved temporary HTE URL');
+    if (uri == null)
+      throw ArgumentError.value(
+        downloadUrl,
+        'downloadUrl',
+        'Not an approved temporary HTE URL',
+      );
     return _methods.invokeMethod<int>('enqueueDownload', {
       'sourceUrl': uri.toString(),
       'title': title,
@@ -114,7 +125,9 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
 
   Future<void> _removeByMediaId(String mediaId) async {
     final records = await _list();
-    final matches = records.where((item) => (item['mediaId'] as String?) == mediaId);
+    final matches = records.where(
+      (item) => (item['mediaId'] as String?) == mediaId,
+    );
     if (matches.isEmpty) return;
     final id = matches.first['id'];
     if (id is num) {

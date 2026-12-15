@@ -51,7 +51,9 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
             // allowed to load only from YouTube-controlled player hosts.
             if (request.isMainFrame) return NavigationDecision.prevent;
             final uri = Uri.tryParse(request.url);
-            if (uri == null || uri.scheme != 'https' || !_isApprovedPlayerHost(uri.host)) {
+            if (uri == null ||
+                uri.scheme != 'https' ||
+                !_isApprovedPlayerHost(uri.host)) {
               return NavigationDecision.prevent;
             }
             return NavigationDecision.navigate;
@@ -60,7 +62,8 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
       )
       ..loadHtmlString(
         _playerDocument(widget.videoId),
-        baseUrl: 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/',
+        baseUrl:
+            'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/',
       );
   }
 
@@ -77,7 +80,9 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
       'ggpht.com',
       'googleusercontent.com',
     ];
-    return allowed.any((domain) => normalized == domain || normalized.endsWith('.$domain'));
+    return allowed.any(
+      (domain) => normalized == domain || normalized.endsWith('.$domain'),
+    );
   }
 
   void _handlePlayerMessage(String raw) {
@@ -112,8 +117,10 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage> {
           } else if (code == 153) {
             // Error 153 is an embed-client identity/referrer problem, not proof
             // that the video itself is unavailable. Keep it in the catalogue.
-            setState(() => _status =
-                'YouTube could not verify the embedded player identity. Check the connection and retry.');
+            setState(
+              () => _status =
+                  'YouTube could not verify the embedded player identity. Check the connection and retry.',
+            );
           } else {
             setState(() => _status = 'The embedded player reported an error.');
           }
@@ -184,7 +191,10 @@ first.parentNode.insertBefore(tag, first);
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(widget.title, maxLines: 1, overflow: TextOverflow.ellipsis),
-            Text(widget.artist, style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7))),
+            Text(
+              widget.artist,
+              style: const TextStyle(fontSize: 11, color: Color(0xFFBFC3C7)),
+            ),
           ],
         ),
       ),
@@ -193,7 +203,12 @@ first.parentNode.insertBefore(tag, first);
           AspectRatio(
             aspectRatio: 16 / 9,
             child: _controller == null
-                ? const Center(child: Text('This video is unavailable.', style: TextStyle(color: Colors.white)))
+                ? const Center(
+                    child: Text(
+                      'This video is unavailable.',
+                      style: TextStyle(color: Colors.white),
+                    ),
+                  )
                 : WebViewWidget(controller: _controller!),
           ),
           Padding(
@@ -203,12 +218,21 @@ first.parentNode.insertBefore(tag, first);
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.verified_outlined, color: Color(0xFFC5A45A), size: 18),
+                    const Icon(
+                      Icons.verified_outlined,
+                      color: Color(0xFFC5A45A),
+                      size: 18,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        _ready ? _status : '$_status  HTE keeps playback inside the app.',
-                        style: const TextStyle(color: Color(0xFFBFC3C7), fontSize: 12),
+                        _ready
+                            ? _status
+                            : '$_status  HTE keeps playback inside the app.',
+                        style: const TextStyle(
+                          color: Color(0xFFBFC3C7),
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -221,7 +245,9 @@ first.parentNode.insertBefore(tag, first);
                       onPressed: _controller == null
                           ? null
                           : () async {
-                              setState(() => _status = 'Retrying the embedded player…');
+                              setState(
+                                () => _status = 'Retrying the embedded player…',
+                              );
                               await _controller!.reload();
                             },
                       icon: const Icon(Icons.refresh),

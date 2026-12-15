@@ -13,9 +13,9 @@ void main() {
     calls.clear();
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
-      calls.add(call);
-      return call.method == 'enqueueDownload' ? 17 : true;
-    });
+          calls.add(call);
+          return call.method == 'enqueueDownload' ? 17 : true;
+        });
   });
 
   tearDown(() {
@@ -23,68 +23,77 @@ void main() {
         .setMockMethodCallHandler(channel, null);
   });
 
-  test('YouTube selection fails closed without launching an external app', () async {
-    final port = HteAndroidVideoPlaybackPort();
+  test(
+    'YouTube selection fails closed without launching an external app',
+    () async {
+      final port = HteAndroidVideoPlaybackPort();
 
-    await expectLater(
-      port.open(
-        const HteMediaItem(
-          id: 'youtube-1',
-          title: 'Official video',
-          artist: 'HTE Artist',
-          sourceUrl: 'https://youtu.be/abcdefghijk',
-          sourcePlatform: 'youtube',
+      await expectLater(
+        port.open(
+          const HteMediaItem(
+            id: 'youtube-1',
+            title: 'Official video',
+            artist: 'HTE Artist',
+            sourceUrl: 'https://youtu.be/abcdefghijk',
+            sourcePlatform: 'youtube',
+          ),
         ),
-      ),
-      throwsA(
-        isA<PlatformException>().having(
-          (error) => error.code,
-          'error code',
-          'youtube_embedded_player_required',
+        throwsA(
+          isA<PlatformException>().having(
+            (error) => error.code,
+            'error code',
+            'youtube_embedded_player_required',
+          ),
         ),
-      ),
-    );
+      );
 
-    expect(calls, isEmpty);
-  });
+      expect(calls, isEmpty);
+    },
+  );
 
-  test('temporary HTE audio downloads use the rights-checked private delivery URL', () async {
-    final port = HteAndroidOfflineMediaPort();
-    const trackId = '123e4567-e89b-12d3-a456-426614174000';
-    const temporaryUrl =
-        'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret';
+  test(
+    'temporary HTE audio downloads use the rights-checked private delivery URL',
+    () async {
+      final port = HteAndroidOfflineMediaPort();
+      const trackId = '123e4567-e89b-12d3-a456-426614174000';
+      const temporaryUrl =
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret';
 
-    await port.enqueueTemporaryDownload(
-      downloadUrl: temporaryUrl,
-      title: 'Approved HTE track',
-      mediaId: trackId,
-    );
+      await port.enqueueTemporaryDownload(
+        downloadUrl: temporaryUrl,
+        title: 'Approved HTE track',
+        mediaId: trackId,
+      );
 
-    expect(calls, hasLength(1));
-    expect(calls.single.method, 'enqueueDownload');
-    expect(calls.single.arguments, {
-      'sourceUrl': temporaryUrl,
-      'title': 'Approved HTE track',
-      'mediaType': 'audio',
-      'mediaId': trackId,
-    });
-  });
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'enqueueDownload');
+      expect(calls.single.arguments, {
+        'sourceUrl': temporaryUrl,
+        'title': 'Approved HTE track',
+        'mediaType': 'audio',
+        'mediaId': trackId,
+      });
+    },
+  );
 
-  test('temporary downloads reject public, untrusted or unsigned URLs before native handoff', () async {
-    final port = HteAndroidOfflineMediaPort();
+  test(
+    'temporary downloads reject public, untrusted or unsigned URLs before native handoff',
+    () async {
+      final port = HteAndroidOfflineMediaPort();
 
-    await expectLater(
-      port.enqueueTemporaryDownload(
-        downloadUrl:
-            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/track.mp3',
-        title: 'Not staged',
-        mediaId: 'track-1',
-      ),
-      throwsArgumentError,
-    );
+      await expectLater(
+        port.enqueueTemporaryDownload(
+          downloadUrl:
+              'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/track.mp3',
+          title: 'Not staged',
+          mediaId: 'track-1',
+        ),
+        throwsArgumentError,
+      );
 
-    expect(calls, isEmpty);
-  });
+      expect(calls, isEmpty);
+    },
+  );
 
   test('HTE-hosted video requires the Flutter embedded player route', () async {
     const sourceUrl =

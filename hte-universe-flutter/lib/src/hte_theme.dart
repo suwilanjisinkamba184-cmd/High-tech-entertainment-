@@ -15,20 +15,21 @@ abstract final class HteColors {
 
 abstract final class HteTheme {
   static ThemeData get dark {
-    final scheme = ColorScheme.fromSeed(
-      seedColor: HteColors.gold,
-      brightness: Brightness.dark,
-      surface: HteColors.surface,
-    ).copyWith(
-      primary: HteColors.gold,
-      onPrimary: HteColors.obsidian,
-      secondary: HteColors.silver,
-      onSecondary: HteColors.obsidian,
-      surface: HteColors.surface,
-      onSurface: HteColors.primaryText,
-      outline: HteColors.divider,
-      error: HteColors.danger,
-    );
+    final scheme =
+        ColorScheme.fromSeed(
+          seedColor: HteColors.gold,
+          brightness: Brightness.dark,
+          surface: HteColors.surface,
+        ).copyWith(
+          primary: HteColors.gold,
+          onPrimary: HteColors.obsidian,
+          secondary: HteColors.silver,
+          onSecondary: HteColors.obsidian,
+          surface: HteColors.surface,
+          onSurface: HteColors.primaryText,
+          outline: HteColors.divider,
+          error: HteColors.danger,
+        );
 
     return ThemeData(
       useMaterial3: true,
@@ -59,7 +60,9 @@ abstract final class HteTheme {
         backgroundColor: HteColors.surface,
         indicatorColor: HteColors.gold.withValues(alpha: 0.16),
         selectedIconTheme: const IconThemeData(color: HteColors.gold),
-        unselectedIconTheme: const IconThemeData(color: HteColors.secondaryText),
+        unselectedIconTheme: const IconThemeData(
+          color: HteColors.secondaryText,
+        ),
         selectedLabelTextStyle: const TextStyle(
           color: HteColors.goldHighlight,
           fontWeight: FontWeight.w600,

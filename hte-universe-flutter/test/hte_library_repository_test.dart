@@ -4,16 +4,13 @@ import 'package:hte_universe/src/backend/library_repository.dart';
 void main() {
   group('HtePlaylist', () {
     test('maps playlist metadata and the current track count', () {
-      final playlist = HtePlaylist.fromJson(
-        {
-          'id': 'playlist-1',
-          'name': 'Road Mix',
-          'description': 'Songs for the road',
-          'is_public': false,
-          'updated_at': '2026-12-02T10:00:00Z',
-        },
-        trackCount: 4,
-      );
+      final playlist = HtePlaylist.fromJson({
+        'id': 'playlist-1',
+        'name': 'Road Mix',
+        'description': 'Songs for the road',
+        'is_public': false,
+        'updated_at': '2026-12-02T10:00:00Z',
+      }, trackCount: 4);
 
       expect(playlist.id, 'playlist-1');
       expect(playlist.name, 'Road Mix');

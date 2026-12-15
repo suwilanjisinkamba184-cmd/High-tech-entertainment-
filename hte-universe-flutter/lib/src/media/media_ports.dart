@@ -5,10 +5,7 @@ import 'media_models.dart';
 abstract interface class HteAudioPlaybackPort {
   Stream<HtePlaybackSnapshot> get snapshots;
 
-  Future<void> setQueue(
-    List<HteMediaItem> items, {
-    int startIndex = 0,
-  });
+  Future<void> setQueue(List<HteMediaItem> items, {int startIndex = 0});
 
   Future<void> play();
   Future<void> pause();

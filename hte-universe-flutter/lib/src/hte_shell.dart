@@ -87,7 +87,9 @@ class _HteShellState extends State<HteShell> {
   // The catalogue page keeps its own scoped helper for its independent actions.
   void _showLibraryMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _selectDestination(int index) {
@@ -111,11 +113,15 @@ class _HteShellState extends State<HteShell> {
       await _audioPort.pause();
       return 'Music paused.';
     }
-    if (normalized == 'resume' || normalized == 'resume music' || normalized == 'continue music') {
+    if (normalized == 'resume' ||
+        normalized == 'resume music' ||
+        normalized == 'continue music') {
       await _audioPort.play();
       return 'Resuming your music.';
     }
-    if (normalized == 'next' || normalized == 'next track' || normalized == 'skip') {
+    if (normalized == 'next' ||
+        normalized == 'next track' ||
+        normalized == 'skip') {
       await _audioPort.skipNext();
       return 'Moving to the next track.';
     }
@@ -132,10 +138,14 @@ class _HteShellState extends State<HteShell> {
       final destinationName = normalized.split(' ').last;
       var destination = -1;
       if (destinationName == 'home') destination = 0;
-      if (destinationName == 'discover' || destinationName == 'music') destination = 1;
-      if (destinationName == 'videos' || destinationName == 'video') destination = 2;
-      if (destinationName == 'library' || destinationName == 'downloads') destination = 3;
-      if (destinationName == 'account' || destinationName == 'profile') destination = 4;
+      if (destinationName == 'discover' || destinationName == 'music')
+        destination = 1;
+      if (destinationName == 'videos' || destinationName == 'video')
+        destination = 2;
+      if (destinationName == 'library' || destinationName == 'downloads')
+        destination = 3;
+      if (destinationName == 'account' || destinationName == 'profile')
+        destination = 4;
       if (destination >= 0) {
         _selectDestination(destination);
         return 'Opening ${HteDestination.values[destination].label}.';
@@ -153,23 +163,28 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (track == null) return 'There is no playable track in the published HTE catalogue.';
+      if (track == null)
+        return 'There is no playable track in the published HTE catalogue.';
       await _playTrack(track, catalogue.tracks);
       return 'Playing ${track.title} by ${track.artist}.';
     }
 
     if (normalized.startsWith('play video ')) {
-      final query = command.substring('play video '.length).trim().toLowerCase();
+      final query = command
+          .substring('play video '.length)
+          .trim()
+          .toLowerCase();
       HteVideo? video;
       for (final item in catalogue.videos) {
         if (!_unavailableVideoIds.contains(item.id) &&
             (item.title.toLowerCase().contains(query) ||
-             (item.artist ?? '').toLowerCase().contains(query))) {
+                (item.artist ?? '').toLowerCase().contains(query))) {
           video = item;
           break;
         }
       }
-      if (video == null) return 'I could not find an available HTE video matching $query.';
+      if (video == null)
+        return 'I could not find an available HTE video matching $query.';
       await _playVideo(video);
       return 'Opening ${video.title} inside HTE Universe.';
     }
@@ -184,7 +199,8 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (track == null) return 'I could not find a published HTE track matching $query.';
+      if (track == null)
+        return 'I could not find a published HTE track matching $query.';
       await _playTrack(track, catalogue.tracks);
       return 'Sent ${track.title} by ${track.artist} to the HTE player.';
     }
@@ -213,8 +229,15 @@ class _HteShellState extends State<HteShell> {
 
   Future<void> _playTrack(HteTrack track, List<HteTrack> queue) async {
     final candidates = queue.isEmpty ? [track] : queue;
-    final playable = candidates.where((item) =>
-        HteMediaUrlPolicy.directAudioUri(item.audioUrl ?? item.sourceUrl) != null).toList();
+    final playable = candidates
+        .where(
+          (item) =>
+              HteMediaUrlPolicy.directAudioUri(
+                item.audioUrl ?? item.sourceUrl,
+              ) !=
+              null,
+        )
+        .toList();
     final trackSource = track.audioUrl ?? track.sourceUrl;
     final selectedUrl = HteMediaUrlPolicy.directAudioUri(trackSource);
     if (selectedUrl == null) {
@@ -227,39 +250,60 @@ class _HteShellState extends State<HteShell> {
           );
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text(
-                'Opening this track in Spotify. Playback is handled by Spotify; return to HTE Universe to keep browsing.',
-              )),
+              const SnackBar(
+                content: Text(
+                  'Opening this track in Spotify. Playback is handled by Spotify; return to HTE Universe to keep browsing.',
+                ),
+              ),
             );
           }
         } on PlatformException {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Spotify could not be opened on this device.')),
+              const SnackBar(
+                content: Text('Spotify could not be opened on this device.'),
+              ),
             );
           }
         }
         return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('This track needs an official provider player or a direct HTE audio file.')),
+        const SnackBar(
+          content: Text(
+            'This track needs an official provider player or a direct HTE audio file.',
+          ),
+        ),
       );
       return;
     }
-    final items = playable.map((item) => HteMediaItem(
-      id: item.id,
-      title: item.title,
-      artist: item.artist,
-      sourceUrl: HteMediaUrlPolicy.directAudioUri(item.audioUrl ?? item.sourceUrl)!.toString(),
-      artworkUrl: item.coverUrl,
-    )).toList(growable: false);
+    final items = playable
+        .map(
+          (item) => HteMediaItem(
+            id: item.id,
+            title: item.title,
+            artist: item.artist,
+            sourceUrl: HteMediaUrlPolicy.directAudioUri(
+              item.audioUrl ?? item.sourceUrl,
+            )!.toString(),
+            artworkUrl: item.coverUrl,
+          ),
+        )
+        .toList(growable: false);
     final selectedIndex = items.indexWhere((item) => item.id == track.id);
     try {
-      await _audioPort.setQueue(items, startIndex: selectedIndex < 0 ? 0 : selectedIndex);
+      await _audioPort.setQueue(
+        items,
+        startIndex: selectedIndex < 0 ? 0 : selectedIndex,
+      );
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('The Android player is unavailable. Please try again.')),
+          const SnackBar(
+            content: Text(
+              'The Android player is unavailable. Please try again.',
+            ),
+          ),
         );
       }
     }
@@ -282,9 +326,13 @@ class _HteShellState extends State<HteShell> {
         title: track.title,
         mediaId: track.id,
       );
-      _showLibraryMessage('Download started. You can track its progress in your Library.');
+      _showLibraryMessage(
+        'Download started. You can track its progress in your Library.',
+      );
     } on PlatformException {
-      _showLibraryMessage('The download could not be started on this device. Please try again.');
+      _showLibraryMessage(
+        'The download could not be started on this device. Please try again.',
+      );
     } on MissingPluginException {
       _showLibraryMessage('Secure downloads are unavailable on this build.');
     } catch (_) {
@@ -303,7 +351,8 @@ class _HteShellState extends State<HteShell> {
     }
 
     if (!mounted) return;
-    final youtubeId = video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
+    final youtubeId =
+        video.youtubeId ?? HteMediaUrlPolicy.youtubeVideoId(video.videoUrl);
     if (youtubeId != null) {
       await navigator.push<void>(
         MaterialPageRoute<void>(
@@ -411,18 +460,22 @@ class _HteShellState extends State<HteShell> {
             bottomNavigationBar: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots, initialSnapshot: _latestPlaybackSnapshot),
+                _MiniPlayer(
+                  port: _audioPort,
+                  snapshots: _playbackSnapshots,
+                  initialSnapshot: _latestPlaybackSnapshot,
+                ),
                 NavigationBar(
-              selectedIndex: _selectedIndex,
-              onDestinationSelected: _selectDestination,
-              destinations: [
-                for (final destination in HteDestination.values)
-                  NavigationDestination(
-                    icon: Icon(destination.icon),
-                    selectedIcon: Icon(destination.selectedIcon),
-                    label: destination.label,
-                  ),
-              ],
+                  selectedIndex: _selectedIndex,
+                  onDestinationSelected: _selectDestination,
+                  destinations: [
+                    for (final destination in HteDestination.values)
+                      NavigationDestination(
+                        icon: Icon(destination.icon),
+                        selectedIcon: Icon(destination.selectedIcon),
+                        label: destination.label,
+                      ),
+                  ],
                 ),
               ],
             ),
@@ -482,7 +535,11 @@ class _HteShellState extends State<HteShell> {
                           ),
                         ),
                       ),
-                      _MiniPlayer(port: _audioPort, snapshots: _playbackSnapshots, initialSnapshot: _latestPlaybackSnapshot),
+                      _MiniPlayer(
+                        port: _audioPort,
+                        snapshots: _playbackSnapshots,
+                        initialSnapshot: _latestPlaybackSnapshot,
+                      ),
                     ],
                   ),
                 ),
@@ -496,7 +553,11 @@ class _HteShellState extends State<HteShell> {
 }
 
 class _MiniPlayer extends StatelessWidget {
-  const _MiniPlayer({required this.port, required this.snapshots, required this.initialSnapshot});
+  const _MiniPlayer({
+    required this.port,
+    required this.snapshots,
+    required this.initialSnapshot,
+  });
 
   final HteAndroidAudioPlaybackPort port;
   final Stream<HtePlaybackSnapshot> snapshots;
@@ -518,16 +579,27 @@ class _MiniPlayer extends StatelessWidget {
             context: context,
             isScrollControlled: true,
             backgroundColor: HteColors.obsidian,
-            builder: (_) => _ExpandedPlayer(port: port, snapshots: snapshots, initialSnapshot: state.data ?? initialSnapshot),
+            builder: (_) => _ExpandedPlayer(
+              port: port,
+              snapshots: snapshots,
+              initialSnapshot: state.data ?? initialSnapshot,
+            ),
           ),
           child: Container(
             decoration: BoxDecoration(
               color: HteColors.surface,
               border: Border(
-                top: BorderSide(color: HteColors.gold.withValues(alpha: .58), width: 1),
+                top: BorderSide(
+                  color: HteColors.gold.withValues(alpha: .58),
+                  width: 1,
+                ),
               ),
               boxShadow: [
-                BoxShadow(color: Colors.black.withValues(alpha: .35), blurRadius: 18, offset: const Offset(0, -5)),
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: .35),
+                  blurRadius: 18,
+                  offset: const Offset(0, -5),
+                ),
               ],
             ),
             child: Padding(
@@ -540,11 +612,24 @@ class _MiniPlayer extends StatelessWidget {
                       width: 43,
                       height: 43,
                       child: artwork == null
-                        ? const ColoredBox(color: HteColors.surfaceRaised,
-                            child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))
-                        : Image.network(artwork.toString(), fit: BoxFit.cover,
-                            errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
-                              child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold))),
+                          ? const ColoredBox(
+                              color: HteColors.surfaceRaised,
+                              child: Icon(
+                                Icons.graphic_eq_rounded,
+                                color: HteColors.gold,
+                              ),
+                            )
+                          : Image.network(
+                              artwork.toString(),
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, _, _) => const ColoredBox(
+                                color: HteColors.surfaceRaised,
+                                child: Icon(
+                                  Icons.graphic_eq_rounded,
+                                  color: HteColors.gold,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 11),
@@ -553,27 +638,63 @@ class _MiniPlayer extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(
+                          item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: HteColors.primaryText,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 12,
+                          ),
+                        ),
                         const SizedBox(height: 2),
-                        Text(item.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
+                        Text(
+                          item.artist,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: HteColors.secondaryText,
+                            fontSize: 10,
+                          ),
+                        ),
                       ],
                     ),
                   ),
-                  IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
-                    icon: const Icon(Icons.skip_previous_rounded, color: HteColors.silver)),
-                  Container(
-                    decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
-                    child: IconButton(
-                      tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
-                      onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
-                      icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                        color: HteColors.obsidian),
+                  IconButton(
+                    tooltip: 'Previous track',
+                    onPressed: () => port.skipPrevious(),
+                    icon: const Icon(
+                      Icons.skip_previous_rounded,
+                      color: HteColors.silver,
                     ),
                   ),
-                  IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
-                    icon: const Icon(Icons.skip_next_rounded, color: HteColors.silver)),
+                  Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: HteColors.gold,
+                    ),
+                    child: IconButton(
+                      tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
+                      onPressed: () => snapshot?.isPlaying == true
+                          ? port.pause()
+                          : port.play(),
+                      icon: Icon(
+                        snapshot?.isPlaying == true
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: HteColors.obsidian,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Next track',
+                    onPressed: () => port.skipNext(),
+                    icon: const Icon(
+                      Icons.skip_next_rounded,
+                      color: HteColors.silver,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -585,7 +706,11 @@ class _MiniPlayer extends StatelessWidget {
 }
 
 class _ExpandedPlayer extends StatelessWidget {
-  const _ExpandedPlayer({required this.port, required this.snapshots, required this.initialSnapshot});
+  const _ExpandedPlayer({
+    required this.port,
+    required this.snapshots,
+    required this.initialSnapshot,
+  });
 
   final HteAndroidAudioPlaybackPort port;
   final Stream<HtePlaybackSnapshot> snapshots;
@@ -600,8 +725,15 @@ class _ExpandedPlayer extends StatelessWidget {
         final snapshot = state.data;
         final item = snapshot?.currentItem;
         if (item == null) {
-          return const SizedBox(height: 260, child: Center(
-            child: Text('Nothing is playing', style: TextStyle(color: HteColors.secondaryText))));
+          return const SizedBox(
+            height: 260,
+            child: Center(
+              child: Text(
+                'Nothing is playing',
+                style: TextStyle(color: HteColors.secondaryText),
+              ),
+            ),
+          );
         }
         final artwork = HteMediaUrlPolicy.parseSecureUri(item.artworkUrl);
         final durationMs = snapshot?.duration.inMilliseconds ?? 0;
@@ -618,13 +750,15 @@ class _ExpandedPlayer extends StatelessWidget {
             final availableHeight = constraints.maxHeight.isFinite
                 ? constraints.maxHeight
                 : viewport.height;
-            final artworkSize = math.min(
-              280.0,
-              math.min(
-                math.max(120.0, availableWidth - 44),
-                math.max(120.0, availableHeight * .34),
-              ),
-            ).toDouble();
+            final artworkSize = math
+                .min(
+                  280.0,
+                  math.min(
+                    math.max(120.0, availableWidth - 44),
+                    math.max(120.0, availableHeight * .34),
+                  ),
+                )
+                .toDouble();
 
             return SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 26),
@@ -637,100 +771,214 @@ class _ExpandedPlayer extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Row(children: [
-                      IconButton(onPressed: () => Navigator.of(context).pop(),
-                        tooltip: 'Close player',
-                        icon: const Icon(Icons.keyboard_arrow_down_rounded, color: HteColors.silver, size: 30)),
-                      const Expanded(child: Text('NOW PLAYING', textAlign: TextAlign.center,
-                        style: TextStyle(color: HteColors.goldHighlight, fontSize: 10,
-                          letterSpacing: 2, fontWeight: FontWeight.w800))),
-                      const SizedBox(width: 48),
-                    ]),
+                    Row(
+                      children: [
+                        IconButton(
+                          onPressed: () => Navigator.of(context).pop(),
+                          tooltip: 'Close player',
+                          icon: const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            color: HteColors.silver,
+                            size: 30,
+                          ),
+                        ),
+                        const Expanded(
+                          child: Text(
+                            'NOW PLAYING',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: HteColors.goldHighlight,
+                              fontSize: 10,
+                              letterSpacing: 2,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 48),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: HteColors.gold.withValues(alpha: .6)),
-                        boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .14), blurRadius: 26)],
+                        border: Border.all(
+                          color: HteColors.gold.withValues(alpha: .6),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: HteColors.gold.withValues(alpha: .14),
+                            blurRadius: 26,
+                          ),
+                        ],
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(19),
                         child: SizedBox.square(
                           dimension: artworkSize,
                           child: artwork == null
-                            ? const ColoredBox(color: HteColors.surfaceRaised,
-                                child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 80))
-                            : Image.network(artwork.toString(), fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised,
-                                  child: Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 80))),
+                              ? const ColoredBox(
+                                  color: HteColors.surfaceRaised,
+                                  child: Icon(
+                                    Icons.graphic_eq_rounded,
+                                    color: HteColors.gold,
+                                    size: 80,
+                                  ),
+                                )
+                              : Image.network(
+                                  artwork.toString(),
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const ColoredBox(
+                                    color: HteColors.surfaceRaised,
+                                    child: Icon(
+                                      Icons.graphic_eq_rounded,
+                                      color: HteColors.gold,
+                                      size: 80,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Text(item.title, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: HteColors.primaryText, fontSize: 22, fontWeight: FontWeight.w800)),
+                      style: const TextStyle(
+                        color: HteColors.primaryText,
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     const SizedBox(height: 5),
-                    Text(item.artist, maxLines: 2, overflow: TextOverflow.ellipsis,
+                    Text(
+                      item.artist,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(color: HteColors.secondaryText, fontSize: 14)),
+                      style: const TextStyle(
+                        color: HteColors.secondaryText,
+                        fontSize: 14,
+                      ),
+                    ),
                     const SizedBox(height: 14),
                     Slider(
                       value: value,
                       max: max,
                       onChanged: durationMs > 0
-                        ? (next) => port.seek(Duration(milliseconds: next.round()))
-                        : null,
+                          ? (next) =>
+                                port.seek(Duration(milliseconds: next.round()))
+                          : null,
                       activeColor: HteColors.gold,
                       inactiveColor: HteColors.divider,
                     ),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                      Text(formatHtePlayerTime(snapshot?.position ?? Duration.zero),
-                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 11)),
-                      Text(formatHtePlayerTime(snapshot?.duration ?? Duration.zero),
-                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 11)),
-                    ]),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          formatHtePlayerTime(
+                            snapshot?.position ?? Duration.zero,
+                          ),
+                          style: const TextStyle(
+                            color: HteColors.secondaryText,
+                            fontSize: 11,
+                          ),
+                        ),
+                        Text(
+                          formatHtePlayerTime(
+                            snapshot?.duration ?? Duration.zero,
+                          ),
+                          style: const TextStyle(
+                            color: HteColors.secondaryText,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 10),
-                    Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-                      IconButton(
-                        tooltip: snapshot?.shuffleEnabled == true ? 'Turn shuffle off' : 'Turn shuffle on',
-                        onPressed: () => port.setShuffle(!(snapshot?.shuffleEnabled ?? false)),
-                        icon: Icon(Icons.shuffle_rounded,
-                          color: snapshot?.shuffleEnabled == true ? HteColors.gold : HteColors.secondaryText),
-                      ),
-                      IconButton(tooltip: 'Previous track', onPressed: () => port.skipPrevious(),
-                        icon: const Icon(Icons.skip_previous_rounded, color: HteColors.primaryText, size: 34)),
-                      Container(
-                        decoration: const BoxDecoration(shape: BoxShape.circle, color: HteColors.gold),
-                        child: IconButton(
-                          iconSize: 34,
-                          tooltip: snapshot?.isPlaying == true ? 'Pause' : 'Play',
-                          onPressed: () => snapshot?.isPlaying == true ? port.pause() : port.play(),
-                          icon: Icon(snapshot?.isPlaying == true ? Icons.pause_rounded : Icons.play_arrow_rounded,
-                            color: HteColors.obsidian),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      children: [
+                        IconButton(
+                          tooltip: snapshot?.shuffleEnabled == true
+                              ? 'Turn shuffle off'
+                              : 'Turn shuffle on',
+                          onPressed: () => port.setShuffle(
+                            !(snapshot?.shuffleEnabled ?? false),
+                          ),
+                          icon: Icon(
+                            Icons.shuffle_rounded,
+                            color: snapshot?.shuffleEnabled == true
+                                ? HteColors.gold
+                                : HteColors.secondaryText,
+                          ),
                         ),
-                      ),
-                      IconButton(tooltip: 'Next track', onPressed: () => port.skipNext(),
-                        icon: const Icon(Icons.skip_next_rounded, color: HteColors.primaryText, size: 34)),
-                      IconButton(
-                        tooltip: switch (snapshot?.repeatMode) {
-                          'all' => 'Repeat all',
-                          'one' => 'Repeat one',
-                          _ => 'Repeat off',
-                        },
-                        onPressed: () => port.setRepeatMode(switch (snapshot?.repeatMode) {
-                          'off' => HteRepeatMode.all,
-                          'all' => HteRepeatMode.one,
-                          _ => HteRepeatMode.off,
-                        }),
-                        icon: Icon(
-                          snapshot?.repeatMode == 'one' ? Icons.repeat_one_rounded : Icons.repeat_rounded,
-                          color: snapshot?.repeatMode != null && snapshot?.repeatMode != 'off'
-                              ? HteColors.gold : HteColors.secondaryText,
+                        IconButton(
+                          tooltip: 'Previous track',
+                          onPressed: () => port.skipPrevious(),
+                          icon: const Icon(
+                            Icons.skip_previous_rounded,
+                            color: HteColors.primaryText,
+                            size: 34,
+                          ),
                         ),
-                      ),
-                    ]),
+                        Container(
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: HteColors.gold,
+                          ),
+                          child: IconButton(
+                            iconSize: 34,
+                            tooltip: snapshot?.isPlaying == true
+                                ? 'Pause'
+                                : 'Play',
+                            onPressed: () => snapshot?.isPlaying == true
+                                ? port.pause()
+                                : port.play(),
+                            icon: Icon(
+                              snapshot?.isPlaying == true
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              color: HteColors.obsidian,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Next track',
+                          onPressed: () => port.skipNext(),
+                          icon: const Icon(
+                            Icons.skip_next_rounded,
+                            color: HteColors.primaryText,
+                            size: 34,
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: switch (snapshot?.repeatMode) {
+                            'all' => 'Repeat all',
+                            'one' => 'Repeat one',
+                            _ => 'Repeat off',
+                          },
+                          onPressed: () =>
+                              port.setRepeatMode(switch (snapshot?.repeatMode) {
+                                'off' => HteRepeatMode.all,
+                                'all' => HteRepeatMode.one,
+                                _ => HteRepeatMode.off,
+                              }),
+                          icon: Icon(
+                            snapshot?.repeatMode == 'one'
+                                ? Icons.repeat_one_rounded
+                                : Icons.repeat_rounded,
+                            color:
+                                snapshot?.repeatMode != null &&
+                                    snapshot?.repeatMode != 'off'
+                                ? HteColors.gold
+                                : HteColors.secondaryText,
+                          ),
+                        ),
+                      ],
+                    ),
                     Align(
                       alignment: Alignment.centerRight,
                       child: TextButton.icon(
@@ -741,30 +989,76 @@ class _ExpandedPlayer extends StatelessWidget {
                                 backgroundColor: HteColors.obsidian,
                                 builder: (sheetContext) => SafeArea(
                                   child: SizedBox(
-                                    height: math.min(MediaQuery.sizeOf(sheetContext).height * .58, 440).toDouble(),
+                                    height: math
+                                        .min(
+                                          MediaQuery.sizeOf(
+                                                sheetContext,
+                                              ).height *
+                                              .58,
+                                          440,
+                                        )
+                                        .toDouble(),
                                     child: Column(
                                       children: [
                                         const ListTile(
-                                          title: Text('Up next', style: TextStyle(
-                                            color: HteColors.primaryText, fontWeight: FontWeight.w800)),
+                                          title: Text(
+                                            'Up next',
+                                            style: TextStyle(
+                                              color: HteColors.primaryText,
+                                              fontWeight: FontWeight.w800,
+                                            ),
+                                          ),
                                         ),
                                         Expanded(
                                           child: ListView.separated(
                                             itemCount: snapshot!.queue.length,
-                                            separatorBuilder: (_, _) => const Divider(height: 1, color: HteColors.divider),
+                                            separatorBuilder: (_, _) =>
+                                                const Divider(
+                                                  height: 1,
+                                                  color: HteColors.divider,
+                                                ),
                                             itemBuilder: (context, index) {
-                                              final queued = snapshot.queue[index];
-                                              final selected = index == snapshot.currentQueueIndex;
+                                              final queued =
+                                                  snapshot.queue[index];
+                                              final selected =
+                                                  index ==
+                                                  snapshot.currentQueueIndex;
                                               return ListTile(
                                                 selected: selected,
-                                                leading: Icon(selected ? Icons.graphic_eq_rounded : Icons.music_note_rounded,
-                                                  color: selected ? HteColors.gold : HteColors.secondaryText),
-                                                title: Text(queued.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                                                  style: TextStyle(color: selected ? HteColors.gold : HteColors.primaryText)),
-                                                subtitle: Text(queued.artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+                                                leading: Icon(
+                                                  selected
+                                                      ? Icons.graphic_eq_rounded
+                                                      : Icons
+                                                            .music_note_rounded,
+                                                  color: selected
+                                                      ? HteColors.gold
+                                                      : HteColors.secondaryText,
+                                                ),
+                                                title: Text(
+                                                  queued.title,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    color: selected
+                                                        ? HteColors.gold
+                                                        : HteColors.primaryText,
+                                                  ),
+                                                ),
+                                                subtitle: Text(
+                                                  queued.artist,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                ),
                                                 onTap: () {
-                                                  port.setQueue(snapshot.queue, startIndex: index);
-                                                  Navigator.of(sheetContext).pop();
+                                                  port.setQueue(
+                                                    snapshot.queue,
+                                                    startIndex: index,
+                                                  );
+                                                  Navigator.of(
+                                                    sheetContext,
+                                                  ).pop();
                                                 },
                                               );
                                             },
@@ -819,8 +1113,12 @@ class _HomePage extends StatelessWidget {
     future: catalogueFuture,
     builder: (context, snapshot) {
       final catalogue = snapshot.data ?? HteCatalogue.empty;
-      final featured = catalogue.tracks.isNotEmpty ? catalogue.tracks.first : null;
-      final featuredVideo = catalogue.videos.isNotEmpty ? catalogue.videos.first : null;
+      final featured = catalogue.tracks.isNotEmpty
+          ? catalogue.tracks.first
+          : null;
+      final featuredVideo = catalogue.videos.isNotEmpty
+          ? catalogue.videos.first
+          : null;
       final heroImage = catalogue.releases.isNotEmpty
           ? catalogue.releases.first.coverUrl
           : featured?.coverUrl ?? featuredVideo?.thumbnailUrl;
@@ -834,57 +1132,121 @@ class _HomePage extends StatelessWidget {
       return ListView(
         padding: const EdgeInsets.fromLTRB(18, 18, 18, 38),
         children: [
-          Row(children: [
-            Container(
-              padding: const EdgeInsets.all(3),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: HteColors.gold.withValues(alpha: .8), width: 1.5),
-                boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .22), blurRadius: 18)],
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: HteColors.gold.withValues(alpha: .8),
+                    width: 1.5,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: HteColors.gold.withValues(alpha: .22),
+                      blurRadius: 18,
+                    ),
+                  ],
+                ),
+                child: SvgPicture.asset(
+                  'assets/brand/high-tech-logo.svg',
+                  width: 44,
+                  height: 44,
+                  semanticsLabel: 'HTE Universe logo',
+                ),
               ),
-              child: SvgPicture.asset('assets/brand/high-tech-logo.svg', width: 44, height: 44,
-                semanticsLabel: 'HTE Universe logo'),
-            ),
-            const SizedBox(width: 12),
-            const Expanded(child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('HTE UNIVERSE', style: TextStyle(color: HteColors.primaryText,
-                  fontWeight: FontWeight.w900, letterSpacing: 2.1, fontSize: 16)),
-                SizedBox(height: 3),
-                Text('MUSIC. CREATIVITY. CONNECTION.', style: TextStyle(
-                  color: HteColors.secondaryText, fontSize: 9, letterSpacing: 1.35)),
-              ],
-            )),
-            Container(
-              decoration: BoxDecoration(color: HteColors.surfaceRaised, shape: BoxShape.circle,
-                border: Border.all(color: HteColors.divider)),
-              child: IconButton(tooltip: 'Open HTE AI Voice Assistant', onPressed: onAssistant,
-                icon: const Icon(Icons.mic_none_rounded, color: HteColors.gold)),
-            ),
-            const SizedBox(width: 6),
-            Container(
-              decoration: BoxDecoration(color: HteColors.surfaceRaised, shape: BoxShape.circle,
-                border: Border.all(color: HteColors.divider)),
-              child: IconButton(tooltip: 'Discover music and videos', onPressed: onDiscover,
-                icon: const Icon(Icons.search_rounded, color: HteColors.gold)),
-            ),
-          ]),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HTE UNIVERSE',
+                      style: TextStyle(
+                        color: HteColors.primaryText,
+                        fontWeight: FontWeight.w900,
+                        letterSpacing: 2.1,
+                        fontSize: 16,
+                      ),
+                    ),
+                    SizedBox(height: 3),
+                    Text(
+                      'MUSIC. CREATIVITY. CONNECTION.',
+                      style: TextStyle(
+                        color: HteColors.secondaryText,
+                        fontSize: 9,
+                        letterSpacing: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                decoration: BoxDecoration(
+                  color: HteColors.surfaceRaised,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HteColors.divider),
+                ),
+                child: IconButton(
+                  tooltip: 'Open HTE AI Voice Assistant',
+                  onPressed: onAssistant,
+                  icon: const Icon(
+                    Icons.mic_none_rounded,
+                    color: HteColors.gold,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Container(
+                decoration: BoxDecoration(
+                  color: HteColors.surfaceRaised,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: HteColors.divider),
+                ),
+                child: IconButton(
+                  tooltip: 'Discover music and videos',
+                  onPressed: onDiscover,
+                  icon: const Icon(Icons.search_rounded, color: HteColors.gold),
+                ),
+              ),
+            ],
+          ),
           const SizedBox(height: 20),
           InkWell(
             onTap: onDiscover,
             borderRadius: BorderRadius.circular(18),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
-              decoration: BoxDecoration(color: HteColors.surfaceRaised,
-                borderRadius: BorderRadius.circular(18), border: Border.all(color: HteColors.divider)),
-              child: const Row(children: [
-                Icon(Icons.search_rounded, color: HteColors.secondaryText, size: 20),
-                SizedBox(width: 10),
-                Expanded(child: Text('Search music, artists and videos',
-                  style: TextStyle(color: HteColors.secondaryText, fontSize: 13))),
-                Icon(Icons.graphic_eq_rounded, color: HteColors.gold, size: 19),
-              ]),
+              decoration: BoxDecoration(
+                color: HteColors.surfaceRaised,
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: HteColors.divider),
+              ),
+              child: const Row(
+                children: [
+                  Icon(
+                    Icons.search_rounded,
+                    color: HteColors.secondaryText,
+                    size: 20,
+                  ),
+                  SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Search music, artists and videos',
+                      style: TextStyle(
+                        color: HteColors.secondaryText,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.graphic_eq_rounded,
+                    color: HteColors.gold,
+                    size: 19,
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 20),
@@ -896,265 +1258,565 @@ class _HomePage extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(24),
               border: Border.all(color: HteColors.gold.withValues(alpha: .55)),
-              gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-                colors: [Color(0xFF30220D), Color(0xFF15110C), Color(0xFF08090B)]),
-              boxShadow: [BoxShadow(color: HteColors.gold.withValues(alpha: .16), blurRadius: 28, spreadRadius: 1)],
-            ),
-            child: Stack(fit: StackFit.expand, children: [
-              if (heroUri != null)
-                Image.network(heroUri.toString(), fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink()),
-              DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-                begin: Alignment.centerLeft, end: Alignment.centerRight,
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
                 colors: [
-                  const Color(0xFF050607).withValues(alpha: .96),
-                  const Color(0xFF050607).withValues(alpha: .76),
-                  const Color(0xFF050607).withValues(alpha: .18),
+                  Color(0xFF30220D),
+                  Color(0xFF15110C),
+                  Color(0xFF08090B),
                 ],
-              ))),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  const Row(children: [
-                    Icon(Icons.auto_awesome, color: HteColors.gold, size: 14),
-                    SizedBox(width: 7),
-                    Expanded(child: Text('THE SOUND OF AFRICA', maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: HteColors.goldHighlight,
-                        fontSize: 9, letterSpacing: 1.8, fontWeight: FontWeight.w800))),
-                  ]),
-                  Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    const Text('Feel the Music.\nLive the Vibes.', style: TextStyle(
-                      color: Colors.white, fontSize: 27, height: 1.08,
-                      fontWeight: FontWeight.w900, letterSpacing: -.6)),
-                    const SizedBox(height: 8),
-                    Text(featured == null ? 'Discover music, artists and official videos.' : 'Featured now · ${featured.artist}',
-                      maxLines: 1, overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: HteColors.silver, fontSize: 11)),
-                    const SizedBox(height: 14),
-                    Wrap(spacing: 9, children: [
-                      FilledButton.icon(onPressed: onDiscover,
-                        icon: const Icon(Icons.explore_rounded, size: 17), label: const Text('Explore')),
-                      OutlinedButton.icon(onPressed: onVideos,
-                        icon: const Icon(Icons.play_circle_outline_rounded, size: 17), label: const Text('Videos')),
-                    ]),
-                  ]),
-                ]),
               ),
-              Positioned(right: 16, top: 16, child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(color: Colors.black.withValues(alpha: .58),
-                  borderRadius: BorderRadius.circular(30),
-                  border: Border.all(color: HteColors.gold.withValues(alpha: .45))),
-                child: const Text('HTE ORIGINAL', style: TextStyle(color: HteColors.goldHighlight,
-                  fontSize: 8, letterSpacing: 1.2, fontWeight: FontWeight.w800)),
-              )),
-            ]),
-          ),
-          const SizedBox(height: 24),
-          if (!backendConfigured)
-            const _StatusPanel(icon: Icons.cloud_off_outlined, title: 'Catalogue connection unavailable',
-              detail: 'The app shell is available, but Supabase configuration could not be loaded.')
-          else if (snapshot.hasError)
-            _StatusPanel(icon: Icons.cloud_off_outlined, title: 'Could not load the catalogue',
-              detail: 'Check your connection and retry. Published data remains protected by Supabase policies.',
-              action: onRetry)
-          else if (!snapshot.hasData)
-            const _StatusPanel(icon: Icons.sync, title: 'Loading the HTE catalogue',
-              detail: 'Connecting to published music, artists and videos.', loading: true)
-          else ...[
-            _PremiumSectionHeading(title: 'Trending today',
-              subtitle: 'Official music from the HTE catalogue', actionLabel: 'See all', onAction: onDiscover),
-            if (catalogue.tracks.isEmpty)
-              const _EmptyPanel(title: 'New music is on the way',
-                detail: 'Published tracks will appear here when available.')
-            else
-              SizedBox(height: 190, child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: catalogue.tracks.take(12).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final track = catalogue.tracks[index];
-                  final artwork = HteMediaUrlPolicy.parseSecureUri(track.coverUrl);
-                  return SizedBox(width: 138, child: InkWell(
-                    onTap: () => onPlayTrack(track, catalogue.tracks),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(child: Container(
-                        width: 138,
-                        decoration: BoxDecoration(color: HteColors.surfaceRaised,
-                          borderRadius: BorderRadius.circular(16), border: Border.all(color: HteColors.divider)),
-                        clipBehavior: Clip.antiAlias,
-                        child: Stack(fit: StackFit.expand, children: [
-                          if (artwork != null)
-                            Image.network(artwork.toString(), fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const Center(
-                                child: Icon(Icons.music_note_rounded, color: HteColors.gold, size: 34))),
-                          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Color(0xAA000000)]))),
-                          const Positioned(right: 9, bottom: 9, child: CircleAvatar(
-                            radius: 17, backgroundColor: HteColors.gold,
-                            child: Icon(Icons.play_arrow_rounded, color: HteColors.obsidian))),
-                        ]),
-                      )),
-                      const SizedBox(height: 8),
-                      Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
-                      Text(track.artist, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
-                    ]),
-                  ));
-                },
-              )),
-            if (catalogue.artists.isNotEmpty) ...[
-              const SizedBox(height: 24),
-              _PremiumSectionHeading(title: 'Featured artists',
-                subtitle: 'Discover the people behind the sound', actionLabel: 'Explore', onAction: onDiscover),
-              SizedBox(height: 112, child: ListView.separated(
-                scrollDirection: Axis.horizontal, itemCount: catalogue.artists.take(12).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 18),
-                itemBuilder: (context, index) {
-                  final artist = catalogue.artists[index];
-                  final imageUri = HteMediaUrlPolicy.parseSecureUri(artist.imageUrl);
-                  return SizedBox(
-                    width: 76,
-                    child: InkWell(
-                      onTap: onDiscover,
-                      borderRadius: BorderRadius.circular(14),
-                      child: Column(
+              boxShadow: [
+                BoxShadow(
+                  color: HteColors.gold.withValues(alpha: .16),
+                  blurRadius: 28,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                if (heroUri != null)
+                  Image.network(
+                    heroUri.toString(),
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                      colors: [
+                        const Color(0xFF050607).withValues(alpha: .96),
+                        const Color(0xFF050607).withValues(alpha: .76),
+                        const Color(0xFF050607).withValues(alpha: .18),
+                      ],
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
                         children: [
-                          Container(
-                            padding: const EdgeInsets.all(2),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: HteColors.gold.withValues(alpha: .8),
-                                width: 1.3,
-                              ),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: HteColors.gold.withValues(alpha: .12),
-                                  blurRadius: 12,
-                                ),
-                              ],
-                            ),
-                            child: ClipOval(
-                              child: SizedBox(
-                                width: 58,
-                                height: 58,
-                                child: imageUri == null
-                                    ? const ColoredBox(
-                                        color: HteColors.surfaceRaised,
-                                        child: Icon(Icons.person_rounded, color: HteColors.gold),
-                                      )
-                                    : Image.network(
-                                        imageUri.toString(),
-                                        fit: BoxFit.cover,
-                                        errorBuilder: (_, _, _) => const ColoredBox(
-                                          color: HteColors.surfaceRaised,
-                                          child: Icon(Icons.person_rounded, color: HteColors.gold),
-                                        ),
-                                      ),
-                              ),
-                            ),
+                          Icon(
+                            Icons.auto_awesome,
+                            color: HteColors.gold,
+                            size: 14,
                           ),
-                          const SizedBox(height: 7),
-                          Text(
-                            artist.name,
-                            maxLines: 2,
-                            textAlign: TextAlign.center,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: HteColors.primaryText,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
+                          SizedBox(width: 7),
+                          Expanded(
+                            child: Text(
+                              'THE SOUND OF AFRICA',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: HteColors.goldHighlight,
+                                fontSize: 9,
+                                letterSpacing: 1.8,
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         ],
                       ),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Feel the Music.\nLive the Vibes.',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 27,
+                              height: 1.08,
+                              fontWeight: FontWeight.w900,
+                              letterSpacing: -.6,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            featured == null
+                                ? 'Discover music, artists and official videos.'
+                                : 'Featured now · ${featured.artist}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: HteColors.silver,
+                              fontSize: 11,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Wrap(
+                            spacing: 9,
+                            children: [
+                              FilledButton.icon(
+                                onPressed: onDiscover,
+                                icon: const Icon(
+                                  Icons.explore_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text('Explore'),
+                              ),
+                              OutlinedButton.icon(
+                                onPressed: onVideos,
+                                icon: const Icon(
+                                  Icons.play_circle_outline_rounded,
+                                  size: 17,
+                                ),
+                                label: const Text('Videos'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  top: 16,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
                     ),
-                  );
-                },
-              )),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .58),
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: HteColors.gold.withValues(alpha: .45),
+                      ),
+                    ),
+                    child: const Text(
+                      'HTE ORIGINAL',
+                      style: TextStyle(
+                        color: HteColors.goldHighlight,
+                        fontSize: 8,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          if (!backendConfigured)
+            const _StatusPanel(
+              icon: Icons.cloud_off_outlined,
+              title: 'Catalogue connection unavailable',
+              detail:
+                  'The app shell is available, but Supabase configuration could not be loaded.',
+            )
+          else if (snapshot.hasError)
+            _StatusPanel(
+              icon: Icons.cloud_off_outlined,
+              title: 'Could not load the catalogue',
+              detail:
+                  'Check your connection and retry. Published data remains protected by Supabase policies.',
+              action: onRetry,
+            )
+          else if (!snapshot.hasData)
+            const _StatusPanel(
+              icon: Icons.sync,
+              title: 'Loading the HTE catalogue',
+              detail: 'Connecting to published music, artists and videos.',
+              loading: true,
+            )
+          else ...[
+            _PremiumSectionHeading(
+              title: 'Trending today',
+              subtitle: 'Official music from the HTE catalogue',
+              actionLabel: 'See all',
+              onAction: onDiscover,
+            ),
+            if (catalogue.tracks.isEmpty)
+              const _EmptyPanel(
+                title: 'New music is on the way',
+                detail: 'Published tracks will appear here when available.',
+              )
+            else
+              SizedBox(
+                height: 190,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: catalogue.tracks.take(12).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final track = catalogue.tracks[index];
+                    final artwork = HteMediaUrlPolicy.parseSecureUri(
+                      track.coverUrl,
+                    );
+                    return SizedBox(
+                      width: 138,
+                      child: InkWell(
+                        onTap: () => onPlayTrack(track, catalogue.tracks),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Container(
+                                width: 138,
+                                decoration: BoxDecoration(
+                                  color: HteColors.surfaceRaised,
+                                  borderRadius: BorderRadius.circular(16),
+                                  border: Border.all(color: HteColors.divider),
+                                ),
+                                clipBehavior: Clip.antiAlias,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (artwork != null)
+                                      Image.network(
+                                        artwork.toString(),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) => const Center(
+                                          child: Icon(
+                                            Icons.music_note_rounded,
+                                            color: HteColors.gold,
+                                            size: 34,
+                                          ),
+                                        ),
+                                      ),
+                                    const DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Color(0xAA000000),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const Positioned(
+                                      right: 9,
+                                      bottom: 9,
+                                      child: CircleAvatar(
+                                        radius: 17,
+                                        backgroundColor: HteColors.gold,
+                                        child: Icon(
+                                          Icons.play_arrow_rounded,
+                                          color: HteColors.obsidian,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              track.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.primaryText,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              track.artist,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.secondaryText,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            if (catalogue.artists.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              _PremiumSectionHeading(
+                title: 'Featured artists',
+                subtitle: 'Discover the people behind the sound',
+                actionLabel: 'Explore',
+                onAction: onDiscover,
+              ),
+              SizedBox(
+                height: 112,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: catalogue.artists.take(12).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 18),
+                  itemBuilder: (context, index) {
+                    final artist = catalogue.artists[index];
+                    final imageUri = HteMediaUrlPolicy.parseSecureUri(
+                      artist.imageUrl,
+                    );
+                    return SizedBox(
+                      width: 76,
+                      child: InkWell(
+                        onTap: onDiscover,
+                        borderRadius: BorderRadius.circular(14),
+                        child: Column(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: HteColors.gold.withValues(alpha: .8),
+                                  width: 1.3,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: HteColors.gold.withValues(
+                                      alpha: .12,
+                                    ),
+                                    blurRadius: 12,
+                                  ),
+                                ],
+                              ),
+                              child: ClipOval(
+                                child: SizedBox(
+                                  width: 58,
+                                  height: 58,
+                                  child: imageUri == null
+                                      ? const ColoredBox(
+                                          color: HteColors.surfaceRaised,
+                                          child: Icon(
+                                            Icons.person_rounded,
+                                            color: HteColors.gold,
+                                          ),
+                                        )
+                                      : Image.network(
+                                          imageUri.toString(),
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              const ColoredBox(
+                                                color: HteColors.surfaceRaised,
+                                                child: Icon(
+                                                  Icons.person_rounded,
+                                                  color: HteColors.gold,
+                                                ),
+                                              ),
+                                        ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              artist.name,
+                              maxLines: 2,
+                              textAlign: TextAlign.center,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.primaryText,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
             if (catalogue.releases.isNotEmpty) ...[
               const SizedBox(height: 24),
-              _PremiumSectionHeading(title: 'New releases',
-                subtitle: 'Discover the latest HTE projects', actionLabel: 'Explore', onAction: onDiscover),
-              SizedBox(height: 166, child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: catalogue.releases.take(10).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final release = catalogue.releases[index];
-                  final poster = HteMediaUrlPolicy.parseSecureUri(release.coverUrl);
-                  return SizedBox(width: 224, child: InkWell(
-                    onTap: onDiscover,
-                    borderRadius: BorderRadius.circular(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(child: ClipRRect(
+              _PremiumSectionHeading(
+                title: 'New releases',
+                subtitle: 'Discover the latest HTE projects',
+                actionLabel: 'Explore',
+                onAction: onDiscover,
+              ),
+              SizedBox(
+                height: 166,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: catalogue.releases.take(10).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final release = catalogue.releases[index];
+                    final poster = HteMediaUrlPolicy.parseSecureUri(
+                      release.coverUrl,
+                    );
+                    return SizedBox(
+                      width: 224,
+                      child: InkWell(
+                        onTap: onDiscover,
                         borderRadius: BorderRadius.circular(16),
-                        child: Stack(fit: StackFit.expand, children: [
-                          if (poster != null)
-                            Image.network(poster.toString(), fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised)),
-                          const DecoratedBox(decoration: BoxDecoration(gradient: LinearGradient(
-                            begin: Alignment.topCenter, end: Alignment.bottomCenter,
-                            colors: [Colors.transparent, Color(0xCC000000)]))),
-                          const Positioned(left: 10, bottom: 10,
-                            child: Text('HTE RELEASE', style: TextStyle(
-                              color: HteColors.goldHighlight, fontSize: 9, letterSpacing: 1.4, fontWeight: FontWeight.w800))),
-                        ]),
-                      )),
-                      const SizedBox(height: 7),
-                      Text(release.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
-                      Text(release.releaseDate ?? 'Official HTE release', maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.secondaryText, fontSize: 10)),
-                    ]),
-                  ));
-                },
-              )),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (poster != null)
+                                      Image.network(
+                                        poster.toString(),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const ColoredBox(
+                                              color: HteColors.surfaceRaised,
+                                            ),
+                                      ),
+                                    const DecoratedBox(
+                                      decoration: BoxDecoration(
+                                        gradient: LinearGradient(
+                                          begin: Alignment.topCenter,
+                                          end: Alignment.bottomCenter,
+                                          colors: [
+                                            Colors.transparent,
+                                            Color(0xCC000000),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    const Positioned(
+                                      left: 10,
+                                      bottom: 10,
+                                      child: Text(
+                                        'HTE RELEASE',
+                                        style: TextStyle(
+                                          color: HteColors.goldHighlight,
+                                          fontSize: 9,
+                                          letterSpacing: 1.4,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              release.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.primaryText,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                            Text(
+                              release.releaseDate ?? 'Official HTE release',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.secondaryText,
+                                fontSize: 10,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
             if (visibleVideos.isNotEmpty) ...[
               const SizedBox(height: 22),
-              _PremiumSectionHeading(title: 'Watch on HTE',
-                subtitle: 'Official videos and performances', actionLabel: 'All videos', onAction: onVideos),
-              SizedBox(height: 150, child: ListView.separated(
-                scrollDirection: Axis.horizontal, itemCount: visibleVideos.take(8).length,
-                separatorBuilder: (_, _) => const SizedBox(width: 12),
-                itemBuilder: (context, index) {
-                  final video = visibleVideos[index];
-                  final poster = HteMediaUrlPolicy.parseSecureUri(video.thumbnailUrl);
-                  return SizedBox(width: 220, child: InkWell(
-                    onTap: () => onPlayVideo(video), borderRadius: BorderRadius.circular(16),
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Expanded(child: ClipRRect(borderRadius: BorderRadius.circular(16),
-                        child: Stack(fit: StackFit.expand, children: [
-                          if (poster != null)
-                            Image.network(poster.toString(), fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) => const ColoredBox(color: HteColors.surfaceRaised)),
-                          const ColoredBox(color: Color(0x26000000)),
-                          const Center(child: CircleAvatar(radius: 19, backgroundColor: HteColors.gold,
-                            child: Icon(Icons.play_arrow_rounded, color: HteColors.obsidian))),
-                        ]))),
-                      const SizedBox(height: 7),
-                      Text(video.title, maxLines: 1, overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(color: HteColors.primaryText, fontWeight: FontWeight.w700, fontSize: 12)),
-                    ]),
-                  ));
-                },
-              )),
+              _PremiumSectionHeading(
+                title: 'Watch on HTE',
+                subtitle: 'Official videos and performances',
+                actionLabel: 'All videos',
+                onAction: onVideos,
+              ),
+              SizedBox(
+                height: 150,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: visibleVideos.take(8).length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 12),
+                  itemBuilder: (context, index) {
+                    final video = visibleVideos[index];
+                    final poster = HteMediaUrlPolicy.parseSecureUri(
+                      video.thumbnailUrl,
+                    );
+                    return SizedBox(
+                      width: 220,
+                      child: InkWell(
+                        onTap: () => onPlayVideo(video),
+                        borderRadius: BorderRadius.circular(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(16),
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    if (poster != null)
+                                      Image.network(
+                                        poster.toString(),
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (_, _, _) =>
+                                            const ColoredBox(
+                                              color: HteColors.surfaceRaised,
+                                            ),
+                                      ),
+                                    const ColoredBox(color: Color(0x26000000)),
+                                    const Center(
+                                      child: CircleAvatar(
+                                        radius: 19,
+                                        backgroundColor: HteColors.gold,
+                                        child: Icon(
+                                          Icons.play_arrow_rounded,
+                                          color: HteColors.obsidian,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 7),
+                            Text(
+                              video.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: HteColors.primaryText,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
             ],
             const SizedBox(height: 20),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              _CountPill(label: 'Tracks', count: catalogue.tracks.length),
-              _CountPill(label: 'Videos', count: visibleVideos.length),
-              _CountPill(label: 'Releases', count: catalogue.releases.length),
-              _CountPill(label: 'Artists', count: catalogue.artists.length),
-            ]),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _CountPill(label: 'Tracks', count: catalogue.tracks.length),
+                _CountPill(label: 'Videos', count: visibleVideos.length),
+                _CountPill(label: 'Releases', count: catalogue.releases.length),
+                _CountPill(label: 'Artists', count: catalogue.artists.length),
+              ],
+            ),
           ],
         ],
       );
@@ -1163,8 +1825,12 @@ class _HomePage extends StatelessWidget {
 }
 
 class _PremiumSectionHeading extends StatelessWidget {
-  const _PremiumSectionHeading({required this.title, required this.subtitle,
-    required this.actionLabel, required this.onAction});
+  const _PremiumSectionHeading({
+    required this.title,
+    required this.subtitle,
+    required this.actionLabel,
+    required this.onAction,
+  });
 
   final String title;
   final String subtitle;
@@ -1174,19 +1840,47 @@ class _PremiumSectionHeading extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.only(bottom: 12),
-    child: Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
-      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(
-          color: HteColors.primaryText, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 3),
-        Text(subtitle, style: Theme.of(context).textTheme.bodySmall?.copyWith(
-          color: HteColors.secondaryText, fontSize: 10)),
-      ])),
-      TextButton(onPressed: onAction, child: Text(actionLabel, style: const TextStyle(
-        color: HteColors.goldHighlight, fontSize: 11, fontWeight: FontWeight.w700))),
-    ]),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: HteColors.primaryText,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: HteColors.secondaryText,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
+        ),
+        TextButton(
+          onPressed: onAction,
+          child: Text(
+            actionLabel,
+            style: const TextStyle(
+              color: HteColors.goldHighlight,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      ],
+    ),
   );
 }
+
 class _CataloguePage extends StatefulWidget {
   const _CataloguePage({
     required this.title,
@@ -1217,20 +1911,27 @@ class _CataloguePage extends StatefulWidget {
 class _CataloguePageState extends State<_CataloguePage> {
   String _query = '';
   HteLibraryRepository? _library;
-  HteLibraryRepository get _libraryRepository => _library ??= HteLibraryRepository();
+  HteLibraryRepository get _libraryRepository =>
+      _library ??= HteLibraryRepository();
 
   void _showLibraryMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _saveFavourite(HteTrack track) async {
     if (!widget.backendConfigured) {
-      _showLibraryMessage('Your library is unavailable right now. Please try again later.');
+      _showLibraryMessage(
+        'Your library is unavailable right now. Please try again later.',
+      );
       return;
     }
     if (HteAuthRepository.currentUser == null) {
-      _showLibraryMessage('Sign in from Account to save tracks to your favourites.');
+      _showLibraryMessage(
+        'Sign in from Account to save tracks to your favourites.',
+      );
       return;
     }
     try {
@@ -1243,7 +1944,9 @@ class _CataloguePageState extends State<_CataloguePage> {
 
   Future<void> _addTrackToPlaylist(HteTrack track) async {
     if (!widget.backendConfigured) {
-      _showLibraryMessage('Your library is unavailable right now. Please try again later.');
+      _showLibraryMessage(
+        'Your library is unavailable right now. Please try again later.',
+      );
       return;
     }
     if (HteAuthRepository.currentUser == null) {
@@ -1254,7 +1957,9 @@ class _CataloguePageState extends State<_CataloguePage> {
       final playlists = await _libraryRepository.loadPlaylists();
       if (!mounted) return;
       if (playlists.isEmpty) {
-        _showLibraryMessage('Create a playlist in Library before adding tracks.');
+        _showLibraryMessage(
+          'Create a playlist in Library before adding tracks.',
+        );
         return;
       }
       final selected = await showDialog<HtePlaylist>(
@@ -1274,7 +1979,9 @@ class _CataloguePageState extends State<_CataloguePage> {
       await _libraryRepository.addTrackToPlaylist(selected.id, track.id);
       _showLibraryMessage('Added to ${selected.name}.');
     } catch (_) {
-      _showLibraryMessage('Could not add this track to the playlist. Please try again.');
+      _showLibraryMessage(
+        'Could not add this track to the playlist. Please try again.',
+      );
     }
   }
 
@@ -1287,12 +1994,18 @@ class _CataloguePageState extends State<_CataloguePage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(widget.title, style: Theme.of(context).textTheme.headlineMedium),
+              Text(
+                widget.title,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
               const SizedBox(height: 14),
               TextField(
-                onChanged: (value) => setState(() => _query = value.trim().toLowerCase()),
+                onChanged: (value) =>
+                    setState(() => _query = value.trim().toLowerCase()),
                 decoration: InputDecoration(
-                  hintText: widget.isVideo ? 'Search official videos' : 'Search tracks, artists or genres',
+                  hintText: widget.isVideo
+                      ? 'Search official videos'
+                      : 'Search tracks, artists or genres',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -1311,7 +2024,8 @@ class _CataloguePageState extends State<_CataloguePage> {
               ? const _StatusPanel(
                   icon: Icons.cloud_off_outlined,
                   title: 'Catalogue unavailable',
-                  detail: 'Supabase configuration is missing or failed to initialize.',
+                  detail:
+                      'Supabase configuration is missing or failed to initialize.',
                 )
               : FutureBuilder<HteCatalogue>(
                   future: widget.catalogueFuture,
@@ -1334,14 +2048,25 @@ class _CataloguePageState extends State<_CataloguePage> {
                     }
                     final catalogue = snapshot.data!;
                     if (widget.isVideo) {
-                      final videos = catalogue.videos.where((video) {
-                        final text = '${video.title} ${video.artist ?? ''} ${video.description ?? ''}'.toLowerCase();
-                        return !widget.unavailableVideoIds.contains(video.id) && text.contains(_query);
-                      }).toList(growable: false);
+                      final videos = catalogue.videos
+                          .where((video) {
+                            final text =
+                                '${video.title} ${video.artist ?? ''} ${video.description ?? ''}'
+                                    .toLowerCase();
+                            return !widget.unavailableVideoIds.contains(
+                                  video.id,
+                                ) &&
+                                text.contains(_query);
+                          })
+                          .toList(growable: false);
                       if (videos.isEmpty) {
                         return _EmptyPanel(
-                          title: _query.isEmpty ? 'No published videos yet' : 'No videos match this search',
-                          detail: _query.isEmpty ? 'Official video entries will appear here when published.' : 'Try another title or artist.',
+                          title: _query.isEmpty
+                              ? 'No published videos yet'
+                              : 'No videos match this search',
+                          detail: _query.isEmpty
+                              ? 'Official video entries will appear here when published.'
+                              : 'Try another title or artist.',
                         );
                       }
                       return ListView.separated(
@@ -1356,13 +2081,20 @@ class _CataloguePageState extends State<_CataloguePage> {
                               thumbnailUrl: video.thumbnailUrl,
                               videoUrl: video.videoUrl,
                             ),
-                            title: Text(video.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                            title: Text(
+                              video.title,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
                             subtitle: Text(video.artist ?? 'HTE Universe'),
                             onTap: () => widget.onPlayVideo(video),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const Icon(Icons.ondemand_video_outlined, color: HteColors.gold),
+                                const Icon(
+                                  Icons.ondemand_video_outlined,
+                                  color: HteColors.gold,
+                                ),
                               ],
                             ),
                           );
@@ -1370,14 +2102,22 @@ class _CataloguePageState extends State<_CataloguePage> {
                       );
                     }
 
-                    final tracks = catalogue.tracks.where((track) {
-                      final text = '${track.title} ${track.artist} ${track.genre ?? ''}'.toLowerCase();
-                      return text.contains(_query);
-                    }).toList(growable: false);
+                    final tracks = catalogue.tracks
+                        .where((track) {
+                          final text =
+                              '${track.title} ${track.artist} ${track.genre ?? ''}'
+                                  .toLowerCase();
+                          return text.contains(_query);
+                        })
+                        .toList(growable: false);
                     if (tracks.isEmpty) {
                       return _EmptyPanel(
-                        title: _query.isEmpty ? 'No published tracks yet' : 'No tracks match this search',
-                        detail: _query.isEmpty ? 'Published HTE tracks will appear here.' : 'Try another song, artist or genre.',
+                        title: _query.isEmpty
+                            ? 'No published tracks yet'
+                            : 'No tracks match this search',
+                        detail: _query.isEmpty
+                            ? 'Published HTE tracks will appear here.'
+                            : 'Try another song, artist or genre.',
                       );
                     }
                     return ListView.separated(
@@ -1389,10 +2129,16 @@ class _CataloguePageState extends State<_CataloguePage> {
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: _TrackArtwork(url: track.coverUrl),
-                          title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                          subtitle: Text(track.genre == null || track.genre!.isEmpty
-                              ? track.artist
-                              : '${track.artist} · ${track.genre}'),
+                          title: Text(
+                            track.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            track.genre == null || track.genre!.isEmpty
+                                ? track.artist
+                                : '${track.artist} · ${track.genre}',
+                          ),
                           onTap: () => widget.onPlayTrack(track, tracks),
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
@@ -1400,14 +2146,20 @@ class _CataloguePageState extends State<_CataloguePage> {
                               if (canRequestHteTrackDownload(track))
                                 IconButton(
                                   tooltip: 'Download ${track.title}',
-                                  onPressed: () => widget.onDownloadTrack(track),
-                                  icon: const Icon(Icons.download_outlined, color: HteColors.gold),
+                                  onPressed: () =>
+                                      widget.onDownloadTrack(track),
+                                  icon: const Icon(
+                                    Icons.download_outlined,
+                                    color: HteColors.gold,
+                                  ),
                                 ),
                               PopupMenuButton<String>(
                                 tooltip: 'Save or organise ${track.title}',
                                 onSelected: (value) {
-                                  if (value == 'favourite') _saveFavourite(track);
-                                  if (value == 'playlist') _addTrackToPlaylist(track);
+                                  if (value == 'favourite')
+                                    _saveFavourite(track);
+                                  if (value == 'playlist')
+                                    _addTrackToPlaylist(track);
                                 },
                                 itemBuilder: (context) => const [
                                   PopupMenuItem(
@@ -1455,7 +2207,8 @@ class _LibraryPage extends StatelessWidget {
             child: Align(
               alignment: Alignment.centerRight,
               child: OutlinedButton.icon(
-                onPressed: () => _showOfflineDownloads(context, backendConfigured),
+                onPressed: () =>
+                    _showOfflineDownloads(context, backendConfigured),
                 icon: const Icon(Icons.download_done_outlined),
                 label: const Text('Offline downloads'),
               ),
@@ -1475,7 +2228,8 @@ class _LibraryPage extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: HteAuthRepository.authChanges,
       builder: (context, snapshot) {
-        final user = snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
+        final user =
+            snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
         if (user == null) {
           return Center(
             child: SingleChildScrollView(
@@ -1485,9 +2239,16 @@ class _LibraryPage extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.library_music_outlined, size: 46, color: HteColors.gold),
+                    const Icon(
+                      Icons.library_music_outlined,
+                      size: 46,
+                      color: HteColors.gold,
+                    ),
                     const SizedBox(height: 18),
-                    Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      'Your library',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: 12),
                     Text(
                       'Sign in to save favourite tracks and build your own playlists across your HTE devices.',
@@ -1502,7 +2263,8 @@ class _LibraryPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: () => _showOfflineDownloads(context, backendConfigured),
+                      onPressed: () =>
+                          _showOfflineDownloads(context, backendConfigured),
                       icon: const Icon(Icons.download_done_outlined),
                       label: const Text('View offline downloads'),
                     ),
@@ -1516,7 +2278,8 @@ class _LibraryPage extends StatelessWidget {
         return _SignedInLibrary(
           key: ValueKey(user.id),
           onPlayTrack: onPlayTrack,
-          onOpenDownloads: () => _showOfflineDownloads(context, backendConfigured),
+          onOpenDownloads: () =>
+              _showOfflineDownloads(context, backendConfigured),
         );
       },
     );
@@ -1528,7 +2291,8 @@ void _showOfflineDownloads(BuildContext context, bool backendConfigured) {
     context: context,
     isScrollControlled: true,
     showDragHandle: true,
-    builder: (_) => _OfflineDownloadsSheet(backendConfigured: backendConfigured),
+    builder: (_) =>
+        _OfflineDownloadsSheet(backendConfigured: backendConfigured),
   );
 }
 
@@ -1575,7 +2339,9 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not remove this download. Please try again.')),
+          const SnackBar(
+            content: Text('Could not remove this download. Please try again.'),
+          ),
         );
       }
     }
@@ -1591,8 +2357,8 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
     }
     try {
       // Request a new signed URL so the server rechecks download rights.
-      final freshUrl =
-          await HteCatalogueRepository().prepareTemporaryTrackDownload(mediaId);
+      final freshUrl = await HteCatalogueRepository()
+          .prepareTemporaryTrackDownload(mediaId);
       final newId = await _downloads.enqueueTemporaryDownload(
         downloadUrl: freshUrl.toString(),
         title: title,
@@ -1604,14 +2370,18 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
       await _refresh();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('A fresh authorised download has been queued.')),
+          const SnackBar(
+            content: Text('A fresh authorised download has been queued.'),
+          ),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('A fresh authorised download could not be created. Check the connection and try again.'),
+            content: Text(
+              'A fresh authorised download could not be created. Check the connection and try again.',
+            ),
           ),
         );
       }
@@ -1629,7 +2399,9 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
     } on PlatformException {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('This offline track could not be played.')),
+          const SnackBar(
+            content: Text('This offline track could not be played.'),
+          ),
         );
       }
     }
@@ -1656,7 +2428,10 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('Offline downloads', style: Theme.of(context).textTheme.titleLarge),
+                        Text(
+                          'Offline downloads',
+                          style: Theme.of(context).textTheme.titleLarge,
+                        ),
                         const SizedBox(height: 3),
                         Text(
                           'App-managed downloads · available without signing in',
@@ -1702,7 +2477,8 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         SizedBox(height: 70),
                         _EmptyPanel(
                           title: 'No offline downloads yet',
-                          detail: 'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
+                          detail:
+                              'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
                         ),
                       ],
                     );
@@ -1716,24 +2492,37 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                       separatorBuilder: (_, _) => const Divider(height: 12),
                       itemBuilder: (context, index) {
                         final record = records[index];
-                        final title = record['title']?.toString() ?? 'HTE download';
-                        final status = record['status']?.toString() ?? 'Unknown';
-                        final mediaType = record['mediaType']?.toString() ?? 'audio';
+                        final title =
+                            record['title']?.toString() ?? 'HTE download';
+                        final status =
+                            record['status']?.toString() ?? 'Unknown';
+                        final mediaType =
+                            record['mediaType']?.toString() ?? 'audio';
                         final localUri = record['localUri']?.toString() ?? '';
                         final id = record['id'];
                         final mediaId = record['mediaId']?.toString() ?? '';
-                        final canRetry = widget.backendConfigured &&
+                        final canRetry =
+                            widget.backendConfigured &&
                             status.toLowerCase() == 'failed' &&
                             mediaType.toLowerCase() == 'audio' &&
                             RegExp(r'^[0-9a-fA-F-]{36}$').hasMatch(mediaId);
-                        final received = (record['downloadedBytes'] as num?)?.toInt() ?? 0;
-                        final total = (record['totalBytes'] as num?)?.toInt() ?? -1;
+                        final received =
+                            (record['downloadedBytes'] as num?)?.toInt() ?? 0;
+                        final total =
+                            (record['totalBytes'] as num?)?.toInt() ?? -1;
                         final downloaded = status.toLowerCase() == 'downloaded';
-                        final canPlay = downloaded && mediaType.toLowerCase() == 'audio' && localUri.isNotEmpty && id is num;
-                        final progress = total > 0 ? (received / total).clamp(0.0, 1.0).toDouble() : null;
+                        final canPlay =
+                            downloaded &&
+                            mediaType.toLowerCase() == 'audio' &&
+                            localUri.isNotEmpty &&
+                            id is num;
+                        final progress = total > 0
+                            ? (received / total).clamp(0.0, 1.0).toDouble()
+                            : null;
                         final detail = [
                           status,
-                          if (_sizeLabel(received).isNotEmpty) _sizeLabel(received),
+                          if (_sizeLabel(received).isNotEmpty)
+                            _sizeLabel(received),
                           if (total > 0) 'of ${_sizeLabel(total)}',
                         ].join(' · ');
                         return Column(
@@ -1749,26 +2538,43 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                   color: HteColors.gold,
                                 ),
                               ),
-                              title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
-                              subtitle: Text(detail, maxLines: 2, overflow: TextOverflow.ellipsis),
+                              title: Text(
+                                title,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              subtitle: Text(
+                                detail,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                               trailing: Wrap(
                                 spacing: 0,
                                 children: [
                                   if (canRetry)
                                     IconButton(
-                                      tooltip: 'Retry with a fresh authorised URL',
+                                      tooltip:
+                                          'Retry with a fresh authorised URL',
                                       onPressed: () => _retry(record),
-                                      icon: const Icon(Icons.refresh, color: HteColors.gold),
+                                      icon: const Icon(
+                                        Icons.refresh,
+                                        color: HteColors.gold,
+                                      ),
                                     ),
                                   if (canPlay)
                                     IconButton(
                                       tooltip: 'Play offline',
                                       onPressed: () => _play(record),
-                                      icon: const Icon(Icons.play_circle_outline, color: HteColors.gold),
+                                      icon: const Icon(
+                                        Icons.play_circle_outline,
+                                        color: HteColors.gold,
+                                      ),
                                     ),
                                   IconButton(
                                     tooltip: 'Remove download',
-                                    onPressed: id is num ? () => _remove(record) : null,
+                                    onPressed: id is num
+                                        ? () => _remove(record)
+                                        : null,
                                     icon: const Icon(Icons.delete_outline),
                                   ),
                                 ],
@@ -1781,7 +2587,10 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                 alignment: Alignment.centerLeft,
                                 child: Text(
                                   'Video downloads are not enabled in this release.',
-                                  style: TextStyle(color: HteColors.secondaryText, fontSize: 11),
+                                  style: TextStyle(
+                                    color: HteColors.secondaryText,
+                                    fontSize: 11,
+                                  ),
                                 ),
                               ),
                           ],
@@ -1846,12 +2655,16 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
 
   void _showMessage(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<_PlaylistDraft?> _promptPlaylist({HtePlaylist? playlist}) async {
     final name = TextEditingController(text: playlist?.name ?? '');
-    final description = TextEditingController(text: playlist?.description ?? '');
+    final description = TextEditingController(
+      text: playlist?.description ?? '',
+    );
     final result = await showDialog<_PlaylistDraft>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -1869,7 +2682,9 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
               controller: description,
               maxLength: 240,
               maxLines: 2,
-              decoration: const InputDecoration(labelText: 'Description (optional)'),
+              decoration: const InputDecoration(
+                labelText: 'Description (optional)',
+              ),
             ),
           ],
         ),
@@ -1883,7 +2698,10 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
               final value = name.text.trim();
               if (value.isEmpty) return;
               Navigator.of(dialogContext).pop(
-                _PlaylistDraft(name: value, description: description.text.trim()),
+                _PlaylistDraft(
+                  name: value,
+                  description: description.text.trim(),
+                ),
               );
             },
             child: Text(playlist == null ? 'Create' : 'Save'),
@@ -1900,7 +2718,10 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
     final draft = await _promptPlaylist();
     if (draft == null) return;
     try {
-      await _repository.createPlaylist(name: draft.name, description: draft.description);
+      await _repository.createPlaylist(
+        name: draft.name,
+        description: draft.description,
+      );
       await _refresh();
       _showMessage('Playlist created.');
     } catch (_) {
@@ -1929,7 +2750,9 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete playlist?'),
-        content: Text('“${playlist.name}” and its saved track list will be deleted.'),
+        content: Text(
+          '“${playlist.name}” and its saved track list will be deleted.',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
@@ -2001,7 +2824,11 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: _TrackArtwork(url: track.coverUrl),
-                  title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    track.title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text(track.artist),
                   onTap: () => widget.onPlayTrack(track, tracks),
                   trailing: IconButton(
@@ -2037,16 +2864,24 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
               separatorBuilder: (_, _) => const Divider(height: 18),
               itemBuilder: (context, index) {
                 final playlist = playlists[index];
-                final count = playlist.trackCount.toString() +
+                final count =
+                    playlist.trackCount.toString() +
                     (playlist.trackCount == 1 ? ' track' : ' tracks');
                 final description = playlist.description;
                 return ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const CircleAvatar(
                     backgroundColor: HteColors.surface,
-                    child: Icon(Icons.queue_music_rounded, color: HteColors.gold),
+                    child: Icon(
+                      Icons.queue_music_rounded,
+                      color: HteColors.gold,
+                    ),
                   ),
-                  title: Text(playlist.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  title: Text(
+                    playlist.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                   subtitle: Text(
                     '$count${description == null || description.isEmpty ? '' : ' · $description'}',
                     maxLines: 2,
@@ -2088,9 +2923,15 @@ class _SignedInLibraryState extends State<_SignedInLibrary> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('Your library', style: Theme.of(context).textTheme.headlineMedium),
+                    Text(
+                      'Your library',
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
                     const SizedBox(height: 4),
-                    Text('Favourites and playlists', style: Theme.of(context).textTheme.bodySmall),
+                    Text(
+                      'Favourites and playlists',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ],
                 ),
                 OutlinedButton.icon(
@@ -2187,12 +3028,17 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
 
   Future<void> _removeTrack(HteTrack track) async {
     try {
-      await widget.repository.removeTrackFromPlaylist(widget.playlist.id, track.id);
+      await widget.repository.removeTrackFromPlaylist(
+        widget.playlist.id,
+        track.id,
+      );
       await _reload();
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not remove this track. Please try again.')),
+        const SnackBar(
+          content: Text('Could not remove this track. Please try again.'),
+        ),
       );
     }
   }
@@ -2243,13 +3089,20 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: _TrackArtwork(url: track.coverUrl),
-                        title: Text(track.title, maxLines: 2, overflow: TextOverflow.ellipsis),
+                        title: Text(
+                          track.title,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                         subtitle: Text(track.artist),
                         onTap: () => widget.onPlayTrack(track, tracks),
                         trailing: IconButton(
                           tooltip: 'Remove ${track.title} from playlist',
                           onPressed: () => _removeTrack(track),
-                          icon: const Icon(Icons.remove_circle_outline, color: HteColors.secondaryText),
+                          icon: const Icon(
+                            Icons.remove_circle_outline,
+                            color: HteColors.secondaryText,
+                          ),
                         ),
                       );
                     },
@@ -2294,7 +3147,10 @@ class _AccountPageState extends State<_AccountPage> {
     super.dispose();
   }
 
-  Future<void> _run(Future<void> Function() action, {String? successMessage}) async {
+  Future<void> _run(
+    Future<void> Function() action, {
+    String? successMessage,
+  }) async {
     if (_busy) return;
     setState(() {
       _busy = true;
@@ -2303,7 +3159,8 @@ class _AccountPageState extends State<_AccountPage> {
     });
     try {
       await action();
-      if (mounted && successMessage != null) setState(() => _message = successMessage);
+      if (mounted && successMessage != null)
+        setState(() => _message = successMessage);
     } catch (error) {
       if (mounted) setState(() => _error = _safeAuthError(error));
     } finally {
@@ -2314,13 +3171,15 @@ class _AccountPageState extends State<_AccountPage> {
   String _safeAuthError(Object error) {
     if (error is AuthException) {
       final message = error.message.toLowerCase();
-      if (message.contains('invalid login') || message.contains('invalid credentials')) {
+      if (message.contains('invalid login') ||
+          message.contains('invalid credentials')) {
         return 'The email or password is incorrect.';
       }
       if (message.contains('email not confirmed')) {
         return 'Please confirm your email address before signing in.';
       }
-      if (message.contains('already registered') || message.contains('already exists')) {
+      if (message.contains('already registered') ||
+          message.contains('already exists')) {
         return 'An account already exists for this email. Try signing in.';
       }
       if (message.contains('rate limit') || message.contains('too many')) {
@@ -2336,14 +3195,16 @@ class _AccountPageState extends State<_AccountPage> {
       return const _StatusPanel(
         icon: Icons.cloud_off_outlined,
         title: 'Account service unavailable',
-        detail: 'Supabase could not be initialized. Retry the app after checking configuration and internet access.',
+        detail:
+            'Supabase could not be initialized. Retry the app after checking configuration and internet access.',
       );
     }
 
     return StreamBuilder<AuthState>(
       stream: HteAuthRepository.authChanges,
       builder: (context, snapshot) {
-        final user = snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
+        final user =
+            snapshot.data?.session?.user ?? HteAuthRepository.currentUser;
         return Center(
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(26),
@@ -2353,7 +3214,11 @@ class _AccountPageState extends State<_AccountPage> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.account_circle_outlined, size: 48, color: HteColors.gold),
+                  const Icon(
+                    Icons.account_circle_outlined,
+                    size: 48,
+                    color: HteColors.gold,
+                  ),
                   const SizedBox(height: 16),
                   Text(
                     user == null ? 'HTE member account' : 'Your HTE account',
@@ -2362,28 +3227,43 @@ class _AccountPageState extends State<_AccountPage> {
                   ),
                   const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    onPressed: _busy ? null : () => Navigator.of(context).push<void>(
-                      MaterialPageRoute<void>(builder: (_) => const HteSettingsPage()),
-                    ),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push<void>(
+                            MaterialPageRoute<void>(
+                              builder: (_) => const HteSettingsPage(),
+                            ),
+                          ),
                     icon: const Icon(Icons.settings_outlined),
                     label: const Text('Settings'),
                   ),
                   const SizedBox(height: 16),
                   if (user != null) ...[
-                    Text(user.email ?? 'Signed-in HTE member', textAlign: TextAlign.center),
+                    Text(
+                      user.email ?? 'Signed-in HTE member',
+                      textAlign: TextAlign.center,
+                    ),
                     const SizedBox(height: 12),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(builder: (_) => const HteMemberCenterPage()),
-                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const HteMemberCenterPage(),
+                              ),
+                            ),
                       icon: const Icon(Icons.manage_accounts_outlined),
                       label: const Text('Manage profile and bookings'),
                     ),
                     const SizedBox(height: 10),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => Navigator.of(context).push<void>(
-                        MaterialPageRoute<void>(builder: (_) => const HteFounderStudioPage()),
-                      ),
+                      onPressed: _busy
+                          ? null
+                          : () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const HteFounderStudioPage(),
+                              ),
+                            ),
                       icon: const Icon(Icons.dashboard_customize_outlined),
                       label: const Text('Founder Studio'),
                     ),
@@ -2391,13 +3271,16 @@ class _AccountPageState extends State<_AccountPage> {
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
                       title: 'Signed in',
-                      detail: 'Founder Studio access is still enforced by Supabase roles and row-level security.',
+                      detail:
+                          'Founder Studio access is still enforced by Supabase roles and row-level security.',
                     ),
                     const SizedBox(height: 18),
                     const _AccountNotifications(),
                     const SizedBox(height: 16),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _run(HteAuthRepository.signOut),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(HteAuthRepository.signOut),
                       icon: const Icon(Icons.logout),
                       label: const Text('Sign out'),
                     ),
@@ -2406,7 +3289,9 @@ class _AccountPageState extends State<_AccountPage> {
                       controller: _email,
                       keyboardType: TextInputType.emailAddress,
                       autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(labelText: 'Email address'),
+                      decoration: const InputDecoration(
+                        labelText: 'Email address',
+                      ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
@@ -2420,11 +3305,11 @@ class _AccountPageState extends State<_AccountPage> {
                       onPressed: _busy
                           ? null
                           : () => _run(
-                                () => HteAuthRepository.signInWithPassword(
-                                  email: _email.text,
-                                  password: _password.text,
-                                ),
+                              () => HteAuthRepository.signInWithPassword(
+                                email: _email.text,
+                                password: _password.text,
                               ),
+                            ),
                       child: Text(_busy ? 'Please wait…' : 'Sign in'),
                     ),
                     const SizedBox(height: 8),
@@ -2432,17 +3317,20 @@ class _AccountPageState extends State<_AccountPage> {
                       onPressed: _busy
                           ? null
                           : () => _run(
-                                () => HteAuthRepository.signUp(
-                                  email: _email.text,
-                                  password: _password.text,
-                                ),
-                                successMessage: 'Account request submitted. If email confirmation is enabled, check your inbox.',
+                              () => HteAuthRepository.signUp(
+                                email: _email.text,
+                                password: _password.text,
                               ),
+                              successMessage:
+                                  'Account request submitted. If email confirmation is enabled, check your inbox.',
+                            ),
                       child: const Text('Create account'),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _run(HteAuthRepository.signInWithGoogle),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(HteAuthRepository.signInWithGoogle),
                       icon: const Icon(Icons.login),
                       label: const Text('Continue with Google'),
                     ),
@@ -2453,17 +3341,27 @@ class _AccountPageState extends State<_AccountPage> {
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 14),
-                    Text(_error!, style: const TextStyle(color: HteColors.danger), textAlign: TextAlign.center),
+                    Text(
+                      _error!,
+                      style: const TextStyle(color: HteColors.danger),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   if (_message != null) ...[
                     const SizedBox(height: 14),
-                    Text(_message!, style: const TextStyle(color: HteColors.gold), textAlign: TextAlign.center),
+                    Text(
+                      _message!,
+                      style: const TextStyle(color: HteColors.gold),
+                      textAlign: TextAlign.center,
+                    ),
                   ],
                   const SizedBox(height: 18),
                   Text(
                     'Use your existing HTE Universe account. Authentication and permissions remain managed by Supabase.',
                     textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(color: HteColors.secondaryText),
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: HteColors.secondaryText,
+                    ),
                   ),
                 ],
               ),
@@ -2497,38 +3395,56 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
         .select('id,title,body,category,created_at')
         .order('created_at', ascending: false)
         .limit(50);
-    return rows.map((row) => Map<String, dynamic>.from(row as Map)).toList(growable: false);
+    return rows
+        .map((row) => Map<String, dynamic>.from(row as Map))
+        .toList(growable: false);
   }
 
   void _refresh() => setState(() => _future = _load());
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<List<Map<String, dynamic>>>(
+  Widget build(
+    BuildContext context,
+  ) => FutureBuilder<List<Map<String, dynamic>>>(
     future: _future,
     builder: (context, snapshot) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(children: [
-            const Icon(Icons.notifications_active_outlined, color: HteColors.gold, size: 19),
-            const SizedBox(width: 8),
-            Expanded(child: Text('Notifications', style: Theme.of(context).textTheme.titleMedium)),
-            IconButton(
-              tooltip: 'Refresh notifications',
-              onPressed: _refresh,
-              icon: const Icon(Icons.refresh_rounded, size: 19),
-            ),
-          ]),
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_outlined,
+                color: HteColors.gold,
+                size: 19,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Notifications',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+              IconButton(
+                tooltip: 'Refresh notifications',
+                onPressed: _refresh,
+                icon: const Icon(Icons.refresh_rounded, size: 19),
+              ),
+            ],
+          ),
           if (snapshot.hasError)
             const _StatusPanel(
               icon: Icons.cloud_off_outlined,
               title: 'Notifications unavailable',
-              detail: 'Your notifications could not be loaded. Check your connection and try again.',
+              detail:
+                  'Your notifications could not be loaded. Check your connection and try again.',
             )
           else if (!snapshot.hasData)
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 16),
-              child: Center(child: CircularProgressIndicator(color: HteColors.gold)),
+              child: Center(
+                child: CircularProgressIndicator(color: HteColors.gold),
+              ),
             )
           else if (snapshot.data!.isEmpty)
             const _EmptyPanel(
@@ -2540,7 +3456,10 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
               Card(
                 color: HteColors.surface,
                 child: ListTile(
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 3,
+                  ),
                   leading: CircleAvatar(
                     backgroundColor: HteColors.surfaceRaised,
                     child: Icon(
@@ -2557,20 +3476,32 @@ class _AccountNotificationsState extends State<_AccountNotifications> {
                     notification['title']?.toString() ?? 'HTE Universe',
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 13,
+                    ),
                   ),
                   subtitle: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 4),
-                      Text(notification['body']?.toString() ?? '',
-                        maxLines: 4, overflow: TextOverflow.ellipsis),
-                      if (DateTime.tryParse(notification['created_at']?.toString() ?? '') case final date?)
+                      Text(
+                        notification['body']?.toString() ?? '',
+                        maxLines: 4,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      if (DateTime.tryParse(
+                            notification['created_at']?.toString() ?? '',
+                          )
+                          case final date?)
                         Padding(
                           padding: const EdgeInsets.only(top: 5),
                           child: Text(
                             date.toLocal().toString().substring(0, 16),
-                            style: const TextStyle(color: HteColors.secondaryText, fontSize: 10),
+                            style: const TextStyle(
+                              color: HteColors.secondaryText,
+                              fontSize: 10,
+                            ),
                           ),
                         ),
                     ],
@@ -2598,9 +3529,9 @@ class _HtePosterState extends State<_HtePoster> {
   bool _advancing = false;
 
   List<String> get _candidates => htePosterCandidates(
-        suppliedThumbnailUrl: widget.thumbnailUrl,
-        videoUrl: widget.videoUrl,
-      );
+    suppliedThumbnailUrl: widget.thumbnailUrl,
+    videoUrl: widget.videoUrl,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -2634,7 +3565,10 @@ class _HtePosterState extends State<_HtePoster> {
                 _advancing = false;
               });
             }
-            return const Icon(Icons.ondemand_video_outlined, color: HteColors.gold);
+            return const Icon(
+              Icons.ondemand_video_outlined,
+              color: HteColors.gold,
+            );
           },
         ),
       ),
@@ -2664,7 +3598,8 @@ class _TrackArtwork extends StatelessWidget {
         child: Image.network(
           uri.toString(),
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => const Icon(Icons.music_note, color: HteColors.gold),
+          errorBuilder: (_, _, _) =>
+              const Icon(Icons.music_note, color: HteColors.gold),
         ),
       ),
     );
@@ -2699,7 +3634,12 @@ class _StatusPanel extends StatelessWidget {
               children: [
                 Icon(icon, color: HteColors.gold),
                 const SizedBox(width: 10),
-                Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+                Expanded(
+                  child: Text(
+                    title,
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -2731,20 +3671,32 @@ class _EmptyPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.search_off, size: 36, color: HteColors.secondaryText),
-              const SizedBox(height: 12),
-              Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
-              const SizedBox(height: 8),
-              Text(detail, style: Theme.of(context).textTheme.bodyMedium, textAlign: TextAlign.center),
-            ],
+    child: Padding(
+      padding: const EdgeInsets.all(28),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.search_off,
+            size: 36,
+            color: HteColors.secondaryText,
           ),
-        ),
-      );
+          const SizedBox(height: 12),
+          Text(
+            title,
+            style: Theme.of(context).textTheme.titleLarge,
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 8),
+          Text(
+            detail,
+            style: Theme.of(context).textTheme.bodyMedium,
+            textAlign: TextAlign.center,
+          ),
+        ],
+      ),
+    ),
+  );
 }
 
 class _CountPill extends StatelessWidget {
@@ -2755,11 +3707,9 @@ class _CountPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Chip(
-        label: Text('$label · $count'),
-        avatar: const Icon(Icons.circle, size: 8, color: HteColors.gold),
-        side: const BorderSide(color: HteColors.divider),
-        backgroundColor: HteColors.surfaceRaised,
-      );
+    label: Text('$label · $count'),
+    avatar: const Icon(Icons.circle, size: 8, color: HteColors.gold),
+    side: const BorderSide(color: HteColors.divider),
+    backgroundColor: HteColors.surfaceRaised,
+  );
 }
-
-

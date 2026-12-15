@@ -32,19 +32,20 @@ class HteTrack {
   final String? brandedAudioUrl;
 
   factory HteTrack.fromJson(Map<String, dynamic> json) => HteTrack(
-        id: json['id']?.toString() ?? '',
-        title: json['title']?.toString() ?? 'Untitled track',
-        artist: json['artist']?.toString() ?? 'HTE Universe',
-        genre: json['genre']?.toString(),
-        audioUrl: json['audio_url']?.toString(),
-        sourceUrl: json['source_url']?.toString(),
-        sourcePlatform: json['source_platform']?.toString() ?? 'direct',
-        coverUrl: json['cover_url']?.toString(),
-        durationSeconds: _intValue(json['duration_seconds']),
-        downloadAllowed: json['download_allowed'] == true,
-        downloadBrandingStatus: json['download_branding_status']?.toString() ?? 'pending',
-        brandedAudioUrl: json['branded_audio_url']?.toString(),
-      );
+    id: json['id']?.toString() ?? '',
+    title: json['title']?.toString() ?? 'Untitled track',
+    artist: json['artist']?.toString() ?? 'HTE Universe',
+    genre: json['genre']?.toString(),
+    audioUrl: json['audio_url']?.toString(),
+    sourceUrl: json['source_url']?.toString(),
+    sourcePlatform: json['source_platform']?.toString() ?? 'direct',
+    coverUrl: json['cover_url']?.toString(),
+    durationSeconds: _intValue(json['duration_seconds']),
+    downloadAllowed: json['download_allowed'] == true,
+    downloadBrandingStatus:
+        json['download_branding_status']?.toString() ?? 'pending',
+    brandedAudioUrl: json['branded_audio_url']?.toString(),
+  );
 }
 
 class HteVideo {
@@ -71,16 +72,16 @@ class HteVideo {
   final String? downloadUrl;
 
   factory HteVideo.fromJson(Map<String, dynamic> json) => HteVideo(
-        id: json['id']?.toString() ?? '',
-        title: json['title']?.toString() ?? 'Untitled video',
-        videoUrl: json['video_url']?.toString() ?? '',
-        description: json['description']?.toString(),
-        artist: json['artist']?.toString(),
-        thumbnailUrl: json['thumbnail_url']?.toString(),
-        youtubeId: json['youtube_id']?.toString(),
-        sourcePlatform: json['source_platform']?.toString(),
-        downloadUrl: json['download_url']?.toString(),
-      );
+    id: json['id']?.toString() ?? '',
+    title: json['title']?.toString() ?? 'Untitled video',
+    videoUrl: json['video_url']?.toString() ?? '',
+    description: json['description']?.toString(),
+    artist: json['artist']?.toString(),
+    thumbnailUrl: json['thumbnail_url']?.toString(),
+    youtubeId: json['youtube_id']?.toString(),
+    sourcePlatform: json['source_platform']?.toString(),
+    downloadUrl: json['download_url']?.toString(),
+  );
 }
 
 class HteRelease {
@@ -101,13 +102,13 @@ class HteRelease {
   final String? description;
 
   factory HteRelease.fromJson(Map<String, dynamic> json) => HteRelease(
-        id: json['id']?.toString() ?? '',
-        title: json['title']?.toString() ?? 'Untitled release',
-        slug: json['slug']?.toString() ?? '',
-        coverUrl: json['cover_url']?.toString(),
-        releaseDate: json['release_date']?.toString(),
-        description: json['description']?.toString(),
-      );
+    id: json['id']?.toString() ?? '',
+    title: json['title']?.toString() ?? 'Untitled release',
+    slug: json['slug']?.toString() ?? '',
+    coverUrl: json['cover_url']?.toString(),
+    releaseDate: json['release_date']?.toString(),
+    description: json['description']?.toString(),
+  );
 }
 
 class HteArtist {
@@ -126,12 +127,12 @@ class HteArtist {
   final String? imageUrl;
 
   factory HteArtist.fromJson(Map<String, dynamic> json) => HteArtist(
-        id: json['id']?.toString() ?? '',
-        name: json['name']?.toString() ?? 'HTE artist',
-        slug: json['slug']?.toString() ?? '',
-        bio: json['bio']?.toString(),
-        imageUrl: json['image_url']?.toString(),
-      );
+    id: json['id']?.toString() ?? '',
+    name: json['name']?.toString() ?? 'HTE artist',
+    slug: json['slug']?.toString() ?? '',
+    bio: json['bio']?.toString(),
+    imageUrl: json['image_url']?.toString(),
+  );
 }
 
 /// Returns only the separately approved direct download target. The playback
@@ -172,7 +173,7 @@ class HteCatalogue {
 /// artist visibility follows the existing artist policy.
 class HteCatalogueRepository {
   HteCatalogueRepository({SupabaseClient? client})
-      : _client = client ?? Supabase.instance.client;
+    : _client = client ?? Supabase.instance.client;
 
   final SupabaseClient _client;
 
@@ -192,13 +193,17 @@ class HteCatalogueRepository {
     );
     final payload = response.data;
     if (payload is! Map) {
-      throw StateError('The HTE download service returned an invalid response.');
+      throw StateError(
+        'The HTE download service returned an invalid response.',
+      );
     }
     final uri = HteMediaUrlPolicy.temporaryDownloadUri(
       payload['downloadUrl']?.toString(),
     );
     if (uri == null) {
-      throw StateError('The HTE download service did not return an approved temporary URL.');
+      throw StateError(
+        'The HTE download service did not return an approved temporary URL.',
+      );
     }
     return uri;
   }
@@ -206,11 +211,15 @@ class HteCatalogueRepository {
   Future<HteCatalogue> load() async {
     final tracks = await _client
         .from('tracks')
-        .select('id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds,download_allowed,download_branding_status,branded_audio_url')
+        .select(
+          'id,title,artist,genre,audio_url,source_url,source_platform,cover_url,duration_seconds,download_allowed,download_branding_status,branded_audio_url',
+        )
         .eq('is_published', true);
     final videos = await _client
         .from('videos')
-        .select('id,title,description,artist,video_url,thumbnail_url,youtube_id,source_platform,download_url')
+        .select(
+          'id,title,description,artist,video_url,thumbnail_url,youtube_id,source_platform,download_url',
+        )
         .eq('is_published', true);
     final releases = await _client
         .from('releases')
@@ -232,10 +241,9 @@ class HteCatalogueRepository {
 List<T> _mapRows<T>(
   List<dynamic> rows,
   T Function(Map<String, dynamic>) factory,
-) =>
-    rows
-        .map((row) => factory(Map<String, dynamic>.from(row as Map)))
-        .toList(growable: false);
+) => rows
+    .map((row) => factory(Map<String, dynamic>.from(row as Map)))
+    .toList(growable: false);
 
 int? _intValue(dynamic value) {
   if (value is int) return value;

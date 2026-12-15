@@ -5,7 +5,10 @@ void main() {
   group('formatHtePlayerTime', () {
     test('formats short tracks as minutes and seconds', () {
       expect(formatHtePlayerTime(const Duration(seconds: 8)), '0:08');
-      expect(formatHtePlayerTime(const Duration(minutes: 4, seconds: 9)), '4:09');
+      expect(
+        formatHtePlayerTime(const Duration(minutes: 4, seconds: 9)),
+        '4:09',
+      );
     });
 
     test('retains hours for long-form audio', () {

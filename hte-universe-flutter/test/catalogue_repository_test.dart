@@ -30,8 +30,10 @@ void main() {
         'artist': 'HTE',
         'download_allowed': true,
         'download_branding_status': 'ready',
-        'branded_audio_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/approved.mp3',
-        'audio_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/masters/raw-master.mp3',
+        'branded_audio_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/approved.mp3',
+        'audio_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/masters/raw-master.mp3',
       });
 
       expect(track.downloadAllowed, isTrue);
@@ -46,7 +48,8 @@ void main() {
         'artist': 'HTE',
         'download_allowed': false,
         'download_branding_status': 'ready',
-        'branded_audio_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/blocked.mp3',
+        'branded_audio_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/blocked.mp3',
       });
       final brandingPending = HteTrack.fromJson({
         'id': 'track-pending',
@@ -54,7 +57,8 @@ void main() {
         'artist': 'HTE',
         'download_allowed': true,
         'download_branding_status': 'pending',
-        'branded_audio_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/pending.mp3',
+        'branded_audio_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/downloads/pending.mp3',
       });
       final rawOnly = HteTrack.fromJson({
         'id': 'track-raw',
@@ -62,7 +66,8 @@ void main() {
         'artist': 'HTE',
         'download_allowed': true,
         'download_branding_status': 'ready',
-        'audio_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/masters/raw.mp3',
+        'audio_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/masters/raw.mp3',
       });
 
       expect(canRequestHteTrackDownload(notAllowed), isFalse);
@@ -77,7 +82,8 @@ void main() {
         'video_url': 'https://youtu.be/abcdefghijk',
         'youtube_id': 'abcdefghijk',
         'thumbnail_url': 'https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg',
-        'download_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/studio-session.mp4',
+        'download_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/studio-session.mp4',
       });
 
       expect(video.youtubeId, 'abcdefghijk');
@@ -92,7 +98,8 @@ void main() {
       final video = HteVideo.fromJson({
         'id': 'video-2',
         'title': 'Direct playback only',
-        'video_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
+        'video_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
         'download_url': null,
       });
 
@@ -109,8 +116,10 @@ void main() {
       final insecureVideo = HteVideo.fromJson({
         'id': 'video-4',
         'title': 'Insecure download',
-        'video_url': 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
-        'download_url': 'http://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
+        'video_url':
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
+        'download_url':
+            'http://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
       });
 
       expect(resolveHteVideoDownloadUri(providerVideo), isNull);

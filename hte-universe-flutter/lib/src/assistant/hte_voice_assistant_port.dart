@@ -11,12 +11,15 @@ class HteVoiceAssistantPort {
       .map((event) => Map<String, dynamic>.from(event as Map));
 
   Future<Map<String, dynamic>> getVoiceOptions() async {
-    final value = await _methods.invokeMapMethod<String, dynamic>('getVoiceOptions');
+    final value = await _methods.invokeMapMethod<String, dynamic>(
+      'getVoiceOptions',
+    );
     return value ?? const <String, dynamic>{};
   }
 
   Future<bool> modelsReady(String voiceId) async =>
-      await _methods.invokeMethod<bool>('modelsReady', {'voiceId': voiceId}) ?? false;
+      await _methods.invokeMethod<bool>('modelsReady', {'voiceId': voiceId}) ??
+      false;
 
   Future<void> saveVoice(String voiceId) =>
       _methods.invokeMethod<void>('saveVoice', {'voiceId': voiceId});
@@ -33,6 +36,5 @@ class HteVoiceAssistantPort {
   Future<void> speak(String text) =>
       _methods.invokeMethod<void>('speak', {'text': text});
 
-  Future<void> stopListening() =>
-      _methods.invokeMethod<void>('stopListening');
+  Future<void> stopListening() => _methods.invokeMethod<void>('stopListening');
 }

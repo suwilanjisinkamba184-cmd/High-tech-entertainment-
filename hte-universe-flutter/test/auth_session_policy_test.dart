@@ -25,24 +25,27 @@ void main() {
       );
     });
 
-    test('imports native session when Flutter has none or identity is unknown', () {
-      expect(
-        shouldImportNativeAuthSession(
-          hasNativeSession: true,
-          nativeUserId: null,
-          flutterUserId: 'flutter-user',
-        ),
-        isTrue,
-      );
-      expect(
-        shouldImportNativeAuthSession(
-          hasNativeSession: true,
-          nativeUserId: 'native-user',
-          flutterUserId: null,
-        ),
-        isTrue,
-      );
-    });
+    test(
+      'imports native session when Flutter has none or identity is unknown',
+      () {
+        expect(
+          shouldImportNativeAuthSession(
+            hasNativeSession: true,
+            nativeUserId: null,
+            flutterUserId: 'flutter-user',
+          ),
+          isTrue,
+        );
+        expect(
+          shouldImportNativeAuthSession(
+            hasNativeSession: true,
+            nativeUserId: 'native-user',
+            flutterUserId: null,
+          ),
+          isTrue,
+        );
+      },
+    );
 
     test('drops delayed events for another account', () {
       expect(
