@@ -1,7 +1,6 @@
 package com.hightechentertainment.app.data
 
 import com.hightechentertainment.app.validateFounderVideoUpload
-
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
