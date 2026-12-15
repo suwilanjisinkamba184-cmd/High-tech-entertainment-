@@ -38,4 +38,30 @@ void main() {
     );
     expect(calls, isEmpty);
   });
+
+  test('HTE-hosted video is not launched through a standalone native Activity', () async {
+    final calls = <MethodCall>[];
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      calls.add(call);
+      return null;
+    });
+
+    final port = HteAndroidVideoPlaybackPort();
+    await expectLater(
+      port.open(const HteMediaItem(
+        id: 'hte-hosted-1',
+        title: 'HTE original',
+        artist: 'HTE Universe',
+        sourceUrl: 'https://cdn.hightechentertainment.com/media/original.mp4',
+        sourcePlatform: 'hte',
+      )),
+      throwsA(isA<PlatformException>().having(
+        (error) => error.code,
+        'code',
+        'flutter_embedded_video_required',
+      )),
+    );
+    expect(calls, isEmpty);
+  });
 }
