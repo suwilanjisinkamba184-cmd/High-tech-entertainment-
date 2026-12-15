@@ -188,6 +188,10 @@ class HteFlutterPlatformTools(
                     )
                 }
             }
+            "removeDownload" -> runDevice(result) {
+                downloadManager.remove((call.argument<Number>("id") ?: error("Missing download identifier.")).toLong())
+                true
+            }
             "clearDownloads" -> runDevice(result) {
                 downloadManager.clearAll()
                 true
