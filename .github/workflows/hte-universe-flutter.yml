@@ -59,6 +59,7 @@ jobs:
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
       # Format the PR head, commit Dart-only formatting changes, then run static analysis and tests.
+      # Keep lint auto-fixes limited to the documented curly-brace rule; do not upgrade dependencies automatically.
       - name: Apply targeted Dart lint fixes and canonical formatting
         run: |
           set -euo pipefail
