@@ -110,7 +110,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Submit a YouTube video'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: url, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Public YouTube URL', hintText: 'https://youtu.be/...')),
+          TextField(controller: url, onChanged: (_) => setDialogState(() {}), keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Public YouTube URL', hintText: 'https://youtu.be/...')),
           CheckboxListTile(contentPadding: EdgeInsets.zero, value: rightsConfirmed, onChanged: (value) => setDialogState(() => rightsConfirmed = value == true), title: const Text('I own this video or have permission to submit and share it.'), controlAffinity: ListTileControlAffinity.leading),
           const Text('The video remains unpublished until it is reviewed and approved.'),
         ]),
@@ -197,7 +197,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Upload music draft'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 180, decoration: const InputDecoration(labelText: 'Track title')),
+          TextField(controller: title, maxLength: 180, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Track title')),
           TextField(controller: artist, maxLength: 180, decoration: const InputDecoration(labelText: 'Artist')),
           TextField(controller: genre, maxLength: 100, decoration: const InputDecoration(labelText: 'Genre')),
           OutlinedButton.icon(onPressed: () async { final f = await _pickFounderFile('audio'); if (f != null) setDialogState(() => audio = f); },
@@ -240,7 +240,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Upload HTE video draft'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 180, decoration: const InputDecoration(labelText: 'Video title')),
+          TextField(controller: title, maxLength: 180, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Video title')),
           TextField(controller: artist, maxLength: 180, decoration: const InputDecoration(labelText: 'Artist')),
           TextField(controller: description, maxLength: 2000, maxLines: 3, decoration: const InputDecoration(labelText: 'Description')),
           OutlinedButton.icon(onPressed: () async { final f = await _pickFounderFile('video'); if (f != null) setDialogState(() => video = f); },
@@ -280,7 +280,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: Text(isArtist ? 'Create artist draft' : 'Create release draft'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 180, decoration: InputDecoration(labelText: isArtist ? 'Artist name' : 'Release title')),
+          TextField(controller: title, maxLength: 180, onChanged: (_) => setDialogState(() {}), decoration: InputDecoration(labelText: isArtist ? 'Artist name' : 'Release title')),
           TextField(controller: first, maxLength: 2000, maxLines: isArtist ? 3 : 1,
             decoration: InputDecoration(labelText: isArtist ? 'Biography' : 'Release date (YYYY-MM-DD)')),
           if (!isArtist) TextField(controller: second, maxLength: 500, keyboardType: TextInputType.url, decoration: const InputDecoration(labelText: 'Spotify URL (optional)')),
@@ -390,8 +390,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Create voice advertisement'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 180, decoration: const InputDecoration(labelText: 'Ad title')),
-          TextField(controller: script, maxLength: 2500, maxLines: 5, decoration: const InputDecoration(labelText: 'Script')),
+          TextField(controller: title, maxLength: 180, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Ad title')),
+          TextField(controller: script, maxLength: 2500, maxLines: 5, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Script')),
           if (_voices.isEmpty) const Text('No approved presenter voices are available. Refresh and try again.')
           else DropdownButtonFormField<String>(
             value: voiceId, decoration: const InputDecoration(labelText: 'Presenter voice'),
@@ -438,8 +438,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Save campaign draft'),
         content: SingleChildScrollView(child: Column(mainAxisSize: MainAxisSize.min, children: [
-          TextField(controller: title, maxLength: 180, decoration: const InputDecoration(labelText: 'Campaign title')),
-          TextField(controller: message, maxLength: 5000, maxLines: 5, decoration: const InputDecoration(labelText: 'Message')),
+          TextField(controller: title, maxLength: 180, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Campaign title')),
+          TextField(controller: message, maxLength: 5000, maxLines: 5, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Message')),
           for (final entry in choices.entries)
             CheckboxListTile(contentPadding: EdgeInsets.zero, value: channels.contains(entry.key), title: Text(entry.value),
               controlAffinity: ListTileControlAffinity.leading,
