@@ -3,7 +3,7 @@
 **Status:** Active audit / implementation plan  
 **Integration destination:** PR #239 only  
 **Current branch:** `integration/hte-universe-ui-recovery-2026-12-07`  
-**Current reviewed head before this document:** `87a3c7e7dc228790647d1156a748c514a51a26e4`  
+**Historical baseline:** the initial audit was written against an earlier integration head; the superseding source verification is in section 12.  
 **Production main:** Must remain unchanged until all gates pass.
 
 ## 1. Non-negotiable architecture decision
@@ -12,11 +12,11 @@ HTE Universe has exactly one user-facing application UI: **Flutter**.
 
 - Flutter owns every screen, route, navigation item, settings page, account/profile page, library, catalogue, player chrome, video manager, HTE Assistant interface, and Founder Studio screen.
 - Kotlin/Android is a platform-services layer only: Media3 engines/services, Android permissions, notifications, downloads, secure storage, audio focus, device integration, and Flutter platform-view/channel adapters.
-- Jetpack Compose screens and Activities must not be used as alternate product screens or destinations. Existing Compose code is migration source material until its features are rebuilt and verified in Flutter; it must then be removed from normal app navigation and launcher paths.
+- Jetpack Compose UI is permanently retired. Do not restore or recreate any native Compose UI file, screen, Activity, navigation destination, dependency, plugin or fallback. Rebuild any required user-facing feature in Flutter; Kotlin remains platform services and embedded-media infrastructure only.
 - Keep the existing package ID `com.hightechentertainment.app`, production signing certificate/keystore identity, Supabase project/schema/RLS/secrets, public website and canonical SEO routes unchanged.
 - Keep PR #239 as the sole integration destination. Do not involve PR #289 before the application is repaired and verified.
 
-## 2. Baseline findings from source and latest CI
+## 2. Historical baseline findings from source and latest CI (superseded by section 12)
 
 ### Confirmed architecture/UI defects
 1. The Android manifest currently declares `.MainActivity` as the MAIN/LAUNCHER activity while `.HteFlutterActivity` is separately declared. This means Flutter is not the sole app entry point.
