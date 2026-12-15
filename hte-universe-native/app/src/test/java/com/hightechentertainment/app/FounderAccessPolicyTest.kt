@@ -32,8 +32,28 @@ class FounderAccessPolicyTest {
 
     @Test fun videoUploadRequiresRightsAttestation() {
         assertThrows(IllegalArgumentException::class.java) {
-            requireFounderVideoRightsConfirmed(false)
+            validateFounderVideoUpload(false, "video/mp4", 1L)
         }
-        requireFounderVideoRightsConfirmed(true)
+    }
+
+    @Test fun videoUploadAcceptsSupportedContainers() {
+        listOf("video/mp4", "video/x-m4v", "video/quicktime", "video/webm").forEach { mimeType ->
+            validateFounderVideoUpload(true, mimeType, 1L)
+        }
+    }
+
+    @Test fun videoUploadRejectsUnsupportedMimeTypes() {
+        assertThrows(IllegalArgumentException::class.java) {
+            validateFounderVideoUpload(true, "application/octet-stream", 1L)
+        }
+    }
+
+    @Test fun videoUploadRejectsEmptyOrOversizedFiles() {
+        assertThrows(IllegalArgumentException::class.java) {
+            validateFounderVideoUpload(true, "video/mp4", 0L)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            validateFounderVideoUpload(true, "video/mp4", 500L * 1024L * 1024L + 1L)
+        }
     }
 }
