@@ -8,12 +8,8 @@ import 'media_url_policy.dart';
 class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
   HteAndroidVideoPlaybackPort();
 
-  HteMediaItem? _lastItem;
-  static const _methods = MethodChannel('hte.universe/media');
-
   @override
   Future<void> open(HteMediaItem item) async {
-    _lastItem = item;
     final youtubeId = HteMediaUrlPolicy.youtubeVideoId(item.sourceUrl);
     throw PlatformException(
       code: youtubeId != null || item.sourcePlatform.toLowerCase() == 'youtube'
@@ -31,8 +27,10 @@ class HteAndroidVideoPlaybackPort implements HteVideoPlaybackPort {
 
   @override
   Future<void> retry() async {
-    final item = _lastItem;
-    if (item != null) await open(item);
+    throw PlatformException(
+      code: 'flutter_embedded_video_required',
+      message: 'Retry video playback from the Flutter-owned provider player route.',
+    );
   }
 }
 
