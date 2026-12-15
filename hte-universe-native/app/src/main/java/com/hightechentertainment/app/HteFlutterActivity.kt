@@ -277,6 +277,9 @@ class HteFlutterActivity : FlutterActivity() {
 
     override fun onStop() {
         voiceBridge?.onHostPaused()
+        // Embedded HTE video must not continue playing behind another app or
+        // the lock screen. The user can resume it explicitly when returning.
+        videoPlatformViewFactory?.pauseActivePlayers()
         if (runCatching { startupPlayer?.isPlaying == true }.getOrDefault(false)) {
             runCatching { startupPlayer?.pause() }
         }
