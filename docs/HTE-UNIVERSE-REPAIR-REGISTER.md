@@ -56,13 +56,13 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - YouTube founder submissions are rejected unless the YouTube Data API confirms the video is public and embedding is enabled; the player still fails closed and hides provider errors from the current app catalogue session.
 - Added `AuthRedirectUriTest.kt` to assert callback scheme, host and full URI.
 - Corrected the AAR script comment that incorrectly described the Flutter Gradle Kotlin DSL plugin as 6.4.2. Do not independently pin or downgrade the SDK-supplied plugin version.
-- CI applied canonical Dart formatting to 29 Flutter source/test files. The subsequent analyzer found 47 `curly_braces_in_flow_control_structures` informational lint findings; the PR workflow now applies that targeted safe fix before rerunning analysis/tests. This lint gate is not yet green.
+- CI applied canonical Dart formatting to 29 Flutter source/test files and the targeted `curly_braces_in_flow_control_structures` fix to nine Dart files. Final Flutter-only run `49572480415` on PR head `6dd555d0661a6fe24ee49e421b4eadc9a61d4d56` passed: `flutter analyze` reported no issues and all 46 Flutter tests passed. The permanent Flutter-only UI guard also passed; Android validation was skipped.
 
 ## Previous CI evidence and limitations
 
 - Automatic PR Android run `49566262232` passed Flutter validation on API 36 and installed Android SDK 37, then failed during Flutter module AAR generation while Gradle resolved Kotlin DSL plugin marker version 6.6.4. Native app Gradle compilation, unit tests, instrumentation, lint and APK packaging were not reached on that job. API 34/35 were still in progress at the last status check.
 - The plugin version exists; the exact runner-side artifact repository/network resolution failure remains undiagnosed. Do not blindly downgrade Flutter or Gradle. Diagnose using full dependency-resolution logs during an explicitly approved Android validation run.
-- The previous Flutter test failure was a stale test expecting the retired native video Activity handoff. The test was corrected to expect a fail-closed Flutter embedded route; a fresh Flutter-only validation is still required.
+- Historical Flutter test failure was a stale test expecting the retired native video Activity handoff. It was corrected to expect a fail-closed Flutter embedded route; the final Flutter-only run now passes all 46 tests.
 - Earlier website validation, temporary download delivery, Supabase security SQL, HTE Sonic native DSP checks and JS/TS CodeQL checks passed in their recorded runs. They do not prove current Android or physical-device readiness.
 - No assistant claims of successful fresh Android build, physical-device playback, owner-account backend mutation, or production signing verification are made.
 
