@@ -25,6 +25,7 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 - `HteFlutterActivity` extends FlutterActivity and bridges platform services.
 - Legacy native presentation paths `MainActivity.kt`, `UniverseShell.kt`, `FounderStudioScreen.kt`, `SettingsHub.kt` and `VoiceAssistantDialog.kt` are absent from the current branch.
 - Android app Gradle configuration contains no Jetpack Compose UI dependencies or Compose compiler/plugin configuration.
+- `.github/scripts/verify-hte-flutter-only-ui.sh` is run in PR validation; it rejects restored legacy screen paths, Compose APIs/dependencies and any launcher other than `HteFlutterActivity`.
 - Kotlin remains for Media3, voice, permissions, notifications, secure storage, downloads, startup, and Flutter method/event/platform-view bridges.
 - Flutter primary tabs currently include Home, Discover, Videos, Library and Account. Settings, Member Centre, Founder Studio and HTE Assistant must remain Flutter routes and pass route/interaction acceptance.
 
