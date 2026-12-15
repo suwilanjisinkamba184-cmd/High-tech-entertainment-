@@ -86,25 +86,32 @@ void main() {
     expect(calls, isEmpty);
   });
 
-  test('HTE-hosted video stays on the native Media3 video player', () async {
+  test('HTE-hosted video requires the Flutter embedded player route', () async {
     const sourceUrl =
         'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4';
     final port = HteAndroidVideoPlaybackPort();
-    await port.open(
-      const HteMediaItem(
-        id: 'hte-video-1',
-        title: 'HTE hosted video',
-        artist: 'HTE Artist',
-        sourceUrl: sourceUrl,
-        sourcePlatform: 'video',
+
+    await expectLater(
+      port.open(
+        const HteMediaItem(
+          id: 'hte-video-1',
+          title: 'HTE hosted video',
+          artist: 'HTE Artist',
+          sourceUrl: sourceUrl,
+          sourcePlatform: 'video',
+        ),
+      ),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'error code',
+          'flutter_embedded_video_required',
+        ),
       ),
     );
 
-    expect(calls, hasLength(1));
-    expect(calls.single.method, 'openVideo');
-    expect(
-      calls.single.arguments,
-      {'mediaId': 'hte-video-1', 'sourceUrl': sourceUrl},
-    );
+    // The legacy native Activity channel is intentionally not called. The
+    // Flutter route owns the embedded Media3 PlatformView lifecycle.
+    expect(calls, isEmpty);
   });
 }
