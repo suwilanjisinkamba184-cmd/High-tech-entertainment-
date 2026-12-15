@@ -189,7 +189,7 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
     }
   }
 
-  bool _bool(String key, [bool fallback = false]) =>
+  Future<void> _load() async {
     setState(() { _loading = true; _error = null; });
     try {
       final result = await _channel.invokeMapMethod<String, dynamic>('getSettings');
