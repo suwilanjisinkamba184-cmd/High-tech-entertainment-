@@ -56,6 +56,10 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   Future<void> _load() async {
     final generation = ++_loadGeneration;
     final selectedSection = _sections[_selected];
+    var summary = <String, dynamic>{};
+    var socialConnections = <Map<String, dynamic>>[];
+    var voices = <Map<String, dynamic>>[];
+    Map<String, dynamic>? downloadBranding;
     setState(() {
       _loading = true;
       _error = null;
@@ -80,7 +84,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
             _client.from('bookings').select('id,status'),
             _client.from('contact_messages').select('id'),
           ]);
-          _summary = {
+          summary = {
             'Music drafts': (values[0] as List)
                 .where((x) => x['is_published'] != true)
                 .length,
@@ -136,24 +140,24 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
               .select()
               .order('created_at', ascending: false);
           try {
-            final voices = await _platformTools.invokeListMethod<dynamic>(
+            final fetchedVoices = await _platformTools.invokeListMethod<dynamic>(
               'getAdVoices',
             );
-            _voices =
-                voices
+            voices =
+                fetchedVoices
                     ?.whereType<Map>()
                     .map((row) => Map<String, dynamic>.from(row))
                     .toList() ??
                 [];
           } catch (_) {
-            _voices = [];
+            voices = [];
           }
           break;
         case 'Download branding':
-          _downloadBranding = await _platformTools
+          downloadBranding = await _platformTools
               .invokeMapMethod<String, dynamic>('getDownloadBrandingSettings');
-          _summary = {
-            'Download ident': _downloadBranding?['is_active'] == true
+          summary = {
+            'Download ident': downloadBranding?['is_active'] == true
                 ? 'Active'
                 : 'Not set',
           };
@@ -167,12 +171,12 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
                 .select()
                 .order('created_at', ascending: false),
           ]);
-          _socialConnections = (values[0] as List)
+          socialConnections = (values[0] as List)
               .whereType<Map>()
               .map((row) => Map<String, dynamic>.from(row))
               .toList();
-          _summary = {
-            'Social connections': _socialConnections.length,
+          summary = {
+            'Social connections': socialConnections.length,
             'Marketing drafts': (values[1] as List).length,
           };
           result = values[1];
@@ -180,14 +184,18 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         case 'Analytics':
           result = await _client.rpc('hte_admin_get_analytics');
           if (result is List && result.isNotEmpty && result.first is Map) {
-            _summary = Map<String, dynamic>.from(result.first as Map);
+            summary = Map<String, dynamic>.from(result.first as Map);
           }
-          if (result is Map) _summary = Map<String, dynamic>.from(result);
+          if (result is Map) summary = Map<String, dynamic>.from(result);
           result = <dynamic>[];
           break;
       }
       if (!mounted || generation != _loadGeneration) return;
       setState(() {
+        _summary = summary;
+        _socialConnections = socialConnections;
+        _voices = voices;
+        _downloadBranding = downloadBranding;
         _rows = result is List
             ? result
                   .whereType<Map>()
