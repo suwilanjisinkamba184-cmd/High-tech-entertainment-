@@ -84,6 +84,7 @@ jobs:
           git commit -m "style(flutter): apply lint fixes and canonical formatting"
           git push origin "HEAD:$PR_BRANCH"
 
+      # Re-validate the committed PR head after automatic lint/format corrections.
       - name: Validate Flutter source without Android compilation
         run: |
           set -euo pipefail
