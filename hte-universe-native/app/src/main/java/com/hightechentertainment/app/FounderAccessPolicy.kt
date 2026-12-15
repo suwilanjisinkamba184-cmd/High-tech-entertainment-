@@ -67,7 +67,7 @@ internal fun trustedFounderStoragePath(
             java.nio.charset.StandardCharsets.UTF_8.name(),
         )
         val segments = decodedPath.split('/')
-        if (segments.any { it.isBlank() || it == "." || it == ".." || '\\\\' in it || '\u0000' in it }) return null
+        if (segments.any { it.isBlank() || it == "." || it == ".." || it.contains(92.toChar()) || it.contains('\u0000') }) return null
         decodedPath
     }.getOrNull()
 }
