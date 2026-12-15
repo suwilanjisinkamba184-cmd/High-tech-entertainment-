@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'hte_shell.dart';
@@ -102,8 +101,8 @@ class _HteStartupGateState extends State<HteStartupGate> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      SvgPicture.asset(
-                        'assets/brand/high-tech-logo.svg',
+                      Image.asset(
+                        'assets/brand/hte-universe-official-logo.webp',
                         height: 142,
                         fit: BoxFit.contain,
                         semanticsLabel: 'High-Tech Entertainment',
