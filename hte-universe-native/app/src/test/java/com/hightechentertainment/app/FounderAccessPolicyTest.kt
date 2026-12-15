@@ -56,4 +56,58 @@ class FounderAccessPolicyTest {
             validateFounderVideoUpload(true, "video/mp4", 500L * 1024L * 1024L + 1L)
         }
     }
+    @Test fun storageDeletionAcceptsOnlySameProjectHttpsPublicObjects() {
+        assertTrue(
+            trustedFounderStoragePath(
+                "https://project.supabase.co/storage/v1/object/public/hte-audio/tracks/song.mp3",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) == "tracks/song.mp3",
+        )
+    }
+
+    @Test fun storageDeletionRejectsForeignHostsAndBuckets() {
+        assertFalse(
+            trustedFounderStoragePath(
+                "https://attacker.example/storage/v1/object/public/hte-audio/tracks/song.mp3",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) != null,
+        )
+        assertFalse(
+            trustedFounderStoragePath(
+                "https://project.supabase.co/storage/v1/object/public/hte-videos/video.mp4",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) != null,
+        )
+    }
+
+    @Test fun storageDeletionRejectsTraversalAndEncodedSeparators() {
+        listOf(
+            "https://project.supabase.co/storage/v1/object/public/hte-audio/../private/secret",
+            "https://project.supabase.co/storage/v1/object/public/hte-audio/%2e%2e/private/secret",
+            "https://project.supabase.co/storage/v1/object/public/hte-audio/folder%2F..%2Fsecret",
+        ).forEach { url ->
+            assertFalse(trustedFounderStoragePath(url, "https://project.supabase.co", "hte-audio") != null)
+        }
+    }
+
+    @Test fun storageDeletionRejectsCredentialsAndQueryStrings() {
+        assertFalse(
+            trustedFounderStoragePath(
+                "https://user:pass@project.supabase.co/storage/v1/object/public/hte-audio/song.mp3",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) != null,
+        )
+        assertFalse(
+            trustedFounderStoragePath(
+                "https://project.supabase.co/storage/v1/object/public/hte-audio/song.mp3?token=secret",
+                "https://project.supabase.co",
+                "hte-audio",
+            ) != null,
+        )
+    }
+
 }
