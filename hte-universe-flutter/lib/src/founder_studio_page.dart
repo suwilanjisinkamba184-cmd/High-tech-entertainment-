@@ -163,9 +163,10 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       return;
     }
     final player = HteAndroidAudioPlaybackPort();
+    final adId = row['id']?.toString() ?? 'preview';
     try {
       await player.setQueue([HteMediaItem(
-        id: 'founder-ad-' + (row['id']?.toString() ?? 'preview'),
+        id: 'founder-ad-$adId',
         title: (row['title'] ?? 'HTE advertisement').toString(),
         artist: 'HTE AI Ad Studio',
         sourceUrl: source.toString(),
@@ -389,7 +390,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
     final title = (row['title'] ?? row['name'] ?? 'this item').toString();
     final confirmed = await showDialog<bool>(context: context, builder: (dialogContext) => AlertDialog(
       title: const Text('Delete content?'),
-      content: Text('Delete ' + title + '? This removes its managed media from HTE storage when cleanup succeeds. This cannot be undone.'),
+      content: Text('Delete $title? This removes its managed media from HTE storage when cleanup succeeds. This cannot be undone.'),
       actions: [
         TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
         FilledButton(onPressed: () => Navigator.pop(dialogContext, true), style: FilledButton.styleFrom(backgroundColor: HteColors.danger), child: const Text('Delete')),
@@ -421,12 +422,12 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           TextField(controller: script, maxLength: 2500, maxLines: 5, onChanged: (_) => setDialogState(() {}), decoration: const InputDecoration(labelText: 'Script')),
           if (_voices.isEmpty) const Text('No approved presenter voices are available. Refresh and try again.')
           else DropdownButtonFormField<String>(
-            value: voiceId, decoration: const InputDecoration(labelText: 'Presenter voice'),
+            initialValue: voiceId, decoration: const InputDecoration(labelText: 'Presenter voice'),
             items: _voices.map((voice) => DropdownMenuItem(value: voice['voice_id']?.toString(), child: Text((voice['name'] ?? 'HTE voice').toString()))).toList(),
             onChanged: (value) => setDialogState(() => voiceId = value),
           ),
           DropdownButtonFormField<String>(
-            value: modelId, decoration: const InputDecoration(labelText: 'Voice model'),
+            initialValue: modelId, decoration: const InputDecoration(labelText: 'Voice model'),
             items: const [
               DropdownMenuItem(value: 'eleven_multilingual_v2', child: Text('Multilingual')),
               DropdownMenuItem(value: 'eleven_turbo_v2_5', child: Text('Turbo')),
@@ -518,7 +519,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   }
 
   void _showBookingDetails(Map<String, dynamic> row) {
-    final details = row.entries.map((entry) => entry.key.replaceAll('_', ' ') + ': ' + (entry.value?.toString() ?? '—')).join('\n');
+    final details = row.entries.map((entry) => "${entry.key.replaceAll('_', ' ')}: ${entry.value?.toString() ?? '—'}").join('\n');
     showDialog<void>(context: context, builder: (dialogContext) => AlertDialog(
       title: Text((row['booking_type'] ?? 'Booking request').toString()),
       content: SingleChildScrollView(child: SelectableText(details)),
