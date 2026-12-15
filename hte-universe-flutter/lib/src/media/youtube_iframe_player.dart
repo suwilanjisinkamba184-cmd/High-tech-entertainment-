@@ -35,7 +35,12 @@ class _HteYouTubePlayerPageState extends State<HteYouTubePlayerPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    if (!RegExp(r'^[A-Za-z0-9_-]{11}
+    if (!RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(widget.videoId)) {
+      _reportUnavailable();
+      return;
+    }
+
+    _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(const Color(0xFF050607))
       ..addJavaScriptChannel(
