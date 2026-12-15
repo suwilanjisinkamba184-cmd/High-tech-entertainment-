@@ -260,9 +260,13 @@ class HteFlutterPlatformTools(
             result.success(null)
             return
         }
-        val grants = data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION
-        if (grants != 0) {
-            runCatching { activity.contentResolver.takePersistableUriPermission(uri, grants) }
+        if (data.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0) {
+            runCatching {
+                activity.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
         }
         result.success(fileDetails(uri))
     }
