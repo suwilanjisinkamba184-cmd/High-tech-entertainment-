@@ -325,6 +325,7 @@ The previous PR automation automatically entered Flutter AAR generation and Andr
 - `.github/workflows/hte-universe-flutter.yml`: every PR runs Flutter dependency resolution, format check, analysis and tests only. Android API 34/35/36 AAR/Gradle/instrumentation/lint work is gated behind a manual `workflow_dispatch` input `run_android_build=true`.
 - `.github/workflows/validate-hte-assistant.yml`: Deno source-policy and gateway checks remain automatic; native Android compilation is gated behind manual `run_android_build=true`.
 - `.github/workflows/codeql.yml`: JavaScript/TypeScript analysis remains automatic; Android/Java/Kotlin analysis is gated behind manual `run_android_analysis=true`.
+- `.github/workflows/hte-sonic-native-tests.yml`: native DSP compilation/tests are manual-only through `workflow_dispatch` input `run_native_dsp_tests=true` during correction mode.
 
 Do not manually dispatch any Android build or Android CodeQL job until source corrections, documentation synchronization and Flutter format/analyze/test checks have passed and the user has approved that validation stage. Release signing/publication remains separately disabled and unauthorized.
 
