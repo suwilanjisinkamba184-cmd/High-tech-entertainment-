@@ -263,6 +263,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   Future<void> _uploadVideo() async {
     final title = TextEditingController(), artist = TextEditingController(), description = TextEditingController();
     Map<String, dynamic>? video, thumbnail;
+    var rightsConfirmed = false;
     final accepted = await showDialog<bool>(context: context, builder: (dialogContext) => StatefulBuilder(
       builder: (dialogContext, setDialogState) => AlertDialog(
         title: const Text('Upload HTE video draft'),
@@ -274,11 +275,15 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
             icon: const Icon(Icons.video_file_outlined), label: Text(video?['name']?.toString() ?? 'Choose video file')),
           OutlinedButton.icon(onPressed: () async { final f = await _pickFounderFile('image'); if (f != null) setDialogState(() => thumbnail = f); },
             icon: const Icon(Icons.image_outlined), label: Text(thumbnail?['name']?.toString() ?? 'Choose thumbnail (optional)')),
+          CheckboxListTile(contentPadding: EdgeInsets.zero, value: rightsConfirmed,
+            onChanged: (value) => setDialogState(() => rightsConfirmed = value == true),
+            title: const Text('I own this video or have permission to upload and distribute it.'),
+            controlAffinity: ListTileControlAffinity.leading),
           const Text('Uploaded videos stay unpublished until you approve them.'),
         ])),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: const Text('Cancel')),
-          FilledButton(onPressed: title.text.trim().isNotEmpty && video != null ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Upload draft')),
+          FilledButton(onPressed: title.text.trim().isNotEmpty && video != null && rightsConfirmed ? () => Navigator.pop(dialogContext, true) : null, child: const Text('Upload draft')),
         ],
       ),
     ));
@@ -290,7 +295,7 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
         await _platformTools.invokeMethod<void>('uploadVideo', {
           'title': title.text.trim(), 'artist': artist.text.trim(), 'description': description.text.trim(),
           'uri': selectedVideo['uri'], 'name': selectedVideo['name'], 'mimeType': selectedVideo['mimeType'], 'size': selectedVideo['size'],
-          'thumbnailUrl': thumbnailUrl,
+          'thumbnailUrl': thumbnailUrl, 'rightsConfirmed': rightsConfirmed,
         });
         await _load();
         _notice('Video uploaded as an unpublished draft.');
