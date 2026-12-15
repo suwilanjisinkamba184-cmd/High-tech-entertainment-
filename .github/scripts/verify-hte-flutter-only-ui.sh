@@ -31,14 +31,14 @@ done
 
 # No Compose presentation API or Activity content renderer may exist in the
 # native application source. Kotlin platform services remain permitted.
-if grep -R -n -E '@Composable|androidx\.compose|ComposeView|AbstractComposeView|setContent[[:space:]]*\\{' \
+if grep -R -n -E '@Composable|androidx\.compose|ComposeView|AbstractComposeView|setContent[[:space:]]*[{]' \
   "$APP_DIR/src/main" --include='*.kt'; then
   echo "::error::Jetpack Compose UI code is forbidden. Implement product UI in Flutter."
   exit 1
 fi
 
 # No Compose UI dependencies, compiler plugin, or build feature may be re-added.
-if grep -R -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|composeOptions|buildFeatures[[:space:]]*\\{[^}]*compose' \
+if grep -R -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|composeOptions|buildFeatures[[:space:]]*[{][^}]*compose' \
   "$NATIVE_DIR" --include='*.gradle' --include='*.gradle.kts' --include='*.toml'; then
   echo "::error::Jetpack Compose Gradle configuration is forbidden."
   exit 1
