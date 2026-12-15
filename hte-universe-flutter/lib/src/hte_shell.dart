@@ -2255,6 +2255,9 @@ class _CataloguePageState extends State<_CataloguePage> {
                           ),
                         );
                       },
+                          ),
+                        ),
+                      ],
                     );
                   },
                 ),
