@@ -10,6 +10,7 @@ import android.os.Looper
 import android.provider.OpenableColumns
 import android.provider.Settings
 import androidx.core.content.FileProvider
+import androidx.media3.common.util.UnstableApi
 import com.hightechentertainment.app.data.FounderArtistDto
 import com.hightechentertainment.app.data.FounderReleaseDto
 import com.hightechentertainment.app.data.FounderStudioRepository
@@ -34,6 +35,7 @@ import java.io.File
  * diagnostics, and device-owned downloads. Content and publishing permissions remain
  * enforced by FounderStudioRepository and Supabase RLS.
  */
+@UnstableApi
 class HteFlutterPlatformTools(
     private val activity: HteFlutterActivity,
     engine: FlutterEngine,
