@@ -211,3 +211,40 @@ The owner confirmed that the recovery must combine all previously implemented ca
 - A founder publication change appears consistently on both website and app; unpublishing is reflected on both.
 - New APK versions retain the existing application ID and production signing certificate and support in-place upgrades.
 
+
+
+## 9. Superseding source review — 15 December 2026
+
+This section supersedes the earlier baseline statements above where they describe the pre-cutover launcher and Compose implementation. The earlier findings remain historical evidence explaining why the migration was required; they are not the current source state.
+
+### Verified on integration branch `integration/hte-universe-ui-recovery-2026-12-07`
+
+- PR #239 head was updated during this review. The Flutter launcher activity `.HteFlutterActivity` is the sole MAIN/LAUNCHER activity in `AndroidManifest.xml`.
+- The former Compose launcher and screens were not present at their former paths: `MainActivity.kt`, `UniverseShell.kt`, `Universe2026Home.kt`, `FounderStudioScreen.kt`, `SettingsHub.kt`, `MemberCenter.kt`, `VoiceAssistantDialog.kt`, `HteSplashScreen.kt`, and the old Compose design components.
+- The Android app Gradle dependencies no longer declare Compose UI or Activity Compose dependencies.
+- Flutter routes expose Home, Discover, Videos, Library and Account. Settings, Member Center and Founder Studio are reachable from the Flutter Account route; HTE Assistant is reachable from the Flutter home experience.
+- YouTube playback is implemented through the official IFrame Player in a Flutter-owned WebView route. HTE-hosted video playback uses the embedded Media3 PlatformView.
+- The old standalone `HteVideoPlayerActivity` path has now been removed from the manifest and source. The legacy native `openVideo`/ `closeVideo` channel calls fail closed instead of opening a native video Activity.
+- Sherpa-ONNX, Kokoro and Piper voice services are bridged to Flutter through `HteFlutterVoiceBridge`.
+- Founder Studio is a Flutter owner console with role checking through `hte_my_role`, catalogue management, booking/enquiry sections, analytics, marketing and download-branding sections.
+
+### Repair commits added during this review
+
+- `135ce52833d086598c971df6bf39218d8b95b428` — add the required Media3 `UnstableApi` opt-in to `HteFlutterPlatformTools`, addressing the only reported Android lint error on the previously tested head.
+- `9a04362132dd7f64d4253fcf0d5c11d086ab3f5e` — remove the standalone native video Activity handoff from the media bridge.
+- `e7cd5dff1527f76a8cf86ee31edc5f2c42894bf4` — remove the standalone video Activity from the Android manifest.
+- `54343a2b4b77a1869d13cd11fd69392216b34fb4` and `7a9eea89b03cdfe491ac91025e4e5885bf95ee5f` — enforce Flutter-owned embedded video routes in the Dart media adapter and remove obsolete native bridge state.
+- `89075cf520c10acf6fa680d9c691f2fef39f306f` — delete `HteVideoPlayerActivity.kt`.
+
+### Current verification status and remaining acceptance gates
+
+- The last available Android CI run was against the pre-repair head `98595ba85c9c9f339eb011fdf287873ac0fc909f`. Kotlin compilation, unit tests and emulator instrumentation progressed; both API 34 and API 36 jobs then failed at `lintDebug` on the missing Media3 opt-in. API 35 was cancelled. The HTE Assistant Android job failed at the same lint stage; its Deno source allowlist and type-check job passed.
+- The lint failure has been corrected in source, but GitHub has not yet returned a workflow run or status check for the new repair head. Do not mark the repair as CI-verified until a new run completes.
+- The previous lint report also contained 47 warnings. The full warning inventory still needs review; do not suppress warnings globally.
+- Flutter formatting, analysis and tests must be rerun on the latest head, including the YouTube no-external-handoff test.
+- Validate the embedded YouTube player against playable, private, deleted and embedding-disabled examples. The player must remain in-app and show an unavailable state for unsupported videos.
+- Validate HTE-hosted Media3 playback, buffering, fullscreen, route disposal, orientation and lifecycle on physical devices.
+- Validate Founder Studio using real owner and non-owner accounts, including upload, edit, delete, publish, bookings, inbox, analytics, marketing and download branding. UI presence is not proof of backend operation.
+- Validate HTE Assistant microphone permissions, model download/checksum, ASR, Kokoro TTS, Piper low-memory fallback, stop/interruption, and offline versus online knowledge behavior on physical devices.
+- Complete Android API 34/35/36 builds, CodeQL, signing-certificate continuity and same-package in-place upgrade verification.
+- Physical-device acceptance remains outstanding. No merge, Supabase deployment, signed APK publication or production release is authorised until every gate above passes.
