@@ -161,7 +161,7 @@ function hteSend(payload) {
   HteYouTubeBridge.postMessage(JSON.stringify(payload));
 }
 function onYouTubeIframeAPIReady() {
-  new YT.Player('player', {
+  window.hteYouTubePlayer = new YT.Player('player', {
     width: '100%',
     height: '100%',
     videoId: $encodedId,
