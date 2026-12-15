@@ -314,9 +314,11 @@ class FounderStudioRepository {
         input: InputStream,
         size: Long,
         mimeType: String,
-        thumbnailUrl: String? = null
+        thumbnailUrl: String? = null,
+        rightsConfirmed: Boolean
     ) {
         requireOwner()
+        requireFounderVideoRightsConfirmed(rightsConfirmed)
         require(title.isNotBlank()) { "Enter a video title." }
         require(size > 0L && size <= 500L * 1024L * 1024L) { "Video files must be between 1 byte and 500 MB." }
         val extension = extensionFor(mimeType, "mp4")
