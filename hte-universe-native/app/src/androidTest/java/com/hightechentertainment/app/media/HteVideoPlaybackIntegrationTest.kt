@@ -9,7 +9,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
-import com.hightechentertainment.app.MainActivity
+import com.hightechentertainment.app.HteFlutterActivity
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -25,7 +25,7 @@ class HteVideoPlaybackIntegrationTest {
     fun exoplayerRendersFirstFrameFromLocalMp4() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val targetContext = instrumentation.targetContext
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(HteFlutterActivity::class.java)
         val testVideo = File(targetContext.cacheDir, "hte-video-render-test.mp4")
         instrumentation.context.assets.open("hte_test_video.mp4").use { input ->
             testVideo.outputStream().use { output -> input.copyTo(output) }

@@ -9,7 +9,7 @@ on:
       - ".github/scripts/build-hte-flutter-aar.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
-      - ".github/workflows/hte-universe-compose.yml"
+      - ".github/workflows/hte-universe-flutter.yml"
   pull_request:
     branches: [main, 'integration/hte-universe-ui-recovery-2026-12-07']
     paths:
@@ -18,7 +18,7 @@ on:
       - ".github/scripts/build-hte-flutter-aar.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
-      - ".github/workflows/hte-universe-compose.yml"
+      - ".github/workflows/hte-universe-flutter.yml"
   # Manual dispatch is validation-only while release gates remain open.
   workflow_dispatch:
 

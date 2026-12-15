@@ -13,10 +13,10 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Verifies the real product entry point is Flutter, not the retired Compose shell.
+ * Verifies Flutter is the only user-facing application surface.
  *
  * Native Android services remain available through HteFlutterActivity's platform
- * channels; this test deliberately does not depend on Compose semantics or rules.
+ * channels; this test validates the embedded Flutter Activity through Android lifecycle APIs.
  */
 @RunWith(AndroidJUnit4::class)
 class HteFlutterLauncherSmokeTest {
@@ -40,7 +40,7 @@ class HteFlutterLauncherSmokeTest {
     }
 
     @Test
-    fun flutterActivityHostsFlutterViewWithoutComposeRule() {
+    fun flutterActivityHostsFlutterView() {
         val scenario = ActivityScenario.launch(HteFlutterActivity::class.java)
         try {
             scenario.onActivity { activity ->

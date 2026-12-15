@@ -4,8 +4,8 @@
 Make small, reviewable, tested changes to HTE Universe. Read this file and the current release-acceptance document before changing application code.
 
 ## Architecture and ownership
-- Flutter/Dart is the presentation shell, launcher and UI-integration layer.
-- Existing Kotlin and Jetpack Compose functionality remains the production-safe native implementation and fallback until Flutter parity is implemented and accepted.
+- Flutter/Dart is the only user-facing application UI and navigation shell.
+- Kotlin/Android provides platform services and embedded media surfaces only. Compose screens and dependencies are retired; do not reintroduce Compose as an alternate app UI.
 - Android Media3 remains the single playback engine. Flutter must use the existing native media bridge and playback service; do not add a second playback engine.
 - HTE Sonic Engine is an opt-in C++17 DSP core connected through JNI and the existing Media3 audio-processing path. It remains disabled by default until physical-device acceptance passes.
 - Supabase is the existing backend and source of truth for the shared catalogue and account data.
@@ -14,7 +14,7 @@ Make small, reviewable, tested changes to HTE Universe. Read this file and the c
 - Android application ID/package: `com.hightechentertainment.app`.
 - Existing signing certificate, keystore, key alias, signing configuration and release identity.
 - Supabase project URL/identity, schema, migrations, RLS policies, credentials and secrets.
-- Existing Media3 playback service and native Compose functionality.
+- Existing Android Media3 playback service and platform integrations used by Flutter.
 - Existing HTE logo artwork and approved black / metallic-gold / silver brand identity.
 - Do not publish APKs, create production releases, or merge draft PRs as part of routine work.
 - Do not change ABI filters, minimum SDK, app identity or release signing to make a local build pass.

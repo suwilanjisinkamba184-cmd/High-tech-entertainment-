@@ -12,7 +12,7 @@ import androidx.media3.session.SessionToken
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import com.hightechentertainment.app.AppSettingsStore
-import com.hightechentertainment.app.MainActivity
+import com.hightechentertainment.app.HteFlutterActivity
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -32,7 +32,7 @@ class HteMediaPlaybackIntegrationTest {
     fun mediaSessionPlaysLocalAudioAndContinuesWhenActivityStops() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val targetContext = instrumentation.targetContext
-        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        val scenario = ActivityScenario.launch(HteFlutterActivity::class.java)
         val testAudio = File(targetContext.cacheDir, "hte-media-service-test.wav")
         val connection = MediaController.Builder(
             targetContext,

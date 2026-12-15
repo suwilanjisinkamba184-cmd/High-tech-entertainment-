@@ -1,24 +1,26 @@
-# HTE UNIVERSE — integrated native source register
+# HTE Universe — Flutter/Android integration register
 
-The canonical Android implementation is Kotlin + Jetpack Compose in this directory. The compact uploaded starter archive was reviewed but not copied wholesale because it defines duplicate application and Media3 service entry points.
+Flutter is the only user-facing application UI. Android source in this directory hosts Flutter and provides platform integrations; it contains no Compose screens or alternate navigation.
 
 ## Integrated components
-- Original High-Tech Entertainment logo retained for launcher, round launcher and Android 12+ splash; the custom branded splash displays the same logo and synchronizes the bundled startup recording to a 15-second visual sequence.
-- Compose 2026 screens retained, with a single app-scoped Media3 session service and a waveform mini/full player.
-- Supabase PKCE authentication and Google Credential Manager sign-in, with a browser fallback when no web client ID is configured.
-- Founder uploads remain gated by the existing server-verified owner role; media upload operations use bounded streaming and the existing Supabase storage buckets.
-- Offline media downloads use Android DownloadManager and app-specific storage; metered downloads respect the user's network policy and Data Saver setting.
-- HTE AI Voice Assistant uses Sherpa-ONNX for on-device English speech recognition, Kokoro int8 for local speech output on capable devices, and a lightweight Piper male voice on low-memory Android devices. The assistant uses the authenticated HTE-only knowledge gateway for factual questions and keeps playback/navigation/search/download actions inside the app.
-- Native update checks retain the native-release tag filter so a legacy Flutter APK cannot be offered to the Compose app.
+- `HteFlutterActivity` is the app launcher, auth callback target and Flutter host.
+- Flutter owns Home, catalogue, Library, Account, Settings, Member Center, HTE Assistant and Founder Studio.
+- Android Media3 remains the single playback authority through the existing playback service and Flutter media bridge.
+- Android DownloadManager supports app-managed offline audio, and Flutter Library exposes local records and removal.
+- The Flutter platform bridge streams Founder Studio media into existing Supabase buckets, preserving owner checks, file limits, unpublished defaults and storage cleanup.
+- Founder Studio includes tracks, videos, artists, releases, bookings, inbox, analytics, AI Ad Studio, marketing drafts and download branding. Publishing remains a separate owner action.
+- Flutter Settings exposes local preferences, download controls, signed update integrity/download/install, temporary cache clearing and diagnostics.
+- The HTE AI Voice Assistant keeps its local speech services and authenticated HTE-only knowledge gateway.
+- HTE Sonic remains opt-in and disabled by default until physical-device acceptance.
 
-## Verified existing Supabase backend
-- Production already has `public.hte_my_role()` as a SECURITY INVOKER RPC. It delegates to `private.hte_current_role()`, whose SECURITY DEFINER implementation is confined to the unexposed private schema, uses an empty search path, checks `auth.uid()`, and returns only the active caller's role. Anonymous execution is denied and authenticated execution is granted.
-- The native voice replacement does not require a new database migration. The existing `hte-assistant` Edge Function remains the authenticated, approved-HTE-knowledge gateway.
-- Existing Founder-only RLS policies remain the final authorization layer. No production database changes or secret changes were applied by this PR.
+## Backend and security
+- Existing Supabase project identity, schema, RLS policies and trusted Edge Functions remain unchanged.
+- The `hte_my_role` RPC and database RLS remain the Founder Studio authorization boundary.
+- Client code contains no provider secrets or service-role key.
+- Update packages require a valid SHA-256, HTTPS source, matching application identity and signing identity before Android opens the installer.
 
 ## Compatibility and release safety
-- Package ID remains `com.hightechentertainment.app`; next release candidate is 4.0.2 / versionCode 34, incremented above the previous 4.0.1 / code 33 build.
-- Existing production signing configuration and Supabase project are not rotated or modified by this source merge.
-- The uploaded starter's duplicate `HteApp`, `HteRoot` and playback service are not added.
-- No destructive database migration is included.
-- Release readiness still requires fresh CI compile, unit tests, Android lint, production signing certificate comparison and installation on a physical Android device.
+- Package ID remains `com.hightechentertainment.app`.
+- Current source version is 4.3.1 / versionCode 55; production signing configuration and certificate are unchanged.
+- The app remains a draft integration until fresh CI and physical-device acceptance pass.
+- No database migration, production deployment or public APK publication is part of this source integration.
