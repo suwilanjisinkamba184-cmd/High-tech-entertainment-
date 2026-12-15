@@ -541,9 +541,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           'Track upload failed. Check the file and owner access, then retry.',
           error: true,
         );
-        } finally {
-          if (mounted) setState(() => _busy = false);
-        }
+      } finally {
+        if (mounted) setState(() => _busy = false);
       }
     }
     title.dispose();
