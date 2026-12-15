@@ -2161,10 +2161,6 @@ class _CataloguePageState extends State<_CataloguePage> {
                     final activeGenre = genreOptions.contains(_selectedGenre)
                         ? _selectedGenre
                         : 'All';
-                    final genreFilters = _buildGenreFilters(
-                      genreOptions,
-                      activeGenre,
-                    );
                     final tracks = catalogue.tracks
                         .where((track) {
                           final text =
@@ -2179,7 +2175,6 @@ class _CataloguePageState extends State<_CataloguePage> {
                     if (tracks.isEmpty) {
                       return Column(
                         children: [
-                          genreFilters,
                           Expanded(
                             child: _EmptyPanel(
                               title: _query.isEmpty
@@ -2193,16 +2188,15 @@ class _CataloguePageState extends State<_CataloguePage> {
                         ],
                       );
                     }
-                    return Column(
-                      children: [
-                        genreFilters,
-                        Expanded(
-                          child: ListView.separated(
+                    return ListView.separated(
                       padding: const EdgeInsets.fromLTRB(22, 4, 22, 28),
-                      itemCount: tracks.length,
+                      itemCount: tracks.length + 1,
                       separatorBuilder: (_, _) => const Divider(height: 20),
                       itemBuilder: (context, index) {
-                        final track = tracks[index];
+                        if (index == 0) {
+                          return _buildGenreFilters(genreOptions, activeGenre);
+                        }
+                        final track = tracks[index - 1];
                         return ListTile(
                           contentPadding: EdgeInsets.zero,
                           leading: _TrackArtwork(url: track.coverUrl),
@@ -2255,9 +2249,6 @@ class _CataloguePageState extends State<_CataloguePage> {
                           ),
                         );
                       },
-                          ),
-                        ),
-                      ],
                     );
                   },
                 ),
@@ -3186,9 +3177,7 @@ class _PlaylistTracksSheetState extends State<_PlaylistTracksSheet> {
                             color: HteColors.secondaryText,
                           ),
                         ),
-                          ),
-                      ],
-                    );
+                      );
                     },
                   );
                 },
