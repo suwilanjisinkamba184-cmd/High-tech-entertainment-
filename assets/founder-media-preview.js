@@ -28,7 +28,7 @@ function attach(config){
  });
  clear.addEventListener('click',()=>{reset();input.value=''});
  form.addEventListener('reset',reset);
- window.addEventListener('pagehide',()=>{if(objectUrl)URL.revokeObjectURL(objectUrl)},{once:true});
+ window.addEventListener('pagehide',event=>{if(!event.persisted)reset()});
 }
 function start(){selectors.forEach(attach)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
