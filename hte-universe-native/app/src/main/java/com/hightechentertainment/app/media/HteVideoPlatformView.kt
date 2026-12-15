@@ -118,8 +118,16 @@ internal class HteVideoPlatformViewFactory(
     private val context: Context,
     private val messenger: BinaryMessenger,
 ) : PlatformViewFactory(StandardMessageCodec.INSTANCE) {
+    private val activeViews = WeakHashMap<HteVideoPlatformView, Unit>()
+
+    fun pauseActivePlayers() {
+        activeViews.keys.toList().forEach(HteVideoPlatformView::pausePlayback)
+    }
+
     override fun create(context: Context, viewId: Int, args: Any?): PlatformView {
         val params = args as? Map<*, *> ?: emptyMap<Any, Any>()
-        return HteVideoPlatformView(this.context, params, messenger)
+        return HteVideoPlatformView(this.context, params, messenger).also {
+            activeViews[it] = Unit
+        }
     }
 }
