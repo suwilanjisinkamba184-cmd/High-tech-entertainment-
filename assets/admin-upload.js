@@ -10,7 +10,7 @@ document.addEventListener('submit',async function(event){
   const status=document.getElementById('track-status');
   const say=(message,type='')=>{if(status){status.textContent=message;status.className='status '+type;const isError=type==='error';status.setAttribute('role',isError?'alert':'status');status.setAttribute('aria-live',isError?'assertive':'polite');status.setAttribute('aria-atomic','true');}};
   if(button)button.disabled=true;
-  let uploadedPath=null,recordSaved=false;
+  let uploadedPath=null,recordSaved=false,outcomeUnknown=false;
   try{
     const config=window.HTE_SUPABASE_CONFIG||{};
     if(!window.supabase||!config.url||!config.publishableKey)throw new Error('The upload service did not load. Refresh the page and try again.');
@@ -89,11 +89,24 @@ document.addEventListener('submit',async function(event){
     say('Success! Your track has been saved to Supabase. The website and app will sync the published entry automatically.','success');
     setTimeout(()=>location.reload(),1200);
   }catch(error){
-    if(uploadedPath&&!recordSaved){try{const {error:cleanupError}=await client.storage.from('hte-audio').remove([uploadedPath]);if(cleanupError)console.warn('HTE orphaned audio cleanup failed:',cleanupError)}catch(cleanupError){console.warn('HTE orphaned audio cleanup failed:',cleanupError)}}
+    if(uploadedPath&&!recordSaved){
+      try{
+        const {data:existing,error:verifyError}=await client.from('tracks').select('id').eq('audio_url',audioUrl).limit(1);
+        if(verifyError)throw verifyError;
+        if(existing?.length){recordSaved=true;form.reset();say('The track was saved, but its confirmation response was interrupted. Refreshing the catalogue…','success');setTimeout(()=>location.reload(),1200);return;}
+        const {error:cleanupError}=await client.storage.from('hte-audio').remove([uploadedPath]);
+        if(cleanupError)console.warn('HTE orphaned audio cleanup failed:',cleanupError);
+      }catch(verifyOrCleanupError){
+        outcomeUnknown=true;
+        console.warn('HTE track save outcome could not be verified; uploaded audio was retained:',verifyOrCleanupError);
+        say('The save outcome could not be confirmed. The uploaded audio was retained to protect any saved catalogue entry. Refresh and check the catalogue before retrying.','error');
+        return;
+      }
+    }
     console.error('HTE track upload:',error);
     say(error?.message||'Upload failed. Please try again.','error');
   }finally{
-    if(button)button.disabled=false;
+    if(button&&!outcomeUnknown)button.disabled=false;
   }
 },true);
 })();
