@@ -16,12 +16,19 @@ on:
       - "config/hte-assistant-sources.json"
       - ".github/workflows/validate-hte-assistant.yml"
   workflow_dispatch:
+    inputs:
+      run_android_build:
+        description: Run native Android compilation only after source corrections and Flutter validation.
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   android-compile:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
     runs-on: ubuntu-latest
     timeout-minutes: 35
     defaults:
