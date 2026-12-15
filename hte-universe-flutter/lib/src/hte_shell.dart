@@ -1216,7 +1216,10 @@ class _HomePage extends StatelessWidget {
                 child: IconButton(
                   tooltip: 'Open account',
                   onPressed: onAccount,
-                  icon: const Icon(Icons.account_circle_outlined, color: HteColors.gold),
+                  icon: const Icon(
+                    Icons.account_circle_outlined,
+                    color: HteColors.gold,
+                  ),
                 ),
               ),
             ],
@@ -2151,12 +2154,13 @@ class _CataloguePageState extends State<_CataloguePage> {
                       );
                     }
 
-                    final sortedGenres = catalogue.tracks
-                        .map((track) => track.genre?.trim() ?? '')
-                        .where((genre) => genre.isNotEmpty)
-                        .toSet()
-                        .toList()
-                      ..sort();
+                    final sortedGenres =
+                        catalogue.tracks
+                            .map((track) => track.genre?.trim() ?? '')
+                            .where((genre) => genre.isNotEmpty)
+                            .toSet()
+                            .toList()
+                          ..sort();
                     final genreOptions = <String>['All', ...sortedGenres];
                     final activeGenre = genreOptions.contains(_selectedGenre)
                         ? _selectedGenre
@@ -2166,7 +2170,8 @@ class _CataloguePageState extends State<_CataloguePage> {
                           final text =
                               '${track.title} ${track.artist} ${track.genre ?? ''}'
                                   .toLowerCase();
-                          final matchesGenre = activeGenre == 'All' ||
+                          final matchesGenre =
+                              activeGenre == 'All' ||
                               (track.genre ?? '').trim().toLowerCase() ==
                                   activeGenre.toLowerCase();
                           return text.contains(_query) && matchesGenre;
