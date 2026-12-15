@@ -334,7 +334,9 @@ class HteFlutterActivity : FlutterActivity() {
 
     private fun handleSupabaseIntent(intent: Intent?) {
         val callback = intent?.data ?: return
-        if (callback.scheme != "com.hightechentertainment.app" || callback.host != "auth-callback") return
+        if (callback.scheme != SupabaseClientProvider.AUTH_CALLBACK_SCHEME ||
+            callback.host != SupabaseClientProvider.AUTH_CALLBACK_HOST
+        ) return
         if (BuildConfig.SUPABASE_URL.isNotBlank() && BuildConfig.SUPABASE_PUBLISHABLE_KEY.isNotBlank()) {
             runCatching { SupabaseClientProvider.client.handleDeeplinks(intent) }
                 .onFailure { error -> Log.e("HTEAuth", "Supabase app callback could not be processed", error) }
