@@ -62,8 +62,9 @@ internal fun trustedFounderStoragePath(
         if (!rawPath.startsWith(prefix)) return null
         val encodedObjectPath = rawPath.removePrefix(prefix)
         if (encodedObjectPath.isBlank()) return null
+        // URLDecoder treats '+' as a space, but '+' is valid in a Storage object name.
         val decodedPath = java.net.URLDecoder.decode(
-            encodedObjectPath,
+            encodedObjectPath.replace("+", "%2B"),
             java.nio.charset.StandardCharsets.UTF_8.name(),
         )
         val segments = decodedPath.split('/')
