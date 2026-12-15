@@ -38,8 +38,9 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
     _subscription = _voice.events.listen(
       _handleEvent,
       onError: (Object error) {
-        if (mounted)
+        if (mounted) {
           setState(() => _error = 'HTE AI voice events are unavailable.');
+        }
       },
     );
     _loadVoiceOptions();
@@ -124,10 +125,11 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
             : 'Install the selected voice models';
       });
     } on PlatformException catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = error.message ?? 'The voice could not be selected.',
         );
+      }
     }
   }
 
@@ -147,16 +149,18 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _status = ready
             ? 'Offline voice models ready'
             : 'Voice model verification did not complete';
-        if (!ready)
+        if (!ready) {
           _error =
               'The downloaded voice files did not pass the final integrity check.';
+        }
       });
     } on PlatformException catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error =
               error.message ?? 'Offline voice models could not be installed.',
         );
+      }
     } finally {
       if (mounted) setState(() => _installing = false);
     }
@@ -218,10 +222,11 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       });
       if (_listening) await _voice.speak(answer);
     } catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _error = 'HTE AI could not complete that request: $error',
         );
+      }
     }
   }
 

@@ -95,17 +95,19 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
             [],
       );
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage =
               'Device downloads are unavailable in this build.',
         );
+      }
     } on MissingPluginException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage =
               'Device downloads are unavailable in this build.',
         );
+      }
     }
   }
 
@@ -121,17 +123,19 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
       );
       if (mounted) setState(() => _updateInfo = info);
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _updateError = silent
               ? null
               : 'Updates could not be checked. Try again when online.',
         );
+      }
     } on MissingPluginException {
-      if (mounted && !silent)
+      if (mounted && !silent) {
         setState(
           () => _updateError = 'App updates are unavailable in this build.',
         );
+      }
     } finally {
       if (mounted) setState(() => _checkingUpdates = false);
     }
@@ -158,17 +162,19 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
             'Update downloaded and verified. Android will verify the signing certificate during installation.';
       });
     } on PlatformException catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _updateError =
               error.message ?? 'The update could not be downloaded.',
         );
+      }
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _downloadingUpdate = false;
           _updateProgress = null;
         });
+      }
     }
   }
 
@@ -184,11 +190,12 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
         );
       }
     } on PlatformException catch (error) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _updateError =
               error.message ?? 'The installer could not be opened.',
         );
+      }
     }
   }
 
@@ -219,10 +226,11 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
       });
       await _loadDownloads();
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage = 'The download could not be removed.',
         );
+      }
     }
   }
 
@@ -251,30 +259,34 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
     try {
       await _platformTools.invokeMethod<void>('clearDownloads');
       await _loadDownloads();
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage =
               'All HTE downloads were removed from this device.',
         );
+      }
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(() => _maintenanceMessage = 'Downloads could not be cleared.');
+      }
     }
   }
 
   Future<void> _clearTemporaryCache() async {
     try {
       await _platformTools.invokeMethod<void>('clearTemporaryCache');
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage =
               'Temporary cache cleared. Update downloads and offline music were preserved.',
         );
+      }
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _maintenanceMessage = 'Temporary cache could not be cleared.',
         );
+      }
     }
   }
 
@@ -320,11 +332,12 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
         });
       }
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         setState(
           () =>
               _maintenanceMessage = 'Saved update files could not be cleared.',
         );
+      }
     }
   }
 
@@ -392,10 +405,11 @@ class _HteSettingsPageState extends State<HteSettingsPage> {
         const SnackBar(content: Text('This preference could not be saved.')),
       );
     } finally {
-      if (mounted)
+      if (mounted) {
         setState(() {
           _saving = false;
         });
+      }
     }
   }
 

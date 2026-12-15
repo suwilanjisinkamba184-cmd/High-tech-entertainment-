@@ -59,13 +59,15 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
     });
     try {
       final user = _client.auth.currentUser;
-      if (user == null)
+      if (user == null) {
         throw StateError('Sign in with the owner account to continue.');
+      }
       final role = (await _client.rpc('hte_my_role'))?.toString().toLowerCase();
-      if (role != 'owner')
+      if (role != 'owner') {
         throw StateError(
           'Founder Studio is available only to the HTE owner account.',
         );
+      }
       dynamic result;
       switch (_sections[_selected]) {
         case 'Overview':
@@ -174,8 +176,9 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           break;
         case 'Analytics':
           result = await _client.rpc('hte_admin_get_analytics');
-          if (result is List && result.isNotEmpty && result.first is Map)
+          if (result is List && result.isNotEmpty && result.first is Map) {
             _summary = Map<String, dynamic>.from(result.first as Map);
+          }
           if (result is Map) _summary = Map<String, dynamic>.from(result);
           result = <dynamic>[];
           break;
@@ -753,8 +756,10 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           });
         } else {
           final date = first.text.trim();
-          if (date.isNotEmpty && !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date))
+          if (date.isNotEmpty &&
+              !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(date)) {
             throw const FormatException('Use YYYY-MM-DD for the release date.');
+          }
           await _platformTools.invokeMethod<void>('createRelease', {
             'title': title.text.trim(),
             'releaseDate': date,

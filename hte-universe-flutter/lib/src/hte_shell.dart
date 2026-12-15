@@ -138,14 +138,18 @@ class _HteShellState extends State<HteShell> {
       final destinationName = normalized.split(' ').last;
       var destination = -1;
       if (destinationName == 'home') destination = 0;
-      if (destinationName == 'discover' || destinationName == 'music')
+      if (destinationName == 'discover' || destinationName == 'music') {
         destination = 1;
-      if (destinationName == 'videos' || destinationName == 'video')
+      }
+      if (destinationName == 'videos' || destinationName == 'video') {
         destination = 2;
-      if (destinationName == 'library' || destinationName == 'downloads')
+      }
+      if (destinationName == 'library' || destinationName == 'downloads') {
         destination = 3;
-      if (destinationName == 'account' || destinationName == 'profile')
+      }
+      if (destinationName == 'account' || destinationName == 'profile') {
         destination = 4;
+      }
       if (destination >= 0) {
         _selectDestination(destination);
         return 'Opening ${HteDestination.values[destination].label}.';
@@ -163,8 +167,9 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (track == null)
+      if (track == null) {
         return 'There is no playable track in the published HTE catalogue.';
+      }
       await _playTrack(track, catalogue.tracks);
       return 'Playing ${track.title} by ${track.artist}.';
     }
@@ -183,8 +188,9 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (video == null)
+      if (video == null) {
         return 'I could not find an available HTE video matching $query.';
+      }
       await _playVideo(video);
       return 'Opening ${video.title} inside HTE Universe.';
     }
@@ -199,8 +205,9 @@ class _HteShellState extends State<HteShell> {
           break;
         }
       }
-      if (track == null)
+      if (track == null) {
         return 'I could not find a published HTE track matching $query.';
+      }
       await _playTrack(track, catalogue.tracks);
       return 'Sent ${track.title} by ${track.artist} to the HTE player.';
     }
@@ -2156,10 +2163,12 @@ class _CataloguePageState extends State<_CataloguePage> {
                               PopupMenuButton<String>(
                                 tooltip: 'Save or organise ${track.title}',
                                 onSelected: (value) {
-                                  if (value == 'favourite')
+                                  if (value == 'favourite') {
                                     _saveFavourite(track);
-                                  if (value == 'playlist')
+                                  }
+                                  if (value == 'playlist') {
                                     _addTrackToPlaylist(track);
+                                  }
                                 },
                                 itemBuilder: (context) => const [
                                   PopupMenuItem(
@@ -3159,8 +3168,9 @@ class _AccountPageState extends State<_AccountPage> {
     });
     try {
       await action();
-      if (mounted && successMessage != null)
+      if (mounted && successMessage != null) {
         setState(() => _message = successMessage);
+      }
     } catch (error) {
       if (mounted) setState(() => _error = _safeAuthError(error));
     } finally {

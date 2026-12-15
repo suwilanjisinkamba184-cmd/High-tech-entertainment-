@@ -86,8 +86,9 @@ class HteAndroidAudioPlaybackPort implements HteAudioPlaybackPort {
 
   @override
   Future<void> setQueue(List<HteMediaItem> items, {int startIndex = 0}) async {
-    if (items.isEmpty)
+    if (items.isEmpty) {
       throw ArgumentError.value(items, 'items', 'Queue cannot be empty');
+    }
     await _methods.invokeMethod<void>('setQueue', {
       'items': items
           .map(

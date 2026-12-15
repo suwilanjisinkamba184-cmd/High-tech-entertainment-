@@ -150,8 +150,9 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
       setState(() => _saving = true);
       try {
         final user = _client.auth.currentUser;
-        if (user == null)
+        if (user == null) {
           throw StateError('Your session expired. Sign in again.');
+        }
         await _client.from('profiles').upsert({
           'id': user.id,
           'display_name': name.text.trim(),
@@ -163,11 +164,12 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
         _refresh();
         if (mounted) _notice('Profile saved.');
       } catch (_) {
-        if (mounted)
+        if (mounted) {
           _notice(
             'Your profile could not be saved. Check your connection and try again.',
             error: true,
           );
+        }
       } finally {
         if (mounted) setState(() => _saving = false);
       }
@@ -276,16 +278,18 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
             },
           );
           _refresh();
-          if (mounted)
+          if (mounted) {
             _notice(
               'Booking request sent. HTE will reply to confirm the details.',
             );
+          }
         } catch (_) {
-          if (mounted)
+          if (mounted) {
             _notice(
               'Your booking request could not be sent. Try again in a moment.',
               error: true,
             );
+          }
         } finally {
           if (mounted) setState(() => _saving = false);
         }
@@ -313,12 +317,14 @@ class _HteMemberCenterPageState extends State<HteMemberCenterPage> {
     body: FutureBuilder<_MemberData>(
       future: _data,
       builder: (context, snapshot) {
-        if (snapshot.hasError)
+        if (snapshot.hasError) {
           return _state('Account details are unavailable.', retry: _refresh);
-        if (!snapshot.hasData)
+        }
+        if (!snapshot.hasData) {
           return const Center(
             child: CircularProgressIndicator(color: HteColors.gold),
           );
+        }
         final data = snapshot.data!;
         final profile = data.profile;
         return ListView(

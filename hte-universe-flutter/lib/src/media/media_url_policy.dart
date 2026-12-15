@@ -61,8 +61,9 @@ abstract final class HteMediaUrlPolicy {
   /// Spotify pages are never accepted as direct audio streams.
   static Uri? spotifyTrackUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || uri.host.toLowerCase() != 'open.spotify.com')
+    if (uri == null || uri.host.toLowerCase() != 'open.spotify.com') {
       return null;
+    }
     final segments = uri.pathSegments
         .where((segment) => segment.isNotEmpty)
         .toList(growable: false);
@@ -75,8 +76,9 @@ abstract final class HteMediaUrlPolicy {
 
   static Uri? directAudioUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri))
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) {
       return null;
+    }
     final path = uri.path.toLowerCase();
     if (!_isStorageObject(uri, const {'hte-audio'}) ||
         !_audioExtensions.any(path.endsWith)) {
@@ -109,8 +111,9 @@ abstract final class HteMediaUrlPolicy {
 
   static Uri? directVideoUri(String? value) {
     final uri = parseSecureUri(value);
-    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri))
+    if (uri == null || isExternalProvider(uri) || !_isHteStorageUri(uri)) {
       return null;
+    }
     final path = uri.path.toLowerCase();
     if (!_isStorageObject(uri, const {'hte-video', 'hte-videos'})) return null;
     return _videoExtensions.any(path.endsWith) ? uri : null;

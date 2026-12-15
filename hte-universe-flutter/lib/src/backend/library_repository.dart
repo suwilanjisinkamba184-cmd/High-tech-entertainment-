@@ -55,8 +55,9 @@ class HteLibraryRepository {
 
   String _requireUserId() {
     final userId = _client.auth.currentUser?.id;
-    if (userId == null)
+    if (userId == null) {
       throw StateError('Sign in is required for your library.');
+    }
     return userId;
   }
 
@@ -168,8 +169,9 @@ class HteLibraryRepository {
   }) async {
     final userId = _requireUserId();
     final cleanName = name.trim();
-    if (cleanName.isEmpty)
+    if (cleanName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Playlist name is required.');
+    }
     final cleanDescription = description?.trim();
     final row = await _client
         .from('playlists')
@@ -194,8 +196,9 @@ class HteLibraryRepository {
   }) async {
     final userId = _requireUserId();
     final cleanName = name.trim();
-    if (cleanName.isEmpty)
+    if (cleanName.isEmpty) {
       throw ArgumentError.value(name, 'name', 'Playlist name is required.');
+    }
     final cleanDescription = description?.trim();
     await _client
         .from('playlists')

@@ -101,12 +101,13 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     required String mediaId,
   }) async {
     final uri = HteMediaUrlPolicy.temporaryDownloadUri(downloadUrl);
-    if (uri == null)
+    if (uri == null) {
       throw ArgumentError.value(
         downloadUrl,
         'downloadUrl',
         'Not an approved temporary HTE URL',
       );
+    }
     return _methods.invokeMethod<int>('enqueueDownload', {
       'sourceUrl': uri.toString(),
       'title': title,
