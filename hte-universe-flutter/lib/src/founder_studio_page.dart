@@ -3,7 +3,9 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'hte_theme.dart';
+import 'media/android_audio_playback_port.dart';
 import 'media/hosted_video_player.dart';
+import 'media/media_models.dart';
 import 'media/media_url_policy.dart';
 import 'media/youtube_iframe_player.dart';
 
@@ -152,6 +154,29 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       mediaId: row['id']?.toString() ?? 'founder-preview', sourceUrl: hosted.toString(), title: title, artist: artist,
       onUnavailable: () { if (!mounted) return; Navigator.of(context).maybePop(); _notice('The HTE-hosted video could not be played. Check its media file and publication rights.', error: true); },
     )));
+  }
+
+  Future<void> _previewAudioAd(Map<String, dynamic> row) async {
+    final source = HteMediaUrlPolicy.directAudioUri((row['audio_url'] ?? '').toString());
+    if (source == null) {
+      _notice('This advertisement has no approved in-app audio preview.', error: true);
+      return;
+    }
+    final player = HteAndroidAudioPlaybackPort();
+    try {
+      await player.setQueue([HteMediaItem(
+        id: 'founder-ad-' + (row['id']?.toString() ?? 'preview'),
+        title: (row['title'] ?? 'HTE advertisement').toString(),
+        artist: 'HTE AI Ad Studio',
+        sourceUrl: source.toString(),
+      )]);
+      await player.play();
+      _notice('Previewing in the HTE Media3 player.');
+    } on PlatformException {
+      _notice('The HTE player could not open this advertisement preview.', error: true);
+    } finally {
+      await player.dispose();
+    }
   }
 
   Future<void> _setPublished(Map<String, dynamic> row, String table) async {
@@ -645,11 +670,13 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
                 onSelected: (action) {
                   if (action == 'publish') _setPublished(row, table);
                   if (action == 'preview') _previewVideo(row);
+                  if (action == 'audioPreview') _previewAudioAd(row);
                   if (action == 'edit') _editRecord(row, type);
                   if (action == 'delete') _deleteRecord(row, type);
                 },
                 itemBuilder: (_) => [
                   if (section == 'Videos') const PopupMenuItem(value: 'preview', child: Text('Preview inside HTE Universe')),
+                  if (section == 'AI Ad Studio' && row['audio_url'] != null) const PopupMenuItem(value: 'audioPreview', child: Text('Preview with HTE player')),
                   if (canEdit) const PopupMenuItem(value: 'edit', child: Text('Edit details')),
                   if (canPublish) PopupMenuItem(value: 'publish', child: Text(row['is_published'] == true ? 'Unpublish' : 'Approve and publish')),
                   if (canPublish) const PopupMenuItem(value: 'delete', child: Text('Delete content')),
