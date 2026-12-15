@@ -299,6 +299,7 @@ class HteFlutterActivity : FlutterActivity() {
         platformTools = null
         mediaBridge?.dispose()
         mediaBridge = null
+        videoPlatformViewFactory = null
         voiceBridge?.dispose()
         voiceBridge = null
         if (isFinishing && supabaseReady) {
