@@ -140,9 +140,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
               .select()
               .order('created_at', ascending: false);
           try {
-            final fetchedVoices = await _platformTools.invokeListMethod<dynamic>(
-              'getAdVoices',
-            );
+            final fetchedVoices = await _platformTools
+                .invokeListMethod<dynamic>('getAdVoices');
             voices =
                 fetchedVoices
                     ?.whereType<Map>()
