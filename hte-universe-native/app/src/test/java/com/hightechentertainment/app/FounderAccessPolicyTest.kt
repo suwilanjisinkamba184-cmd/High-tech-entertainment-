@@ -29,7 +29,6 @@ class FounderAccessPolicyTest {
     @Test fun roleLookupFailureCannotSeeFounderStudio() {
         assertFalse(shouldShowFounderStudio(true, "user-1", false, null))
     }
-}
 
     @Test fun videoUploadRequiresRightsAttestation() {
         assertThrows(IllegalArgumentException::class.java) {
@@ -37,3 +36,4 @@ class FounderAccessPolicyTest {
         }
         requireFounderVideoRightsConfirmed(true)
     }
+}
