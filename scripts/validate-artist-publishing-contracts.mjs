@@ -31,7 +31,7 @@ const checks = [
   ['Founder Studio exposes artist and catalogue selectors', admin.includes('data-artist-select') && admin.includes('founder-artist-links.js') && admin.includes('founder-video-artist-links.js')],
   ['new artist records store official profile links', app.includes('youtube_url:youtubeUrl||null') && app.includes('spotify_url:spotifyUrl||null')],
   ['track and video uploads persist artist IDs', trackUpload.includes("artist_id:String(data.get('artist_id')||'').trim()||null") && videoUpload.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
-  ['existing tracks and videos can be manually linked', videoLinks.includes('data-video-artist-id') && artistAdmin.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
+  ['existing tracks and videos can be manually linked', videoLinks.includes('data-video-artist-id') && videoAdmin.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
   ['artist catalogue sync stores channel URL and artist ID', syncArtist.includes('youtube_url: youtubeProfileUrl') && syncArtist.includes('artist_id: artist.id')],
   ['Will Scott backfill uses a dedicated shared secret', backfill.includes('BACKFILL_SHARED_SECRET') && backfill.includes('artist_id: artist.id')],
   ['Buffer scheduler uses one weekday slot and Facebook metadata', buffer.includes('55 9 * * 1-5') && buffer.includes('metadata: { facebook: { type: post } }')],
