@@ -27,6 +27,8 @@ require("public artists use the published-only catalogue filter", "targets.map(t
 require("shared table search reuses existing controls", "document.querySelector('[data-table-search=" in operations)
 require("table filtering excludes action-column text consistently", "dataCols=headers.length" in admin_ui and "headers[headers.length-1].innerText.trim()" in admin_ui)
 require("video deletion removes the record before its storage object", video.index("db.from('videos').delete()") < video.index("db.storage.from('hte-video').remove([path])"))
+require("video upload cleans up a late upload after timeout", "remove([latePath])" in video and "onLateResolve" in video)
+require("video insert outcome is verified before storage cleanup", "eq('video_url',url)" in video and "The video save result could not be verified" in video)
 require("track upload cleans up a late upload after timeout", "remove([latePath])" in upload and "onLateResolve" in upload)
 require("track database insert is not raced against a timeout", "await client.from('tracks').insert({" in upload and "withTimeout(client.from('tracks').insert(" not in upload)
 require("track cleanup verifies the database reference first", "eq('audio_url',audioUrl)" in upload and "outcomeUnknown=true" in upload)
