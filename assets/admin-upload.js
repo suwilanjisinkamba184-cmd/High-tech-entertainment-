@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const withTimeout=(promise,ms,message)=>{let timer;return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(message)),ms)})]).finally(()=>clearTimeout(timer))};
+const withTimeout=(promise,ms,message,onLateResolve)=>{let timer,timedOut=false;const pending=Promise.resolve(promise);pending.then(value=>{if(timedOut&&typeof onLateResolve==='function')Promise.resolve(onLateResolve(value)).catch(error=>console.warn('HTE late upload cleanup failed:',error))},()=>{});return Promise.race([pending,new Promise((_,reject)=>{timer=setTimeout(()=>{timedOut=true;reject(new Error(message))},ms)})]).finally(()=>clearTimeout(timer))};
 const form=document.getElementById('track-form');
 if(!form)return;
 document.addEventListener('submit',async function(event){
@@ -10,7 +10,7 @@ document.addEventListener('submit',async function(event){
   const status=document.getElementById('track-status');
   const say=(message,type='')=>{if(status){status.textContent=message;status.className='status '+type;const isError=type==='error';status.setAttribute('role',isError?'alert':'status');status.setAttribute('aria-live',isError?'assertive':'polite');status.setAttribute('aria-atomic','true');}};
   if(button)button.disabled=true;
-  let uploadedPath=null,recordSaved=false;
+  let uploadedPath=null,recordSaved=false,outcomeUnknown=false;
   try{
     const config=window.HTE_SUPABASE_CONFIG||{};
     if(!window.supabase||!config.url||!config.publishableKey)throw new Error('The upload service did not load. Refresh the page and try again.');
@@ -58,7 +58,7 @@ document.addEventListener('submit',async function(event){
       const contentType=(file.type&&file.type!=='application/octet-stream')?file.type:mimeByExt[ext];
       say('Uploading audio file… This may take a moment.');
       const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-      const {data:stored,error:storageError}=await withTimeout(client.storage.from('hte-audio').upload(user.id+'/'+Date.now()+'-'+safeName,file,{upsert:false,contentType}),90000,'Audio upload timed out. Check your connection before retrying.');
+      const {data:stored,error:storageError}=await withTimeout(client.storage.from('hte-audio').upload(user.id+'/'+Date.now()+'-'+safeName,file,{upsert:false,contentType}),90000,'Audio upload timed out. Check your connection before retrying.',async result=>{const latePath=result?.data?.path;if(latePath){const {error:cleanupError}=await client.storage.from('hte-audio').remove([latePath]);if(cleanupError)throw cleanupError}});
       if(storageError)throw storageError;
       uploadedPath=stored.path;
       audioUrl=client.storage.from('hte-audio').getPublicUrl(stored.path).data.publicUrl;
@@ -68,7 +68,7 @@ document.addEventListener('submit',async function(event){
       brandingStatus=rightsConfirmed?'pending':'not_applicable';
     }
     say('Saving track details to the shared HTE catalogue…');
-    const {error:dbError}=await withTimeout(client.from('tracks').insert({
+    const {error:dbError}=await client.from('tracks').insert({
       title:String(data.get('title')||'').trim(),
       artist:String(data.get('artist')||'').trim(),
       uploader:String(data.get('uploader')||'High Tech Entertainment').trim(),
@@ -82,18 +82,31 @@ document.addEventListener('submit',async function(event){
       download_allowed:downloadAllowed,
       download_branding_status:brandingStatus,
       is_published:data.get('is_published')==='on'
-    }),15000,'Track details could not be saved before the request timed out.')
+    });
     if(dbError)throw dbError;
     recordSaved=true;
     form.reset();
     say('Success! Your track has been saved to Supabase. The website and app will sync the published entry automatically.','success');
     setTimeout(()=>location.reload(),1200);
   }catch(error){
-    if(uploadedPath&&!recordSaved){try{await client.storage.from('hte-audio').remove([uploadedPath]);}catch(cleanupError){console.warn('HTE orphaned audio cleanup failed:',cleanupError)}}
+    if(uploadedPath&&!recordSaved){
+      try{
+        const {data:existing,error:verifyError}=await client.from('tracks').select('id').eq('audio_url',audioUrl).limit(1);
+        if(verifyError)throw verifyError;
+        if(existing?.length){recordSaved=true;form.reset();say('The track was saved, but its confirmation response was interrupted. Refreshing the catalogue…','success');setTimeout(()=>location.reload(),1200);return;}
+        const {error:cleanupError}=await client.storage.from('hte-audio').remove([uploadedPath]);
+        if(cleanupError)console.warn('HTE orphaned audio cleanup failed:',cleanupError);
+      }catch(verifyOrCleanupError){
+        outcomeUnknown=true;
+        console.warn('HTE track save outcome could not be verified; uploaded audio was retained:',verifyOrCleanupError);
+        say('The save outcome could not be confirmed. The uploaded audio was retained to protect any saved catalogue entry. Refresh and check the catalogue before retrying.','error');
+        return;
+      }
+    }
     console.error('HTE track upload:',error);
     say(error?.message||'Upload failed. Please try again.','error');
   }finally{
-    if(button)button.disabled=false;
+    if(button&&!outcomeUnknown)button.disabled=false;
   }
 },true);
 })();
