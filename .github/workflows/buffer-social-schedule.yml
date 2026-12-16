@@ -170,9 +170,13 @@ jobs:
                   return
               raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
 
+          # Facebook requires an explicit channel-specific post type.
+          # These are ordinary Page feed posts (not Stories or Reels).
+          facebook_metadata = "metadata: { facebook: { type: post } }"
+
           # Publish a text post to both Facebook Pages at every daily slot.
           for channel in fb_channels:
-              create_post(channel, text)
+              create_post(channel, text, facebook_metadata)
 
           # One original daily HTE video is scheduled to YouTube at the first slot.
           if slot_local == "08:30":
