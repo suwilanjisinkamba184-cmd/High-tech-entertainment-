@@ -14,11 +14,11 @@ do $$
 begin
   if not exists (select 1 from pg_constraint where conrelid='public.artists'::regclass and conname='artists_youtube_url_https_check') then
     alter table public.artists add constraint artists_youtube_url_https_check
-      check (youtube_url is null or youtube_url ~* '^https://(www\\.)?youtube\\.com/(channel/UC[A-Za-z0-9_-]{20,}|@[^/?#]+|c/[^/?#]+|user/[^/?#]+)([/?#].*)?$');
+      check (youtube_url is null or youtube_url ~* '^https://(www[.])?youtube[.]com/(channel/UC[A-Za-z0-9_-]{20,}|@[^/?#]+|c/[^/?#]+|user/[^/?#]+)([/?#].*)?$');
   end if;
   if not exists (select 1 from pg_constraint where conrelid='public.artists'::regclass and conname='artists_spotify_url_https_check') then
     alter table public.artists add constraint artists_spotify_url_https_check
-      check (spotify_url is null or spotify_url ~* '^https://open\\.spotify\\.com/artist/[A-Za-z0-9]+([/?#].*)?$');
+      check (spotify_url is null or spotify_url ~* '^https://open[.]spotify[.]com/artist/[A-Za-z0-9]+([/?#].*)?$');
   end if;
 end $$;
 create index if not exists videos_artist_published_idx on public.videos (artist_id, published_at desc) where is_published = true;
@@ -57,6 +57,6 @@ with artist_channels as (
 update public.artists a set youtube_url='https://www.youtube.com/channel/'||c.channel_id
 from artist_channels c where a.id=c.artist_id and (a.youtube_url is null or btrim(a.youtube_url)='');
 update public.releases
-set spotify_url=regexp_replace(spotify_url,'^https://open\\.spotify\\.com/embed/(album|track|playlist)/','https://open.spotify.com/\\1/')
-where spotify_url ~* '^https://open\\.spotify\\.com/embed/(album|track|playlist)/[A-Za-z0-9]+';
+set spotify_url=regexp_replace(spotify_url,'^https://open[.]spotify[.]com/embed/','https://open.spotify.com/')
+where spotify_url ~* '^https://open[.]spotify[.]com/embed/(album|track|playlist)/[A-Za-z0-9]+';
 commit;
