@@ -1,6 +1,13 @@
 name: Validate Supabase migrations and security SQL
 
 on:
+  push:
+    branches: [integration/hte-universe-ui-recovery-2026-12-07]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/tests/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-supabase-migrations.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
