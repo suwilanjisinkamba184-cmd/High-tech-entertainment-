@@ -10,7 +10,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_svg: ^2.5.0
   material_ui: ^1.11.1
   supabase_flutter: ^2.18.3
   webview_flutter: ^4.13.0
@@ -27,4 +26,4 @@ flutter:
     iosBundleIdentifier: com.hightechentertainment.hteUniverseFlutter
   uses-material-design: true
   assets:
-    - assets/brand/high-tech-logo.svg
+    - assets/brand/hte-universe-official-logo.webp
