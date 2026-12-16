@@ -67,7 +67,10 @@ Deno.serve(async (req) => {
     const { data: artist, error: artistError } = await admin.from("artists")
       .select("id").eq("slug", ARTIST_SLUG).maybeSingle();
     if (artistError) throw artistError;
-    if (!artist?.id) return reply({ error: "Will Scott ZM artist profile is missing from the catalogue." }, 409);\n    const youtubeProfileUrl = "https://www.youtube.com/channel/" + channel.id;\n    const { error: profileLinkError } = await admin.from("artists").update({ youtube_url: youtubeProfileUrl }).eq("id", artist.id);\n    if (profileLinkError) throw profileLinkError;
+    if (!artist?.id) return reply({ error: "Will Scott ZM artist profile is missing from the catalogue." }, 409);
+    const youtubeProfileUrl = "https://www.youtube.com/channel/" + channel.id;
+    const { error: profileLinkError } = await admin.from("artists").update({ youtube_url: youtubeProfileUrl }).eq("id", artist.id);
+    if (profileLinkError) throw profileLinkError;
 
     const pageToken = typeof body.page_token === "string" ? body.page_token : "";
     const page = await youtube(youtubeKey, "playlistItems", {
