@@ -26,7 +26,7 @@ const totalDuration=totalSeconds?Math.floor(totalSeconds/60)+':'+String(totalSec
 const fullDescription='Explore '+release.title+' on HTE Universe'+(creditedArtists.length?' featuring '+creditedArtists.slice(0,3).join(', '):'')+'. View its published tracklist and official listening links.';
 const description=fullDescription.length>160?fullDescription.slice(0,157).replace(/\s+\S*$/,'').trim()+'…':fullDescription;
 const seoTitle=(release.title.length>39?release.title.slice(0,36).trimEnd()+'…':release.title)+' | HTE Release';
-const spotify=typeof release.spotify_url==='string'&&/^https:\/\/open\.spotify\.com\/(album|track|playlist)\/[A-Za-z0-9]+/.test(release.spotify_url)?release.spotify_url:'';
+const spotify=(()=>{try{const u=new URL(String(release.spotify_url||''));if(u.protocol!=='https:'||u.hostname.toLowerCase()!=='open.spotify.com')return '';const parts=u.pathname.split('/').filter(Boolean);const offset=parts[0]==='embed'?1:0;const type=parts[offset],id=parts[offset+1];return ['album','track','playlist'].includes(type)&&/^[A-Za-z0-9]+$/.test(id||'')?'https://open.spotify.com/'+type+'/'+id:''}catch{return ''}})();
 const schema={'@context':'https://schema.org','@type':'MusicAlbum','name':release.title,'image':image,'datePublished':release.release_date||undefined,'url':canonical,'track':tracks.map(track=>({'@type':'MusicRecording','name':track.title,'byArtist':track.artist?{'@type':'MusicGroup','name':track.artist}:undefined}))};
 const schemaJson=JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026');
 ---
