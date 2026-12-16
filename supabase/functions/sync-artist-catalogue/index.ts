@@ -93,16 +93,20 @@ Deno.serve(async (req) => {
     let artist: any = null;
     const { data: bySlug, error: findError } = await admin.from("artists").select("id,name,slug").eq("slug", slug).maybeSingle();
     if (findError) throw findError;
+    const youtubeProfileUrl = "https://www.youtube.com/channel/" + channelId;
     if (bySlug) {
-      artist = bySlug;
-      if (artist.name !== artistName) {
-        const { data, error } = await admin.from("artists").update({ name: artistName, is_published: true }).eq("id", artist.id).select("id,name,slug").single();
-        if (error) throw error;
-        artist = data;
+      const patch: Record<string, unknown> = { youtube_url: youtubeProfileUrl };
+      if (bySlug.name !== artistName) {
+        patch.name = artistName;
+        patch.is_published = true;
       }
+      const { data, error } = await admin.from("artists").update(patch).eq("id", bySlug.id).select("id,name,slug").single();
+      if (error) throw error;
+      artist = data;
     } else {
       const { data, error } = await admin.from("artists").insert({
         name: artistName, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.",
+        youtube_url: youtubeProfileUrl,
         is_published: true,
       }).select("id,name,slug").single();
       if (error) throw error;
@@ -141,7 +145,7 @@ Deno.serve(async (req) => {
     const videoRows = eligible.filter(v => !existingVideoIds.has(v.id)).map(v => {
       const thumbs = v.snippet?.thumbnails || {};
       return {
-        title: String(v.snippet?.title || "Untitled video").slice(0,240), artist: artistName,
+        title: String(v.snippet?.title || "Untitled video").slice(0,240), artist: artistName, artist_id: artist.id,
         description: String(v.snippet?.description || "").slice(0,5000),
         video_url: "https://www.youtube.com/watch?v=" + v.id,
         thumbnail_url: thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || null,
