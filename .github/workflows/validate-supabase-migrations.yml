@@ -80,5 +80,8 @@ EOF
           set -euo pipefail
           latest="$(psql --no-psqlrc --tuples-only --no-align "$DB_URL" \
             --command "select version from supabase_migrations.schema_migrations order by version desc limit 1")"
-          test "$latest" = "20261216063702"
-          echo "Clean replay reached the consolidated artist-link migration $latest."
+          latest_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort | tail -n 1)"
+          expected="${latest_file%%_*}"
+          test -n "$expected"
+          test "$latest" = "$expected"
+          echo "Clean replay reached the latest checked-in migration $latest."
