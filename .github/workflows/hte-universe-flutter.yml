@@ -65,9 +65,9 @@ jobs:
           set -euo pipefail
           flutter pub get
           dart format .
-          if ! git diff --quiet -- hte-universe-flutter; then
+          if ! git diff --quiet -- .; then
             echo "::error::Dart formatting changes are required. The patch is printed below for source repair."
-            git --no-pager diff --no-ext-diff --unified=3 -- hte-universe-flutter
+            git --no-pager diff --no-ext-diff --unified=3 -- .
             exit 1
           fi
 
