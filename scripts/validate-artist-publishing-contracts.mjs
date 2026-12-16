@@ -1,11 +1,14 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [migration,seo,artistPage,releasePage,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice] = await Promise.all([
+const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice] = await Promise.all([
   read('supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql'),
   read('scripts/generate-public-seo-data.mjs'),
   read('website/src/pages/artists/[id]-[slug].astro'),
   read('website/src/pages/releases/[id]-[slug].astro'),
+  read('website/src/pages/index.astro'),
+  read('website/src/pages/music/index.astro'),
+  read('website/src/pages/bookings/index.astro'),
   read('admin/index.html'),
   read('assets/app.js'),
   read('assets/admin-upload.js'),
@@ -28,6 +31,7 @@ const checks = [
   ['public SEO data exports artist links and stable video IDs', seo.includes('youtube_url,spotify_url') && seo.includes('id,artist_id,title,artist,video_url')],
   ['artist pages resolve videos by artist ID and display releases', artistPage.includes('String(video.artist_id||\'\')===String(artist.id)') && artistPage.includes('SPOTIFY RELEASES')],
   ['release pages normalize Spotify embed URLs', releasePage.includes("parts[0]==='embed'")],
+  ['Astro pages use the configured component alias', home.includes("from '@/components/PublicDiscoveryHighlights'") && music.includes("from '@/components/PublicCatalogue'") && booking.includes("from '@/components/PublicBookingForm'")],
   ['Founder Studio exposes artist and catalogue selectors', admin.includes('data-artist-select') && admin.includes('founder-artist-links.js') && admin.includes('founder-video-artist-links.js')],
   ['new artist records store official profile links', app.includes('youtube_url:youtubeUrl||null') && app.includes('spotify_url:spotifyUrl||null')],
   ['track and video uploads persist artist IDs', trackUpload.includes("artist_id:String(data.get('artist_id')||'').trim()||null") && videoUpload.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
