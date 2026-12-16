@@ -39,6 +39,6 @@ require("AI Ad Studio enables only when eligible voices exist", "voiceSelect.dis
 require("campaign list survives delivery-status lookup failures", "catch(jobsError)" in ai_marketing and "Campaigns loaded; delivery status is temporarily unavailable." in ai_marketing)
 require("campaign insert is not prematurely timed out", "await client.from('hte_marketing_campaigns').insert(payload)" in ai_marketing and "withTimeout(client.from('hte_marketing_campaigns').insert(payload)" not in ai_marketing)
 require("media previews survive back-forward cache restoration", "if(!event.persisted)reset()" in preview)
-require("artist video route requires a valid ID and title for every match", "video?.id&&video?.title&&(normalize(video.artist||'')===name||credits(video.artist||'').includes(name))" in artist_route)
+require("artist video route prefers stable artist IDs and keeps a legacy text fallback", "String(video.artist_id||'')===String(artist.id)" in artist_route and "(!video.artist_id" in artist_route)
 require("all changed scripts have cache-busted versions", all(token in admin for token in ["admin-upload.js?v=20261216-founder-recovery7", "admin-enhancements.js?v=20261216-founder-recovery7", "ai-marketing-agent.js?v=20261216-founder-recovery7", "founder-media-preview.js?v=20261216-founder-recovery5", "admin-ui.js?v=20261216-founder-recovery4"]))
 print("Founder Studio reliability contracts: all passed")
