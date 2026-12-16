@@ -17,6 +17,7 @@ on:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
       - ".github/scripts/build-hte-flutter-aar.sh"
+      - ".github/scripts/verify-hte-flutter-only-ui.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-flutter.yml"
@@ -92,9 +93,9 @@ jobs:
           flutter test
 
   android-build:
-    # Run the Android API matrix only after explicit manual dispatch and Flutter validation.
-    # Manual dispatch remains available for explicit reruns; signing and publishing stay disabled.
-    if: github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
+    # Every PR must compile and exercise the native host after Flutter validation.
+    # Manual dispatch remains available for reruns; signing and publishing stay disabled.
+    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
     needs: flutter-validation
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
