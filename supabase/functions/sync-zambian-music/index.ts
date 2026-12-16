@@ -151,6 +151,8 @@ Deno.serve(async (req) => {
       return {
         title: String(video.snippet?.title || "").slice(0, 240),
         artist: candidate.channelName,
+        artist_id: candidate.artistId,
+        youtube_channel_id: candidate.channelId,
         description: String(video.snippet?.description || "").slice(0, 5000),
         video_url: "https://www.youtube.com/watch?v=" + video.id,
         thumbnail_url: thumbnail,
