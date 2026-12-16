@@ -31,7 +31,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: hte-universe-android-${{ github.ref }}
@@ -59,33 +59,10 @@ jobs:
           flutter-version: '3.47.0'
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
-      # Format the PR head, commit Dart-only formatting changes, then run static analysis and tests.
-      # Keep lint auto-fixes limited to the documented curly-brace rule; do not upgrade dependencies automatically.
-      - name: Apply targeted Dart lint fixes and canonical formatting
-        run: |
-          set -euo pipefail
-          flutter pub get
-          dart fix --apply --code=curly_braces_in_flow_control_structures
-          dart format .
+      # Validate formatting without mutating or pushing to the pull-request branch.
+      - name: Check Dart formatting
+        run: dart format --output=none --set-exit-if-changed .
 
-      - name: Commit Dart formatting fixes to the integration PR
-        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        working-directory: .
-        env:
-          PR_BRANCH: ${{ github.head_ref }}
-        run: |
-          set -euo pipefail
-          find hte-universe-flutter -type f -name '*.dart' -print0 | xargs -0 git add --
-          if git diff --cached --quiet; then
-            echo "Dart files already match canonical formatting."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "style(flutter): apply lint fixes and canonical formatting"
-          git push origin "HEAD:$PR_BRANCH"
-
-      # Re-validate the committed PR head after automatic lint/format corrections.
       - name: Validate Flutter source without Android compilation
         run: |
           set -euo pipefail
