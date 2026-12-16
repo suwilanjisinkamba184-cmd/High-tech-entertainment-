@@ -20,7 +20,8 @@ export function getStaticPaths(){
     const tracks=(data.tracks||[]).filter(track=>track?.id&&track?.title&&(String(track.artist_id||'')===String(artist.id)||normalize(track.artist||'')===name||credits(track.artist||'').includes(name)));
     const videos=(data.videos||[]).filter(video=>video?.id&&video?.title&&(String(video.artist_id||'')===String(artist.id)||(!video.artist_id&&(normalize(video.artist||'')===name||credits(video.artist||'').includes(name)))));
     const releaseIds=new Set(tracks.map(track=>String(track.release_id||'')).filter(Boolean));
-    const releases=(data.releases||[]).filter(release=>release?.id&&releaseIds.has(String(release.id))&&spotifyEmbed(String(release.spotify_url||'')));
+    const hasSpotifyRelease=(value:string)=>{const raw=String(value||'').trim();if(/^spotify:(?:track|album|playlist):[A-Za-z0-9]+$/i.test(raw))return true;try{const url=new URL(raw);if(url.protocol!=='https:'||url.hostname.replace(/^www\\./i,'').toLowerCase()!=='open.spotify.com')return false;const parts=url.pathname.split('/').filter(Boolean).filter(part=>!/^intl-[a-z]{2}$/i.test(part));const offset=parts[0]==='embed'?1:0;return ['track','album','playlist'].includes(parts[offset]||'')&&/^[A-Za-z0-9]+$/.test(parts[offset+1]||'')}catch{return false}};
+    const releases=(data.releases||[]).filter(release=>release?.id&&releaseIds.has(String(release.id))&&hasSpotifyRelease(String(release.spotify_url||'')));
     return {params:{id:String(artist.id),slug:slugify(artist.name,'artist')},props:{artist,tracks,videos,releases}};
   });
 }
