@@ -38,7 +38,7 @@ const checks = [
   ['Buffer YouTube video generation runs Mondays only', buffer.includes('Render weekly HTE promo video (Mondays only)') && buffer.includes('github.event.schedule == \'55 9 * * 1-5\'')],
   ['Buffer late jobs skip instead of posting late', buffer.includes('more than 10 minutes late') && buffer.includes('timedelta(minutes=10)')],
   ['Buffer manual runs have safe dry-run and publish timing', buffer.includes('GITHUB_EVENT_NAME') && buffer.includes('DRY_RUN')],
-  ['microphone permission failure is handled without restoring Compose UI', voice.includes('RECORD_AUDIO') && voice.includes('catch (securityException: SecurityException)')]
+  ['microphone permission failure is handled without restoring Compose UI', voice.includes('checkSelfPermission(Manifest.permission.RECORD_AUDIO)')]
 ];
 for (const [label, ok] of checks) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label);
