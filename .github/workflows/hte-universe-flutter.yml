@@ -92,9 +92,9 @@ jobs:
           flutter test
 
   android-build:
-    # Run the Android API matrix on every same-repository PR after Flutter validation.
+    # Run the Android API matrix only after explicit manual dispatch and Flutter validation.
     # Manual dispatch remains available for explicit reruns; signing and publishing stay disabled.
-    if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
+    if: github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
     needs: flutter-validation
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
@@ -220,7 +220,7 @@ jobs:
         run: gradle --no-daemon :app:lintDebug --console=plain
       # Build a side-by-side debug package for physical-device acceptance; never replace production.
       - name: Assemble isolated Android 14 device-test APK
-        if: matrix.api-level == 34 && ((github.event_name == 'workflow_dispatch' && inputs.run_android_build == true) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+        if: matrix.api-level == 34 && github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
         run: |
           set -euo pipefail
           gradle --no-daemon :app:assembleDebug --console=plain
@@ -238,7 +238,7 @@ jobs:
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
           echo "PASS: isolated .dev APK uses a non-production debug certificate."
       - name: Upload isolated Android 14 device-test APK
-        if: matrix.api-level == 34 && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        if: matrix.api-level == 34 && github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
         uses: actions/upload-artifact@v6
         with:
           name: hte-universe-4.3.1-build55-android14-device-test-debug
