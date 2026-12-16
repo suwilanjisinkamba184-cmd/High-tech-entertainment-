@@ -85,7 +85,7 @@ jobs:
           # to UTC for Buffer. Manual publish is scheduled five minutes ahead;
           # scheduled runs more than ten minutes late are skipped.
           now_local = datetime.datetime.now(local_tz)
-          if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch" and not dry_run:
+          if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
               target_local = now_local + timedelta(minutes=5)
           else:
               target_local = datetime.datetime.combine(
