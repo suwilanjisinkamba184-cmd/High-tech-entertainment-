@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const [migration,seo,artistPage,releasePage,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice] = await Promise.all([
-  read('supabase/migrations/20261216070000_hte_artist_profile_links_and_video_artist_ids.sql'),
+  read('supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql'),
   read('scripts/generate-public-seo-data.mjs'),
   read('website/src/pages/artists/[id]-[slug].astro'),
   read('website/src/pages/releases/[id]-[slug].astro'),
