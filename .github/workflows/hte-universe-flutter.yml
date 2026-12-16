@@ -99,6 +99,8 @@ jobs:
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
       fail-fast: false
+      # Serialize the three AAR/Gradle builds to avoid Maven Central rate limiting.
+      max-parallel: 1
       matrix:
         api-level: [34, 35, 36]
     runs-on: ubuntu-latest
@@ -143,15 +145,16 @@ jobs:
           test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
           test -d "$ANDROID_HOME/ndk/28.2.13676358"
           test -x "$ANDROID_HOME/cmake/3.22.1/bin/cmake"
+      # Initialize Gradle caching before Flutter's generated Android host build.
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '9.6.0'
       - name: Build Flutter module AARs for native Android integration
         run: |
           set -euo pipefail
           bash ../.github/scripts/build-hte-flutter-aar.sh
           test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_debug/1.0/flutter_debug-1.0.aar
           test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_release/1.0/flutter_release-1.0.aar
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          gradle-version: '9.6.0'
       # Supabase configuration is required by every build, including pull requests.
       # Never silently skip this gate: the same BuildConfig values are consumed by
       # SupabaseClientProvider in the installed application.
