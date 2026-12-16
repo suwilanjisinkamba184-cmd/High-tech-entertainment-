@@ -71,6 +71,7 @@ document.addEventListener('submit',async function(event){
     const {error:dbError}=await client.from('tracks').insert({
       title:String(data.get('title')||'').trim(),
       artist:String(data.get('artist')||'').trim(),
+      artist_id:String(data.get('artist_id')||'').trim()||null,
       uploader:String(data.get('uploader')||'High Tech Entertainment').trim(),
       genre:String(data.get('genre')||'').trim(),
       release_id:String(data.get('release_id')||'').trim()||null,
