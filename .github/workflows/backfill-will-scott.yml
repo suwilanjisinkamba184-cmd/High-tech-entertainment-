@@ -40,16 +40,24 @@ jobs:
     env:
       SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
       SUPABASE_PROJECT_ID: wqrxacjbsldbnoekbkbf
+      BACKFILL_SHARED_SECRET: ${{ secrets.BACKFILL_SHARED_SECRET }}
     steps:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
           version: latest
+      - name: Validate backfill authentication secret
+        run: |
+          set -euo pipefail
+          if [[ -z "$BACKFILL_SHARED_SECRET" ]]; then
+            echo "::error::Add BACKFILL_SHARED_SECRET to GitHub Actions repository secrets and run the secure secret-transfer workflow."
+            exit 1
+          fi
       - name: Deploy artist-specific Edge Function
         run: supabase functions deploy backfill-will-scott --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt
       - name: Backfill all eligible public music uploads
         env:
-          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          BACKFILL_SHARED_SECRET: ${{ secrets.BACKFILL_SHARED_SECRET }}
         run: |
           node --input-type=module <<'NODE'
           import { readFileSync } from 'node:fs';
@@ -57,7 +65,7 @@ jobs:
           const url = config.match(/url:\s*'([^']+)'/)?.[1];
           const key = config.match(/publishableKey:\s*'([^']+)'/)?.[1];
           if (!url || !key) throw new Error('Supabase public client configuration is missing.');
-          if (!process.env.SUPABASE_ACCESS_TOKEN) throw new Error('SUPABASE_ACCESS_TOKEN secret is not configured.');
+          if (!process.env.BACKFILL_SHARED_SECRET) throw new Error('BACKFILL_SHARED_SECRET secret is not configured.');
           const endpoint = url.replace(/\/$/, '') + '/functions/v1/backfill-will-scott';
           let pageToken = '';
           let page = 0;
@@ -70,7 +78,7 @@ jobs:
               headers: {
                 apikey: key,
                 Authorization: 'Bearer ' + key,
-                'x-supabase-access-token': process.env.SUPABASE_ACCESS_TOKEN,
+                'x-backfill-secret': process.env.BACKFILL_SHARED_SECRET,
                 'Content-Type': 'application/json'
               },
               body: JSON.stringify({ action: 'backfill', page_token: pageToken || undefined })
