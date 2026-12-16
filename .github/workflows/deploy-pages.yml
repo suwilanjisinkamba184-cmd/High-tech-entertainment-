@@ -174,7 +174,15 @@ jobs:
           grep -q 'id="artists"' website/src/components/PublicCatalogue.tsx
           grep -q "from('artists')" website/src/components/PublicCatalogue.tsx
           grep -Fq "targets.map(target=>rows(target[0],target[2],true))" assets/app.js
-          grep -Fq "video?.id&&video?.title&&(normalize(video.artist||'')===name||credits(video.artist||'').includes(name))" 'website/src/pages/artists/[id]-[slug].astro'
+          grep -Fq "String(video.artist_id||'')===String(artist.id)" 'website/src/pages/artists/[id]-[slug].astro'
+          test -s assets/founder-artist-links.js
+          test -s assets/founder-video-artist-links.js
+          test -s assets/founder-catalogue-artist-selects.js
+          test -s scripts/validate-artist-publishing-contracts.mjs
+          test -s supabase/migrations/20261216070000_hte_artist_profile_links_and_video_artist_ids.sql
+          grep -q 'youtube_url,spotify_url' scripts/generate-public-seo-data.mjs
+          grep -q 'artist_id: artist.id' supabase/functions/sync-artist-catalogue/index.ts
+          grep -q 'BACKFILL_SHARED_SECRET' supabase/functions/backfill-will-scott/index.ts
           grep -q "from('tracks')" website/src/components/PublicCatalogue.tsx
           grep -q "from('releases')" website/src/components/PublicCatalogue.tsx
           grep -q "from('videos')" website/src/components/PublicCatalogue.tsx
@@ -210,6 +218,8 @@ jobs:
         run: find assets admin account -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
       - name: Validate Founder Studio reliability contracts
         run: python scripts/validate-founder-studio-contracts.py
+      - name: Validate artist, Supabase and publishing contracts
+        run: node scripts/validate-artist-publishing-contracts.mjs
       - name: Validate sitemap XML
         run: |
           python -c "import xml.etree.ElementTree as ET; ET.parse('sitemap.xml'); print('Sitemap XML is valid')"
