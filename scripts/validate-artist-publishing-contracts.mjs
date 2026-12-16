@@ -1,0 +1,49 @@
+import { readFile } from 'node:fs/promises';
+import assert from 'node:assert/strict';
+const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const [migration,seo,artistPage,releasePage,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice] = await Promise.all([
+  read('supabase/migrations/20261216070000_hte_artist_profile_links_and_video_artist_ids.sql'),
+  read('scripts/generate-public-seo-data.mjs'),
+  read('website/src/pages/artists/[id]-[slug].astro'),
+  read('website/src/pages/releases/[id]-[slug].astro'),
+  read('admin/index.html'),
+  read('assets/app.js'),
+  read('assets/admin-upload.js'),
+  read('assets/admin-video.js'),
+  read('assets/admin-enhancements.js'),
+  read('assets/founder-artist-links.js'),
+  read('assets/founder-video-artist-links.js'),
+  read('supabase/functions/sync-artist-catalogue/index.ts'),
+  read('supabase/functions/backfill-will-scott/index.ts'),
+  read('.github/workflows/buffer-social-schedule.yml'),
+  read('hte-universe-native/app/src/main/java/com/hightechentertainment/app/HteVoiceAssistantEngine.kt')
+]);
+const checks = [
+  ['artist profile URLs are additive and constrained', migration.includes('youtube_url text') && migration.includes('spotify_url text') && migration.includes('artists_youtube_url_https_check') && migration.includes('artists_spotify_url_https_check')],
+  ['videos have a safe nullable artist foreign key', migration.includes('foreign key (artist_id) references public.artists(id)') && migration.includes('on delete set null')],
+  ['video artist backfill uses unique published profiles and known aliases', migration.includes("when 'robertozambia' then 'roberto'") && migration.includes('mapped.match_count=1') && migration.includes('where is_published = true')],
+  ['ambiguous video names are not forced into a profile', migration.includes('mapped.match_count=1')],
+  ['existing YouTube channel IDs backfill only single-channel artists', migration.includes('having count(distinct youtube_channel_id)=1')],
+  ['Spotify embed release links are normalized', migration.includes('open[.]spotify[.]com/embed/') && migration.includes('https://open.spotify.com/')],
+  ['public SEO data exports artist links and stable video IDs', seo.includes('youtube_url,spotify_url') && seo.includes('id,artist_id,title,artist,video_url')],
+  ['artist pages resolve videos by artist ID and display releases', artistPage.includes('String(video.artist_id||\'\')===String(artist.id)') && artistPage.includes('SPOTIFY RELEASES')],
+  ['release pages normalize Spotify embed URLs', releasePage.includes("parts[0]==='embed'")],
+  ['Founder Studio exposes artist and catalogue selectors', admin.includes('data-artist-select') && admin.includes('founder-artist-links.js') && admin.includes('founder-video-artist-links.js')],
+  ['new artist records store official profile links', app.includes('youtube_url:youtubeUrl||null') && app.includes('spotify_url:spotifyUrl||null')],
+  ['track and video uploads persist artist IDs', trackUpload.includes("artist_id:String(data.get('artist_id')||'').trim()||null") && videoUpload.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
+  ['existing tracks and videos can be manually linked', videoLinks.includes('data-video-artist-id') && artistAdmin.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
+  ['artist catalogue sync stores channel URL and artist ID', syncArtist.includes('youtube_url: youtubeProfileUrl') && syncArtist.includes('artist_id: artist.id')],
+  ['Will Scott backfill uses a dedicated shared secret', backfill.includes('BACKFILL_SHARED_SECRET') && backfill.includes('artist_id: artist.id')],
+  ['Buffer scheduler uses one weekday slot and Facebook metadata', buffer.includes('55 9 * * 1-5') && buffer.includes('metadata: { facebook: { type: post } }')],
+  ['Buffer YouTube video generation runs Mondays only', buffer.includes('Render weekly HTE promo video (Mondays only)') && buffer.includes('github.event.schedule == \'55 9 * * 1-5\'')],
+  ['Buffer late jobs skip instead of posting late', buffer.includes('more than 10 minutes late') && buffer.includes('timedelta(minutes=10)')],
+  ['Buffer manual runs have safe dry-run and publish timing', buffer.includes('GITHUB_EVENT_NAME') && buffer.includes('DRY_RUN')],
+  ['microphone permission failure is handled without restoring Compose UI', voice.includes('RECORD_AUDIO') && voice.includes('catch (securityException: SecurityException)')]
+];
+for (const [label, ok] of checks) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + label);
+  assert.ok(ok, label);
+}
+assert.ok(!migration.toLowerCase().includes('create policy'), 'migration must not add RLS policies');
+assert.ok(!migration.toLowerCase().includes('enable row level security'), 'migration must not change RLS enablement');
+console.log('All artist, Supabase, Founder Studio, Buffer and Android regression contracts passed: ' + checks.length);
