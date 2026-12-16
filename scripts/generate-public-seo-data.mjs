@@ -54,10 +54,10 @@ async function fetchPublic(table, select, filters = {}) {
 }
 
 const data = {
-  artists: await fetchPublic('artists', 'id,name,bio,image_url,created_at'),
+  artists: await fetchPublic('artists', 'id,name,bio,image_url,youtube_url,spotify_url,created_at'),
   releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at'),
   tracks: await fetchPublic('tracks', 'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'),
-  videos: await fetchPublic('videos', 'id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
+  videos: await fetchPublic('videos', 'id,artist_id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
 };
 
 // The founder profile and public catalogue are expected production content.
