@@ -27,14 +27,10 @@ cp -R assets admin account dist/
 test -s assets/booking-confirmation.aac || { echo "Missing source booking-confirmation.aac" >&2; exit 1; }
 if ! command -v ffmpeg >/dev/null 2>&1; then
   if command -v sudo >/dev/null 2>&1; then
-    if ! sudo apt-get update; then
-      echo "Warning: an optional package repository failed to refresh; continuing with available Ubuntu package indexes." >&2
-    fi
+    sudo apt-get update
     sudo apt-get install -y ffmpeg
   elif [ "$(id -u)" -eq 0 ] && command -v apt-get >/dev/null 2>&1; then
-    if ! apt-get update; then
-      echo "Warning: an optional package repository failed to refresh; continuing with available Ubuntu package indexes." >&2
-    fi
+    apt-get update
     apt-get install -y ffmpeg
   else
     echo "ffmpeg is required for the production booking-confirmation sound." >&2
@@ -83,12 +79,12 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
 done
-for file in services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html; do
+for file in business/index.html services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html; do
   test -s "dist/$file" || { echo "Missing published SEO service page: $file" >&2; exit 1; }
 done
 if [ ! -s dist/assets/booking-confirmation.mp3 ]; then
@@ -107,17 +103,18 @@ import xml.etree.ElementTree as ET
 root = Path("dist")
 homepage = (root / "index.html").read_text(encoding="utf-8")
 required_homepage_markers = (
-    "Music production and artist promotion",
-    "in Zambia.",
+    "Music, business &amp; digital experiences",
+    "from Africa to the world.",
     "topbar",
     "high-tech-logo.svg",
     "assets/app.js?v=",
-    "Choose your destination.",
+    "One platform.",
     "Music &amp; Artists",
     "Watch videos",
     "View services",
     "Make a booking",
     "supabase-config.js",
+    "explore/",
     "_astro/",
 )
 missing_homepage = [marker for marker in required_homepage_markers if marker not in homepage]
@@ -129,6 +126,7 @@ if "assets/videos.js?v=" not in video_page:
     raise SystemExit("Dedicated videos page is missing its video catalogue loader.")
 
 ET.parse(root / "sitemap.xml")
+ET.parse(root / "video-sitemap.xml")
 missing = []
 for page in root.rglob("*.html"):
     source = page.read_text(encoding="utf-8")

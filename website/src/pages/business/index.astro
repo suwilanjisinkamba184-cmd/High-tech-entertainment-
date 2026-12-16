@@ -1,0 +1,83 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/business/';
+const businessTypes = [
+  'Retail & shopping', 'Food, agriculture & hospitality', 'Professional services',
+  'Technology & digital services', 'Creative & entertainment', 'Construction & property',
+  'Transport & logistics', 'Health & wellness', 'Education & training', 'Other'
+];
+---
+<SiteLayout title="HTE Business Centre | Business Directory & Listings in Africa" description="Discover the HTE Business Centre and apply to list your Zambian or African business. Build a business profile, digital card and verified public listing as HTE Universe expands." canonical={canonical} loadFonts={true}>
+  <main class="business-page">
+    <header class="business-top"><a href={base + 'explore/'}>← Explore HTE Universe</a><span>HTE UNIVERSE · BUSINESS</span></header>
+    <section class="business-hero">
+      <p class="eyebrow">HTE BUSINESS CENTRE</p>
+      <h1>Give your business <span>a place to grow.</span></h1>
+      <p class="lead">A growing home for African businesses to be discovered, build trust and connect with customers, partners and opportunities.</p>
+      <div class="hero-actions"><a class="gold-button" href="#apply">Apply for a business listing</a><a class="outline-button" href="#directory">Explore the directory</a></div>
+      <div class="trust-note"><strong>Built for businesses in Zambia and across Africa.</strong> Every public listing will be reviewed before it is published. Applying does not guarantee verification or publication.</div>
+    </section>
+    <section class="benefits" aria-label="Business Centre features">
+      <article><span>01</span><h2>Business profiles</h2><p>Introduce your business, what you offer, where you operate and how customers can reach you.</p></article>
+      <article><span>02</span><h2>Digital business cards</h2><p>Give customers a shareable business identity with key details and contact links in one place.</p></article>
+      <article><span>03</span><h2>Verified listings</h2><p>Support trust with a review process before a business can display an HTE verification status.</p></article>
+      <article><span>04</span><h2>More visibility</h2><p>Build a foundation for business discovery, promotion, service enquiries and future marketplace access.</p></article>
+    </section>
+    <section class="directory" id="directory">
+      <div class="section-heading"><p class="eyebrow">DISCOVER LOCAL ENTERPRISE</p><h2>Business directory</h2><p>Public business profiles will appear here as applications are reviewed and approved.</p></div>
+      <div class="empty-state"><span class="empty-icon" aria-hidden="true">✦</span><h3>The directory is opening in stages.</h3><p>We are beginning with business onboarding. No business is shown as verified or endorsed until HTE has completed its review.</p><a href="#apply">Be among the first businesses to apply ↗</a></div>
+    </section>
+    <section class="application" id="apply">
+      <div class="application-copy"><p class="eyebrow">JOIN THE HTE BUSINESS NETWORK</p><h2>Apply to list your business.</h2><p>Share your basic business details. This first-stage application opens a WhatsApp enquiry to HTE for manual review and follow-up.</p><ul><li>No listing fee is being charged through this form.</li><li>Submitting an application does not automatically create a public profile.</li><li>HTE will contact you if more information is required.</li></ul></div>
+      <form id="business-application" class="application-form">
+        <label for="business-name">Business or trading name <span>*</span></label><input id="business-name" name="businessName" autocomplete="organization" required maxlength="100" placeholder="e.g. Example Enterprises">
+        <label for="business-category">Business category <span>*</span></label><select id="business-category" name="category" required><option value="">Choose a category</option>{businessTypes.map(type => <option value={type}>{type}</option>)}</select>
+        <label for="business-location">Town / city and country <span>*</span></label><input id="business-location" name="location" required maxlength="100" placeholder="e.g. Kitwe, Zambia">
+        <label for="business-contact">Contact person and phone / WhatsApp <span>*</span></label><input id="business-contact" name="contact" required maxlength="100" placeholder="Name and contact number">
+        <label for="business-email">Business email</label><input id="business-email" name="email" type="email" maxlength="120" placeholder="you@example.com">
+        <label for="business-website">Website or social profile</label><input id="business-website" name="website" type="url" maxlength="240" placeholder="https://">
+        <label for="business-description">What does your business offer? <span>*</span></label><textarea id="business-description" name="description" required maxlength="700" rows="4" placeholder="Briefly describe your products or services."></textarea>
+        <label class="consent"><input type="checkbox" name="consent" required><span>I agree that HTE may use these details to review this listing request and contact me about it. I understand that my details will be sent to HTE through WhatsApp and will not be published automatically.</span></label>
+        <button type="submit" class="gold-button">Continue to WhatsApp application ↗</button>
+        <p class="form-note">Please do not include passwords, payment details or other sensitive information. See our <a href={base + 'privacy-policy.html'}>Privacy Policy</a>.</p>
+        <p id="business-form-status" class="form-status" role="status" aria-live="polite"></p>
+      </form>
+    </section>
+    <section class="business-faq"><h2>How does business listing work?</h2><details><summary>Does applying make my business verified?</summary><p>No. HTE reviews each application first. Verification is only granted after the required checks have been completed.</p></details><details><summary>Will my business details be public immediately?</summary><p>No. Your application is sent privately to HTE for review. Nothing is published automatically.</p></details><details><summary>Can businesses outside Zambia apply?</summary><p>Yes. The directory is being designed for Zambia and wider African participation. Availability and onboarding may expand in stages.</p></details></section>
+    <footer class="business-footer"><a href={base}>HTE Universe home</a><a href={base + 'explore/'}>Explore</a><a href={base + 'services/'}>Creative services</a><a href={base + 'privacy-policy.html'}>Privacy</a><a href={base + 'terms-of-service.html'}>Terms</a></footer>
+  </main>
+</SiteLayout>
+<script>
+  const applicationForm = document.querySelector<HTMLFormElement>('#business-application');
+  const status = document.querySelector<HTMLElement>('#business-form-status');
+  applicationForm?.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (!applicationForm || !applicationForm.reportValidity()) return;
+    const data = new FormData(applicationForm);
+    const message = [
+      'HTE BUSINESS CENTRE — BUSINESS LISTING APPLICATION',
+      '',
+      'Business: ' + data.get('businessName'),
+      'Category: ' + data.get('category'),
+      'Location: ' + data.get('location'),
+      'Contact: ' + data.get('contact'),
+      'Email: ' + (data.get('email') || 'Not provided'),
+      'Website / social: ' + (data.get('website') || 'Not provided'),
+      'Description: ' + data.get('description'),
+      '',
+      'Consent: Applicant agrees to use of details for review and contact. Application is not automatic approval or verification.'
+    ].join('\n');
+    if (status) status.textContent = 'Opening WhatsApp with your application details. Please review and send the message to complete your enquiry.';
+    window.location.href = 'https://wa.me/260766739286?text=' + encodeURIComponent(message);
+  });
+</script>
+<style>
+  .business-page{--gold:#c5a45a;--silver:#bfc3c7;background:radial-gradient(ellipse at 85% 0,rgba(191,195,199,.11),transparent 38%),#090909;color:#f6f4ef;min-height:100vh;padding:0 clamp(16px,5vw,76px);font-family:Inter,system-ui,sans-serif}
+  .business-page a{color:inherit;text-decoration:none}.business-top{min-height:70px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #c5a45a35;color:var(--gold);font-size:.8rem}.business-top span{color:#888;font-size:.68rem;letter-spacing:.14em}
+  .business-hero{max-width:900px;padding:clamp(60px,9vw,110px) 0 55px}.eyebrow{color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.2em}.business-hero h1{font-family:Montserrat,Inter,sans-serif;font-size:clamp(2.7rem,7vw,5.8rem);line-height:1.02;letter-spacing:-.055em;margin:18px 0}.business-hero h1 span{background:linear-gradient(110deg,#f0d99e,var(--silver));background-clip:text;-webkit-background-clip:text;color:transparent}.lead{max-width:690px;color:#aaa;line-height:1.8;font-size:1.08rem}.hero-actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.gold-button,.outline-button{border:0;border-radius:999px;padding:14px 21px;font:800 .88rem Inter,system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}.gold-button{background:linear-gradient(110deg,var(--gold),var(--silver));color:#090909!important}.outline-button{border:1px solid #c5a45a70}.trust-note{padding:16px 18px;border-left:2px solid var(--gold);background:#ffffff08;color:#aaa;font-size:.85rem;line-height:1.7}.trust-note strong{color:#f5f2e9}
+  .benefits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;padding:30px 0 70px}.benefits article{border:1px solid #ffffff1b;background:linear-gradient(145deg,#171717,#0d0d0d);padding:22px;min-height:205px}.benefits article>span{color:var(--gold);font-size:.72rem;font-weight:800;letter-spacing:.15em}.benefits h2{font:700 1.05rem Montserrat,Inter,sans-serif;margin:18px 0 8px}.benefits p,.section-heading>p:last-child,.empty-state p,.application-copy>p:not(.eyebrow),.business-faq details p{color:#aaa;line-height:1.75;font-size:.9rem}
+  .directory{padding:64px 0;border-top:1px solid #ffffff1b}.section-heading{max-width:700px}.section-heading h2,.application-copy h2{font:750 clamp(2rem,4vw,3.3rem) Montserrat,Inter,sans-serif;margin:10px 0}.empty-state{margin-top:26px;padding:36px;border:1px dashed #c5a45a66;background:#ffffff05;text-align:center}.empty-icon{color:var(--gold);font-size:1.6rem}.empty-state h3{font:700 1.2rem Montserrat,Inter,sans-serif}.empty-state p{max-width:620px;margin:8px auto 18px}.empty-state a{color:var(--gold);font-weight:800;font-size:.86rem}
+  .application{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(24px,5vw,70px);padding:clamp(28px,5vw,58px);border:1px solid #c5a45a55;background:linear-gradient(120deg,#191712,#111416);scroll-margin-top:24px}.application-copy ul{padding-left:19px;color:#aaa;line-height:1.9;font-size:.88rem}.application-form{display:grid;gap:9px}.application-form label{font-size:.82rem;font-weight:700;color:#e9e6de;margin-top:7px}.application-form label span{color:var(--gold)}.application-form input:not([type=checkbox]),.application-form select,.application-form textarea{width:100%;border:1px solid #ffffff2a;border-radius:9px;background:#0b0c0d;color:#f6f4ef;padding:13px 14px;font:inherit;font-size:.9rem;min-height:46px}.application-form input:focus,.application-form select:focus,.application-form textarea:focus{outline:2px solid #c5a45a;outline-offset:2px}.application-form textarea{resize:vertical}.application-form .consent{display:flex;align-items:flex-start;gap:10px;line-height:1.55;font-weight:500;color:#aaa;margin:14px 0}.consent input{margin-top:3px;accent-color:var(--gold);flex:0 0 auto}.application-form .gold-button{width:100%}.form-note,.form-status{color:#999;font-size:.76rem;line-height:1.6}.form-note a{color:var(--gold);text-decoration:underline}.business-faq{padding:65px 0}.business-faq h2{font:700 1.7rem Montserrat,Inter,sans-serif;margin-bottom:20px}.business-faq details{border-top:1px solid #ffffff20;padding:18px 2px}.business-faq summary{cursor:pointer;font-weight:700}.business-faq details p{margin:12px 0 0}.business-footer{display:flex;gap:20px;flex-wrap:wrap;padding:26px 0;border-top:1px solid #ffffff20;color:#aaa;font-size:.8rem}.business-footer a:hover{color:var(--gold)}
+  @media(max-width:900px){.benefits{grid-template-columns:repeat(2,minmax(0,1fr))}.application{grid-template-columns:1fr}}@media(max-width:560px){.business-top{align-items:flex-start;justify-content:center;flex-direction:column;padding:16px 0}.benefits{grid-template-columns:1fr}.hero-actions>*{width:100%}.application{padding:20px 16px}.empty-state{padding:26px 18px}}
+</style>
