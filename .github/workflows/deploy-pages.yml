@@ -179,7 +179,7 @@ jobs:
           test -s assets/founder-video-artist-links.js
           test -s assets/founder-catalogue-artist-selects.js
           test -s scripts/validate-artist-publishing-contracts.mjs
-          test -s supabase/migrations/20261216070000_hte_artist_profile_links_and_video_artist_ids.sql
+          test -s supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql
           grep -q 'youtube_url,spotify_url' scripts/generate-public-seo-data.mjs
           grep -q 'artist_id: artist.id' supabase/functions/sync-artist-catalogue/index.ts
           grep -q 'BACKFILL_SHARED_SECRET' supabase/functions/backfill-will-scott/index.ts
