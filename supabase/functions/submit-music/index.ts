@@ -29,6 +29,9 @@ function normalize(value: string): string {
   return value.normalize("NFKD").toLowerCase().replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, " ").trim().replace(/\s+/g, " ");
 }
+function creditedNames(value: string): string[] {
+  return String(value || "").split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing)\s*/i).map(normalize).filter(Boolean);
+}
 function hasPrefix(bytes: Uint8Array, values: number[], offset = 0): boolean {
   return values.every((value, index) => bytes[offset + index] === value);
 }
@@ -159,6 +162,24 @@ Deno.serve(async (req) => {
   if (similarError) return reply({ error: "Could not complete the duplicate submission check." },500,origin);
   const riskFlags: string[] = [];
   if (similar?.length) riskFlags.push("similar_release_metadata");
+
+  // Compare track title + credited artist names with the existing HTE catalogue.
+  // This is a manual-review signal, not a copyright ownership determination.
+  const {data:catalogueTracks,error:catalogueError}=await admin.from("tracks")
+    .select("title,artist").eq("is_published",true).limit(5000);
+  if(catalogueError)return reply({error:"Could not complete the catalogue rights-screening check."},500,origin);
+  const existingCataloguePairs=new Set((catalogueTracks||[]).map(row=>
+    normalize(String(row.title||""))+"|"+creditedNames(String(row.artist||"")).sort().join("|")
+  ));
+  for(const item of tracks){
+    const titleKey=normalize(cleanText(item.title,180));
+    const submittedArtists=[primaryArtist,...featuredArtists,...cleanNames(item.featured_artists)].map(normalize).filter(Boolean);
+    const titleMatches=(catalogueTracks||[]).filter(row=>normalize(String(row.title||""))===titleKey);
+    if(titleMatches.some(row=>creditedNames(String(row.artist||"")).some(name=>submittedArtists.includes(name)))){
+      riskFlags.push("catalogue_title_artist_match");
+      break;
+    }
+  }
 
   const preparedTracks: Record<string,unknown>[] = [];
   const seenHashes = new Set<string>();
