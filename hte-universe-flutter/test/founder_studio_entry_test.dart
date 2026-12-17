@@ -10,7 +10,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: HteFounderStudioEntry(loadRole: () async => 'owner'),
+              body: HteFounderStudioEntry(
+                loadRole: () async => 'owner',
+              ),
             ),
           ),
         );
@@ -26,7 +28,9 @@ void main() {
         await tester.pumpWidget(
           MaterialApp(
             home: Scaffold(
-              body: HteFounderStudioEntry(loadRole: () async => 'member'),
+              body: HteFounderStudioEntry(
+                loadRole: () async => 'member',
+              ),
             ),
           ),
         );
