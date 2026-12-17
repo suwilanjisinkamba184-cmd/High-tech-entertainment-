@@ -168,9 +168,6 @@ Deno.serve(async (req) => {
   const {data:catalogueTracks,error:catalogueError}=await admin.from("tracks")
     .select("title,artist").eq("is_published",true).limit(5000);
   if(catalogueError)return reply({error:"Could not complete the catalogue rights-screening check."},500,origin);
-  const existingCataloguePairs=new Set((catalogueTracks||[]).map(row=>
-    normalize(String(row.title||""))+"|"+creditedNames(String(row.artist||"")).sort().join("|")
-  ));
   for(const item of tracks){
     const titleKey=normalize(cleanText(item.title,180));
     const submittedArtists=[primaryArtist,...featuredArtists,...cleanNames(item.featured_artists)].map(normalize).filter(Boolean);
