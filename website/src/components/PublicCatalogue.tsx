@@ -303,7 +303,7 @@ function readSavedIds(key = GUEST_SAVED_KEY) {
   } catch { return []; }
 }
 
-export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base='/'}:{logoSrc?:string;base?:string}) {
+export default function PublicCatalogue({logoSrc = base + 'images/brand/hte-universe-official-logo.webp',base='/'}:{logoSrc?:string;base?:string}) {
   const [data,setData] = useState<Data>(empty);
   const [loading,setLoading] = useState(true);
   const [errors,setErrors] = useState<string[]>([]);
