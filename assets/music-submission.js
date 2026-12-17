@@ -60,6 +60,7 @@ async function loadSubmissions(){
   let action="";
   if(row.status==="rejected"&&!appeal)action='<form data-appeal-form data-id="'+esc(row.id)+'"><label>Appeal this decision<textarea name="appeal_reason" minlength="20" maxlength="3000" required placeholder="Explain why you believe the decision should be reconsidered."></textarea></label><button class="submission-button" type="submit">Submit appeal</button></form>';
   else if(row.status==="rejected"&&appeal)action='<p>Appeal status: '+esc(appeal.status.replaceAll("_"," "))+'</p>';
+  if(row.status==="needs_changes")action='<p>HTE has requested corrections. Upload a corrected version as a new submission.</p><a class="submission-button" href="#music-submission-form">Submit corrected version</a>';
   if(row.status==="approved"&&row.promotion_status==="not_requested")action='<div class="submission-card-actions"><button class="submission-button gold" data-promotion="'+esc(row.id)+'" type="button">Request promotion · K75</button></div>';
   else if(row.promotion_status&&row.promotion_status!=="not_requested")action='<p>Promotion request: '+esc(row.promotion_status.replaceAll("_"," "))+' · K'+esc(Number(row.promotion_fee_zmw||75).toFixed(2))+'</p>';
   return '<article class="submission-card"><div class="submission-card-head"><div><h3>'+esc(row.release_title)+'</h3><p>'+esc(row.release_type)+' · '+esc(row.primary_artist)+' · '+new Date(row.created_at).toLocaleDateString()+'</p></div><span class="submission-badge">'+badge+'</span></div><p>'+list+'</p>'+(row.decision_note?'<p><strong>HTE review note:</strong> '+esc(row.decision_note)+'</p>':"")+(row.risk_flags?.length?'<p>Additional checks: '+esc(row.risk_flags.join(", ").replaceAll("_"," "))+'</p>':"")+action+'</article>';
@@ -76,6 +77,8 @@ form.addEventListener("submit",async event=>{
   if(!["image/jpeg","image/png","image/webp"].includes(mimeFor(artwork,"artwork"))||artwork.size>10*1024*1024)throw Error("Artwork must be JPG, PNG or WebP and no larger than 10 MB.");
   const rows=[...trackHost.querySelectorAll("[data-track-row]")];
   if((releaseType==="single"&&rows.length!==1)||(releaseType==="album"&&(rows.length<2||rows.length>30)))throw Error("A single needs one track. An album needs 2–30 tracks.");
+  const totalBytes=rows.reduce((sum,row)=>sum+(row.querySelector("[data-track-file]").files?.[0]?.size||0),0);
+  if(totalBytes>150*1024*1024)throw Error("The combined audio in one release must be 150 MB or smaller.");
   const submissionId=crypto.randomUUID();
   const artExt=fileExt(artwork),artPath=user.id+"/"+submissionId+"/artwork/cover."+artExt;
   say("Uploading artwork to private storage…");
