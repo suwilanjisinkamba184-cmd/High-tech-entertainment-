@@ -22,6 +22,8 @@ const checks=[
  ["only the uploader and authorized reviewers can read private storage",migration.includes("(storage.foldername(name))[1] = (SELECT auth.uid())::text")&&migration.includes("private.hte_has_role(ARRAY['owner','admin'])")],
  ["submission tables deny anonymous writes",migration.includes("REVOKE ALL ON public.music_submissions")&&migration.includes("GRANT SELECT ON public.music_submissions")],
  ["private file uploads require short-lived scoped upload intents",migration.includes("music_submission_upload_intents")&&migration.includes("No direct INSERT policy is granted")&&uploadIntent.includes("createSignedUploadUrl")&&uploadIntent.includes("email_confirmed_at")],
+ ["orphaned uploads can be cleaned but linked submissions cannot be deleted",migration.includes("hte_can_delete_unsubmitted_music_object")&&migration.includes("NOT EXISTS")&&migration.includes("FOR DELETE TO authenticated")],
+ ["expired private upload sessions are cleaned up",uploadIntent.includes("expires_at")&&uploadIntent.includes('status:"expired"')],
  ["the founder-only SQL publisher verifies the active owner",migration.includes("role = 'owner' AND is_active = true")&&migration.includes("hte_finalize_music_submission")],
  ["single and album track counts are validated",submit.includes('releaseType === "single" && tracks.length !== 1')&&submit.includes('releaseType === "album" && (tracks.length < 2')],
  ["email verification and submission terms are mandatory",submit.includes("email_confirmed_at")&&submit.includes("input.terms_accepted !== true")],
