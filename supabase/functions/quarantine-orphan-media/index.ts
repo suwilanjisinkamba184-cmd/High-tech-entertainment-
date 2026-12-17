@@ -202,6 +202,6 @@ Deno.serve(async (req) => {
     results.push({ file: item.fileName, status: "quarantined", destination: destinationPath, data });
   }
 
-  const failed = results.some((item) => item.status === "move_failed" || item.status === "verification_failed");
+  const failed = results.some((item) => !["quarantined", "already_quarantined", "source_missing"].includes(item.status));
   return reply({ success: !failed, applied: true, items: results }, failed ? 207 : 200, origin);
 });
