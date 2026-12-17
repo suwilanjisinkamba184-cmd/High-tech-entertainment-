@@ -38,7 +38,7 @@ const checks = [
   ['existing tracks and videos can be manually linked', videoLinks.includes('data-video-artist-id') && videoAdmin.includes("artist_id:String(d.get('artist_id')||'').trim()||null")],
   ['artist catalogue sync stores channel URL and artist ID', syncArtist.includes('youtube_url: youtubeProfileUrl') && syncArtist.includes('artist_id: artist.id')],
   ['Will Scott backfill uses a dedicated shared secret', backfill.includes('BACKFILL_SHARED_SECRET') && backfill.includes('artist_id: artist.id')],
-  ['Buffer scheduler uses one weekday slot and Facebook metadata', buffer.includes('55 9 * * 1-5') && buffer.includes('metadata: { facebook: { type: post } }')],
+  ['Buffer scheduler uses the daily 18:30 CAT Facebook slot and Facebook metadata', buffer.includes('30 16 * * *') && buffer.includes('18:30') && buffer.includes('metadata: { facebook: { type: post } }')],
   ['Buffer YouTube video generation runs Mondays only', buffer.includes('Render weekly HTE promo video (Mondays only)') && buffer.includes('github.event.schedule == \'55 9 * * 1-5\'')],
   ['Buffer late jobs skip instead of posting late', buffer.includes('more than 10 minutes late') && buffer.includes('timedelta(minutes=10)')],
   ['Buffer manual runs have safe dry-run and publish timing', buffer.includes('GITHUB_EVENT_NAME') && buffer.includes('DRY_RUN')],
