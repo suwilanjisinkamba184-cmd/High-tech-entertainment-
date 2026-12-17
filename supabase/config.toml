@@ -41,3 +41,6 @@ verify_jwt = true
 
 [functions.create-music-upload-intent]
 verify_jwt = true
+
+[functions.quarantine-orphan-media]
+verify_jwt = true
