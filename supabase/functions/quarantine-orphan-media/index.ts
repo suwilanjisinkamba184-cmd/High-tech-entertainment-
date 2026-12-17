@@ -94,6 +94,9 @@ Deno.serve(async (req) => {
     return reply({ error: "A valid JSON request is required" }, 400, origin);
   }
 
+  const { error: auditTableError } = await admin.from("hte_admin_audit_log").select("id", { count: "exact", head: true });
+  if (auditTableError) return reply({ error: "Apply the Founder Activity Log migration before quarantining media" }, 503, origin);
+
   const { data: buckets, error: bucketError } = await admin.storage.listBuckets();
   if (bucketError) return reply({ error: "Could not verify the private quarantine bucket" }, 503, origin);
   const quarantineBucket = (buckets || []).find((bucket) => bucket.name === destinationBucket);
