@@ -34,14 +34,28 @@ Deno.serve(async(req)=>{
  if(roleError||role!=="owner")return reply({error:"Only the founder account can review music submissions."},403,origin);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return reply({error:"Invalid review request"},400,origin)}
  const action=String(body.action||"review");
+ if(action==="confirm_royalty_terms"){
+  const submissionId=String(body.submission_id||""),reference=String(body.agreement_reference||"").trim().slice(0,2000);
+  if(!/^[0-9a-f-]{36}$/i.test(submissionId)||reference.length<8||body.artist_agreed!==true)return reply({error:"Record the written royalty split or agreement reference and confirm the artist has agreed."},400,origin);
+  const {data:submission,error:lookupError}=await admin.from("music_submissions").select("id,status,promotion_status,royalty_terms_confirmed").eq("id",submissionId).maybeSingle();
+  if(lookupError||!submission)return reply({error:"Music submission not found."},404,origin);
+  if(submission.status!=="approved"||submission.promotion_status!=="paid")return reply({error:"Confirm royalty terms only after the K75 promotion payment is recorded."},409,origin);
+  const {data:updated,error:updateError}=await admin.from("music_submissions").update({
+   royalty_terms_confirmed:true,royalty_terms_reference:reference,updated_at:new Date().toISOString()
+  }).eq("id",submissionId).eq("promotion_status","paid").select("id,royalty_terms_confirmed,royalty_terms_reference").maybeSingle();
+  if(updateError||!updated)return reply({error:"Royalty agreement confirmation could not be saved."},409,origin);
+  await admin.from("music_submission_activity").insert({submission_id:submissionId,actor_id:user.id,event_type:"royalty_terms_confirmed",details:{agreement_reference:reference,artist_agreed:true}});
+  return reply({success:true,royalty_terms:updated},200,origin);
+ }
  if(action==="promotion_status"){
   const submissionId=String(body.submission_id||""),nextStatus=String(body.promotion_status||""),note=String(body.note||"").trim().slice(0,1000);
   if(!/^[0-9a-f-]{36}$/i.test(submissionId))return reply({error:"Invalid submission identifier"},400,origin);
-  const {data:submission,error:lookupError}=await admin.from("music_submissions").select("id,status,promotion_status").eq("id",submissionId).maybeSingle();
+  const {data:submission,error:lookupError}=await admin.from("music_submissions").select("id,status,promotion_status,royalty_terms_confirmed").eq("id",submissionId).maybeSingle();
   if(lookupError||!submission)return reply({error:"Music submission not found."},404,origin);
   if(submission.status!=="approved")return reply({error:"Promotion is available only for approved releases."},409,origin);
   const allowed:Record<string,string[]>={requested:["awaiting_payment","cancelled"],awaiting_payment:["paid","cancelled"],paid:["scheduled","cancelled"],scheduled:["completed","cancelled"]};
   if(!(allowed[submission.promotion_status]||[]).includes(nextStatus))return reply({error:"This promotion status transition is not allowed."},409,origin);
+  if(nextStatus==="scheduled"&&submission.royalty_terms_confirmed!==true)return reply({error:"Confirm the written royalty-sharing agreement with the artist before scheduling this campaign."},409,origin);
   const {data:updated,error:updateError}=await admin.from("music_submissions").update({
    promotion_status:nextStatus,updated_at:new Date().toISOString()
   }).eq("id",submissionId).eq("promotion_status",submission.promotion_status).select("id,promotion_status,promotion_fee_zmw").maybeSingle();
