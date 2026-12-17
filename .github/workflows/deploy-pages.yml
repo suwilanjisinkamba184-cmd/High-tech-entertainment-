@@ -27,7 +27,8 @@ jobs:
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
           test -s hte-universe-logo.jpg
-          test -s website/public/images/brand/hte-universe-official-logo.jpg
+          test -s hte-universe-logo.jpg
+          grep -q 'cp hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg' scripts/build-website.sh
           grep -q 'images/brand/hte-universe-official-logo.jpg' website/src/pages/index.astro
           ! grep -q 'high-tech-wordmark.svg' website/src/pages/index.astro
           ! grep -q 'high-tech-logo.svg' admin/index.html
