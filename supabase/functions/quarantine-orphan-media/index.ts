@@ -46,13 +46,13 @@ function reply(body: unknown, status: number, origin: string | null) {
   });
 }
 
-async function hasReference(admin: ReturnType<typeof createClient>, table: string, column: string, fileName: string) {
+async function hasReference(admin: any, table: string, column: string, fileName: string) {
   const { data, error } = await admin.from(table).select(column).like(column, `%${fileName}%`).limit(1);
   if (error) throw new Error(`Could not verify ${table}.${column} references: ${error.message}`);
   return (data || []).length > 0;
 }
 
-async function listObject(admin: ReturnType<typeof createClient>, bucket: string, path: string) {
+async function listObject(admin: any, bucket: string, path: string) {
   const parts = path.split("/");
   const fileName = parts.pop()!;
   const folder = parts.join("/");
@@ -103,10 +103,10 @@ Deno.serve(async (req) => {
   if (!quarantineBucket || quarantineBucket.public !== false) return reply({ error: "The quarantine destination is missing or is not private" }, 503, origin);
   const destinationLimit = Number(quarantineBucket.file_size_limit || 0);
 
-  const plan = [];
+  const plan: Array<{ file: string; status: string; [key: string]: unknown }> = [];
   for (const item of orphanAllowlist) {
     const destinationPath = `${destinationFolder}/${item.fileName}`;
-    const references = [];
+    const references: string[] = [];
     for (const [table, column] of item.references) {
       if (await hasReference(admin, table, column, item.fileName)) references.push(`${table}.${column}`);
     }
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
   }
   if (!apply) return reply({ success: true, applied: false, items: plan, message: "Dry run only. No storage objects were moved." }, 200, origin);
 
-  const results = [];
+  const results: Array<{ file: string; status: string; [key: string]: unknown }> = [];
   for (const item of orphanAllowlist) {
     const status = plan.find((entry) => entry.file === item.fileName)?.status;
     if (status !== "ready") {
