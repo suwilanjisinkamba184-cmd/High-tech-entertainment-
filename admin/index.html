@@ -67,6 +67,7 @@
       <div class="admin-side-heading">WORKSPACE</div>
       <button class="admin-nav-item active" data-tab="overview" aria-current="page"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-7h6v7"/></svg></span><span>Overview</span></button>
       <div class="admin-side-heading">CONTENT</div>
+      <button class="admin-nav-item" data-tab="submissions" data-owner-only hidden><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM8 9h8M8 13h5M8 17h8"/></svg></span><span>Music submissions</span></button>
       <button class="admin-nav-item" data-tab="tracks"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13M9 18c0 1.1-1.8 2-4 2s-4-.9-4-2 1.8-2 4-2 4 .9 4 2Zm12-2c0 1.1-1.8 2-4 2s-4-.9-4-2 1.8-2 4-2 4 .9 4 2Z"/></svg></span><span>Music catalogue</span></button>
       <button class="admin-nav-item" data-tab="videos"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m10 9 5 3-5 3z"/></svg></span><span>Video library</span></button>
       <button class="admin-nav-item" data-tab="artists"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 5a3 3 0 0 1 0 6M18 15a5 5 0 0 1 3 6"/></svg></span><span>Artists</span></button>
@@ -133,6 +134,14 @@
       <div class="admin-table-heading"><div><span>YOUR VIDEO LIBRARY</span><h3>Stored videos</h3></div><button class="btn" type="button" id="refresh-videos">↻ Refresh</button></div>
       <div class="table-wrap admin-table-wrap"><table class="data-table"><thead><tr><th>Video</th><th>Artist</th><th>Status</th><th>Actions</th></tr></thead><tbody id="admin-videos"><tr><td colspan="4">Loading videos…</td></tr></tbody></table></div>
     </section>
+    <section class="admin-view" data-view="submissions" data-owner-only hidden>
+      <div class="admin-section-label"><div><span>02 / ARTIST INTAKE</span><h2>Music submissions</h2><p>Review private artist uploads, confirm rights and decide what enters the public catalogue.</p></div><button class="btn" type="button" id="refresh-music-submissions">↻ Refresh queue</button></div>
+      <div class="admin-bottom-note"><span class="admin-note-icon">🔒</span><div><strong>Founder approval only</strong><p>Only the verified founder account can approve, reject, cancel or reopen an appealed submission. Pending audio and artwork remain in private storage. Approval is the only action that copies files into the public catalogue.</p></div></div>
+      <div class="admin-table-heading"><div><span>PRIVATE REVIEW QUEUE</span><h3>Artist releases awaiting a decision</h3></div><span class="admin-setting-state">UPLOADS ARE FREE · PROMOTION K75</span></div>
+      <div id="music-submissions-status" class="status" role="status" aria-live="polite"></div>
+      <div id="music-submissions-queue" class="hte-submission-queue"><div class="empty">Open Music submissions to load the review queue.</div></div>
+    </section>
+
     <section class="admin-view" data-view="tracks" hidden>
       <div class="admin-section-label"><div><span>02 / AUDIO LIBRARY</span><h2>Music manager</h2><p>Upload, publish or remove tracks from your public catalogue.</p></div></div>
       <div class="admin-content-grid">
@@ -283,6 +292,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
 <script defer src="../supabase-config.js"></script>
 <script defer src="../assets/app.js?v=20261217-founder-access1"></script>
+<script defer src="../assets/founder-music-submissions.js?v=20261217-1"></script>
 <script defer src="../assets/admin-upload.js?v=20261216-founder-recovery7"></script>
 <script defer src="../assets/admin-video.js?v=20261216-consolidated2"></script>
 <script defer src="../assets/hte-theme-toggle.js?v=20261216-1"></script>
