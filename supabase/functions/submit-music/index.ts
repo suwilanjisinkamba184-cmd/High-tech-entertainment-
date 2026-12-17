@@ -75,6 +75,7 @@ Deno.serve(async (req) => {
   const admin = createClient(url,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {data:auth,error:authError} = await admin.auth.getUser(token);
   if (authError || !auth.user) return reply({ error: "Your session is invalid. Sign in again." },401,origin);
+  if (!auth.user.email_confirmed_at) return reply({ error: "Verify your email address before submitting music." },403,origin);
   const userId = auth.user.id;
 
   let input: Record<string,unknown>;
@@ -142,6 +143,7 @@ Deno.serve(async (req) => {
 
   const preparedTracks: Record<string,unknown>[] = [];
   const seenHashes = new Set<string>();
+  let totalAudioBytes = 0;
   for (let index=0; index<tracks.length; index++) {
     const item = tracks[index];
     const title = cleanText(item.title,180);
@@ -157,6 +159,8 @@ Deno.serve(async (req) => {
     const {data:audioBlob,error:audioError} = await admin.storage.from("hte-music-submissions").download(path);
     if (audioError || !audioBlob) return reply({ error: "Track " + (index+1) + " could not be verified in private storage." },400,origin);
     if (audioBlob.size < 1 || audioBlob.size > 50*1024*1024) return reply({ error: "Track " + (index+1) + " must be 50 MB or smaller." },413,origin);
+    totalAudioBytes += audioBlob.size;
+    if (totalAudioBytes > 150*1024*1024) return reply({ error: "The combined audio in one release must be 150 MB or smaller." },413,origin);
     const audioBytes = new Uint8Array(await audioBlob.arrayBuffer());
     if (!validAudio(audioBytes,ext)) return reply({ error: "Track " + (index+1) + " file content does not match its extension." },422,origin);
     const hash = await sha256(audioBytes);
