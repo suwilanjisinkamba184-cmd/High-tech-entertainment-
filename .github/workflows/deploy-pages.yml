@@ -26,13 +26,12 @@ jobs:
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
-          test -s hte-universe-logo.jpg
-          test -s hte-universe-logo.jpg
-          grep -q 'cp hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg' scripts/build-website.sh
-          grep -q 'images/brand/hte-universe-official-logo.jpg' website/src/pages/index.astro
+          test -s hte-universe-flutter/assets/brand/hte-universe-official-logo.webp
+          grep -q 'cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp' scripts/build-website.sh
+          grep -q 'images/brand/hte-universe-official-logo.webp' website/src/pages/index.astro
           ! grep -q 'high-tech-wordmark.svg' website/src/pages/index.astro
           ! grep -q 'high-tech-logo.svg' admin/index.html
-          grep -q 'hte-universe-official-logo.jpg' website/src/layouts/SiteLayout.astro
+          grep -q 'hte-universe-official-logo.webp' website/src/layouts/SiteLayout.astro
           grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
           grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/hte-social-preview.png
