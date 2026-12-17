@@ -21,6 +21,9 @@ on:
       - 'images/brand/hte-universe-official-logo.webp'
       - 'high-tech-logo.svg'
       - '.github/workflows/validate-website-pr.yml'
+  # Daily website validation runs against the integration branch after this workflow is merged to the default branch.
+  schedule:
+    - cron: '0 6 * * *' # 08:00 CAT
   workflow_dispatch:
 
 permissions:
@@ -37,6 +40,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'integration/hte-universe-ui-recovery-2026-12-07' || github.event.pull_request.head.sha || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v7
         with:
