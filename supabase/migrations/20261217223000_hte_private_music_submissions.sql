@@ -349,7 +349,7 @@ BEGIN
       FROM unnest(
         v_submission.featured_artists ||
         ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'featured_artists','[]'::jsonb)))
-      ) AS feature
+      ) AS feature_list(feature)
       WHERE char_length(btrim(feature)) > 0;
 
       INSERT INTO public.tracks (
