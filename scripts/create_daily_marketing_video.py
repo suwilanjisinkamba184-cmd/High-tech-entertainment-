@@ -45,7 +45,7 @@ captions = [
     "From creative ideas to finished sound. Discover HTE Universe.",
     "Looking for your next sound? Explore HTE Universe and connect with our team.",
     "Music, production and creative energy. Visit HTE Universe online.",
-    "Make room for new sound. Discover High-Tech Entertainment.",
+    "Make room for new sound. Discover HTE Universe.",
     "HTE Universe — Music. Beats. Production. Beyond. Explore our official website.",
 ]
 caption = captions[(day - 1) % len(captions)]
@@ -97,7 +97,7 @@ try:
         # Logo reveal and branded typography.
         bob = int(5 * math.sin(phase * math.pi * 2))
         base.alpha_composite(logo, ((W - logo.width)//2, 205 + bob))
-        centered(d, "HIGH-TECH ENTERTAINMENT", 555, font(25), (231, 205, 151, 255))
+        centered(d, "HTE UNIVERSE", 555, font(25), (231, 205, 151, 255))
         # Three rotating campaign lines.
         if t < 3.0:
             lines = [a, b, c]
@@ -109,7 +109,7 @@ try:
         else:
             centered(d, "DISCOVER OUR WORLD", 720, font(34), (244, 222, 177, 255))
             centered(d, "VISIT OUR OFFICIAL WEBSITE", 790, font(20), (197, 202, 208, 255))
-            centered(d, "HIGH-TECH ENTERTAINMENT", 850, font(24), (226, 190, 116, 255))
+            centered(d, "HTE UNIVERSE", 850, font(24), (226, 190, 116, 255))
         centered(d, "MUSIC. BEATS. PRODUCTION. BEYOND.", 1110, font(17), (179, 184, 190, 255))
         centered(d, "ZAMBIA  •  GLOBAL VIBES", 1150, font(14, False), (150, 153, 158, 255))
         proc.stdin.write(base.convert("RGB").tobytes())
