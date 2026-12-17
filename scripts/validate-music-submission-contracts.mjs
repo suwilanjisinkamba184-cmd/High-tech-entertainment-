@@ -19,7 +19,7 @@ const privacy=read("privacy-policy.html");
 const config=read("supabase/config.toml");
 const checks=[
  ["private submission storage is configured",migration.includes("'hte-music-submissions'")&&migration.includes("'hte-submission-artwork'")&&migration.includes("public = false")],
- ["only the uploader and authorized reviewers can read private storage",migration.includes("(storage.foldername(name))[1] = (SELECT auth.uid())::text")&&migration.includes("private.hte_has_role(ARRAY['owner','admin'])")],
+ ["only the uploader and authorized reviewers can read private storage",migration.includes("(storage.foldername(name))[1] = (SELECT auth.uid())::text")&&migration.includes("private.hte_has_role(ARRAY['owner'])")&&!migration.includes("ARRAY['owner','admin']")],
  ["submission tables deny anonymous writes",migration.includes("REVOKE ALL ON public.music_submissions")&&migration.includes("GRANT SELECT ON public.music_submissions")],
  ["private file uploads require short-lived scoped upload intents",migration.includes("music_submission_upload_intents")&&migration.includes("No direct INSERT policy is granted")&&uploadIntent.includes("createSignedUploadUrl")&&uploadIntent.includes("email_confirmed_at")],
  ["orphaned uploads can be cleaned but linked submissions cannot be deleted",migration.includes("hte_can_delete_unsubmitted_music_object")&&migration.includes("NOT EXISTS")&&migration.includes("FOR DELETE TO authenticated")],
@@ -38,7 +38,7 @@ const checks=[
  ["campaign scheduling requires an artist-agreed written royalty arrangement",review.includes('action==="confirm_royalty_terms"')&&review.includes('submission.royalty_terms_confirmed!==true')&&migration.includes('royalty_terms_confirmed boolean NOT NULL DEFAULT false')],
  ["Founder Studio music queue is owner-only and uses server review functions",admin.includes('data-tab="submissions" data-owner-only hidden')&&admin.includes('founder-music-submissions.js')&&founder.includes('role!=="owner"')&&founder.includes('functions.invoke("review-music-submission"')],
  ["public Founder Studio links are hidden until role verification succeeds",home.includes('data-founder-studio-link hidden')&&app.includes("el.hidden=!founderAccess")],
- ["the official HTE logo is used in website navigation and Founder Studio",home.includes("hte-universe-official-logo.jpg")&&nav.includes("hte-universe-logo.jpg")&&admin.includes("../hte-universe-logo.jpg")],
+ ["the official HTE logo is used in website navigation and Founder Studio",home.includes("images/brand/hte-universe-official-logo.webp")&&nav.includes("images/brand/hte-universe-official-logo.webp")&&admin.includes("../images/brand/hte-universe-official-logo.webp")],
  ["the terms describe free submissions, K75 promotion and royalty agreements",terms.includes("Uploading and submitting music for review is free")&&terms.includes("K75 (ZMW)")&&terms.includes("separate written agreement")],
  ["the privacy policy describes private audio handling and integrity checks",privacy.includes("private Supabase Storage buckets")&&privacy.includes("SHA-256")],
  ["all new Edge Functions require JWT verification",["create-music-upload-intent","submit-music","appeal-music-submission","request-music-promotion","review-music-submission"].every(name=>config.includes("[functions."+name+"]\nverify_jwt = true"))],
