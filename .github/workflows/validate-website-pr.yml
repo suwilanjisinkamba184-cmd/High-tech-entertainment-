@@ -26,6 +26,11 @@ on:
 permissions:
   contents: read
 
+# Keep validation runs alive until the website build completes.
+concurrency:
+  group: hte-website-validation-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validate:
     runs-on: ubuntu-latest
