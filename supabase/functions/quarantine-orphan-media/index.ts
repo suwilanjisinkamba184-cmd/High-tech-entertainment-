@@ -203,5 +203,5 @@ Deno.serve(async (req) => {
   }
 
   const failed = results.some((item) => !["quarantined", "already_quarantined", "source_missing"].includes(item.status));
-  return reply({ success: !failed, applied: true, items: results }, failed ? 207 : 200, origin);
+  return reply({ success: !failed, applied: true, items: results }, 200, origin);
 });
