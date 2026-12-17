@@ -140,6 +140,7 @@ async function profileLoad(){const u=session?.user;if(!u)throw Error('No authent
  const revision=++authRevision;
  if(!db){
   founderAccess=false;
+  $('[data-founder-studio-link]').forEach(el=>el.hidden=true);
   if($('#account-login'))$('#account-login').hidden=false;
   if($('#account-content'))$('#account-content').hidden=true;
   notice($('[data-auth-status]'),'Supabase could not initialise in this browser. Check your connection, then reload the page.','error');
@@ -173,6 +174,7 @@ async function profileLoad(){const u=session?.user;if(!u)throw Error('No authent
  }
  if(revision!==authRevision)return;
  const isAdmin=admin(u);
+ $('[data-founder-studio-link]').forEach(el=>el.hidden=!founderAccess);
  $('[data-owner-only]').forEach(el=>el.hidden=founderRole!=='owner');
  $('[data-signed-in]').forEach(e=>e.hidden=!u);
  $$('[data-signed-out]').forEach(e=>e.hidden=!!u);
