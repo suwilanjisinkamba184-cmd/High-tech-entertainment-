@@ -235,6 +235,7 @@ DECLARE
   v_release_id uuid;
   v_track jsonb;
   v_track_id uuid;
+  v_features text[];
   v_count integer;
 BEGIN
   IF NOT EXISTS (
@@ -301,6 +302,14 @@ BEGIN
 
     FOR v_track IN SELECT value FROM jsonb_array_elements(_published_tracks)
     LOOP
+      SELECT coalesce(array_agg(DISTINCT btrim(feature)), ARRAY[]::text[])
+      INTO v_features
+      FROM unnest(
+        v_submission.featured_artists ||
+        ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'featured_artists','[]'::jsonb)))
+      ) AS feature
+      WHERE char_length(btrim(feature)) > 0;
+
       INSERT INTO public.tracks (
         title, artist, uploader, release_id, audio_url, cover_url, is_published,
         source_platform, rights_status, download_allowed, download_branding_status, audio_sha256,
@@ -309,8 +318,8 @@ BEGIN
       VALUES (
         v_track->>'title',
         v_submission.primary_artist ||
-          CASE WHEN cardinality(v_submission.featured_artists) > 0
-            THEN ' feat. ' || array_to_string(v_submission.featured_artists, ', ')
+          CASE WHEN cardinality(v_features) > 0
+            THEN ' feat. ' || array_to_string(v_features, ', ')
             ELSE '' END,
         'HTE Universe',
         v_release_id,
@@ -324,7 +333,7 @@ BEGIN
         v_track->>'audio_sha256',
         ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'producer_credits','[]'::jsonb))),
         ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'composer_credits','[]'::jsonb))),
-        v_submission.featured_artists || ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'featured_artists','[]'::jsonb))),
+        v_features,
         coalesce(nullif(v_track->>'record_label',''),v_submission.label_name),
         nullif(v_track->>'isrc','')
       )
