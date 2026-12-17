@@ -64,6 +64,21 @@ Deno.serve(async(req)=>{
    if(totalBytes>150*1024*1024)throw new Error("Combined audio must be 150 MB or smaller.");
    prepared.push({track_number:i+1,original_file_name:name,file_size_bytes:size});
   }
+  const expiredCutoff=new Date().toISOString();
+  const {data:expiredIntents}=await admin.from("music_submission_upload_intents").select("*").eq("status","uploading").lt("expires_at",expiredCutoff).limit(100);
+  for(const expired of expiredIntents||[]){
+   const expiredTracks=Array.isArray(expired.expected_tracks)?expired.expected_tracks as Record<string,unknown>[]:[];
+   const audioPaths=expiredTracks.map(item=>String(item.audio_path||"")).filter(Boolean);
+   const [{error:audioCleanupError},{error:artCleanupError}]=await Promise.all([
+    admin.storage.from("hte-music-submissions").remove(audioPaths),
+    admin.storage.from("hte-submission-artwork").remove([String(expired.artwork_path)])
+   ]);
+   if(!audioCleanupError&&!artCleanupError){
+    await admin.from("music_submission_upload_intents").update({status:"expired"}).eq("submission_id",expired.submission_id).eq("status","uploading");
+   }else{
+    console.warn("HTE expired private upload cleanup deferred",expired.submission_id);
+   }
+  }
   const cutoff=new Date(Date.now()-24*60*60*1000).toISOString();
   const {count,error:rateError}=await admin.from("music_submission_upload_intents").select("id",{count:"exact",head:true}).eq("user_id",user.id).gte("created_at",cutoff);
   if(rateError)return reply({error:"Could not check your daily upload limit."},500,origin);
