@@ -76,7 +76,7 @@ Deno.serve(async(req)=>{
   const expiresAt=new Date(Date.now()+2*60*60*1000).toISOString();
   const {error:insertError}=await admin.from("music_submission_upload_intents").insert({
    submission_id:submissionId,user_id:user.id,release_type:releaseType,
-   artwork_path:artworkPath,expected_tracks:expectedTracks,status:"uploading",expires_at:expiresAt
+   artwork_path:artworkPath,artwork_size_bytes:artworkSize,expected_tracks:expectedTracks,status:"uploading",expires_at:expiresAt
   });
   if(insertError)return reply({error:insertError.code==="23505"?"This upload session already exists. Refresh and retry.":"Could not create a private upload session."},409,origin);
   const created:{bucket:string;path:string}[]=[];
