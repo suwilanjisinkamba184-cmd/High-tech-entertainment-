@@ -55,6 +55,25 @@ ALTER TABLE public.music_submissions
   ADD COLUMN IF NOT EXISTS royalty_terms_confirmed boolean NOT NULL DEFAULT false,
   ADD COLUMN IF NOT EXISTS royalty_terms_reference text;
 
+CREATE TABLE IF NOT EXISTS public.music_submission_upload_intents (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  submission_id uuid NOT NULL UNIQUE,
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  release_type text NOT NULL CHECK (release_type IN ('single','album')),
+  artwork_path text NOT NULL,
+  expected_tracks jsonb NOT NULL,
+  status text NOT NULL DEFAULT 'uploading'
+    CHECK (status IN ('uploading','submitted','cancelled','expired')),
+  expires_at timestamptz NOT NULL,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS music_submission_upload_intents_user_created_idx
+  ON public.music_submission_upload_intents (user_id,created_at DESC);
+
+ALTER TABLE public.music_submission_upload_intents ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.music_submission_upload_intents FROM PUBLIC, anon, authenticated;
+
 CREATE TABLE IF NOT EXISTS public.music_submission_tracks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   submission_id uuid NOT NULL REFERENCES public.music_submissions(id) ON DELETE CASCADE,
@@ -201,13 +220,8 @@ ON CONFLICT (id) DO UPDATE SET
   allowed_mime_types = EXCLUDED.allowed_mime_types;
 
 DROP POLICY IF EXISTS "Users upload their own private music submission files" ON storage.objects;
-CREATE POLICY "Users upload their own private music submission files"
-  ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (
-    bucket_id IN ('hte-music-submissions','hte-submission-artwork')
-    AND (storage.foldername(name))[1] = (SELECT auth.uid())::text
-    AND array_length(storage.foldername(name),1) >= 3
-  );
+-- No direct INSERT policy is granted. Uploads use short-lived, object-scoped
+-- signed upload URLs issued by the authenticated create-music-upload-intent function.
 
 DROP POLICY IF EXISTS "Submitters and HTE reviewers read private music submission files" ON storage.objects;
 CREATE POLICY "Submitters and HTE reviewers read private music submission files"
