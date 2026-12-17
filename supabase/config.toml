@@ -26,3 +26,15 @@ verify_jwt = false
 
 [functions.hte-assistant]
 verify_jwt = true
+
+[functions.submit-music]
+verify_jwt = true
+
+[functions.appeal-music-submission]
+verify_jwt = true
+
+[functions.request-music-promotion]
+verify_jwt = true
+
+[functions.review-music-submission]
+verify_jwt = true
