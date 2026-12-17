@@ -30,7 +30,13 @@ function renumberTracks(){[...trackHost.children].forEach((row,i)=>{row.querySel
 function resetTracks(){trackHost.innerHTML="";const album=$("#release-type").value==="album";addTrack(1);if(album)addTrack(2);$("#add-track").hidden=!album}
 $("#release-type").addEventListener("change",resetTracks);
 $("#add-track").addEventListener("click",()=>{if(trackHost.children.length>=30)return say("Albums can contain up to 30 tracks.","error");addTrack(trackHost.children.length+1)});
-$("#label-name").addEventListener("input",()=>{$("#label-rights-row").hidden=!$("#label-name").value.trim();$("#label-rights-row").querySelector("input").required=!!$("#label-name").value.trim()});
+function updateLabelRights(){
+ const hasLabel=!!$("#label-name").value.trim()||[...trackHost.querySelectorAll("[data-track-label]")].some(input=>input.value.trim());
+ $("#label-rights-row").hidden=!hasLabel;
+ $("#label-rights-row").querySelector("input").required=hasLabel;
+}
+$("#label-name").addEventListener("input",updateLabelRights);
+trackHost.addEventListener("input",event=>{if(event.target.matches("[data-track-label]"))updateLabelRights()});
 function setAuthState(user){
  session=user?{user}:null;
  authBox.hidden=!!user;form.hidden=!user;listBox.hidden=!user;
@@ -99,19 +105,19 @@ form.addEventListener("submit",async event=>{
    performer_consents_confirmed:data.get("performer_consents_confirmed")==="on",
    artwork_rights_confirmed:data.get("artwork_rights_confirmed")==="on",
    sample_clearance_confirmed:data.get("sample_clearance_confirmed")==="on",
-   label_authorized:!String(data.get("label_name")||"").trim()||data.get("label_authorized")==="on"
+   label_authorized:!(String(data.get("label_name")||"").trim()||trackPayload.some(track=>String(track.record_label||"").trim()))||data.get("label_authorized")==="on"
   };
   if(data.get("terms_accepted")!=="on")throw Error("Accept the HTE submission terms before continuing.");
   say("Sending your release for private founder review…");
   const {data:result,error:submitError}=await db.functions.invoke("submit-music",{body:{
-   submission_id:submissionId,form_started_at:formStartedAt,website:String(data.get("website")||""),
+   submission_id:submissionId,form_started_at:formStartedAt,website:String(data.get("website")||""),terms_accepted:data.get("terms_accepted")==="on",
    release_type:releaseType,release_title:releaseTitle,primary_artist:primaryArtist,
    featured_artists:names(data.get("featured_artists")),label_name:String(data.get("label_name")||"").trim(),
    artwork_path:artPath,rights_declaration:rights,tracks:trackPayload
   }});
   if(submitError)throw submitError;
   if(!result?.success)throw Error(result?.error||"Your submission could not be completed.");
-  form.reset();resetTracks();formStartedAt=Date.now();$("#form-started-at").value=String(formStartedAt);$("#label-rights-row").hidden=true;
+  form.reset();resetTracks();formStartedAt=Date.now();$("#form-started-at").value=String(formStartedAt);$("#label-rights-row").hidden=true;$("#label-rights-row").querySelector("input").required=false;
   say("Submission received. Your music is private and waiting for founder review.","success");
   await loadSubmissions();
  }catch(error){
@@ -132,5 +138,5 @@ document.addEventListener("click",async event=>{
 $("#refresh-submissions").addEventListener("click",loadSubmissions);
 db.auth.onAuthStateChange((_event,next)=>{setAuthState(next?.user||null)});
 refreshSession().catch(error=>say(error?.message||"Could not restore your sign-in session.","error"));
-resetTracks();
+resetTracks();updateLabelRights();
 })();
