@@ -1,4 +1,4 @@
-name: Discover and publish new Zambian YouTube music
+name: Discover and queue Zambian YouTube music for Founder review
 
 on:
   schedule:
