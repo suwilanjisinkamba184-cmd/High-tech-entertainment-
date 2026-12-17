@@ -3335,23 +3335,13 @@ class _AccountPageState extends State<_AccountPage> {
                       label: const Text('Manage profile and bookings'),
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: _busy
-                          ? null
-                          : () => Navigator.of(context).push<void>(
-                              MaterialPageRoute<void>(
-                                builder: (_) => const HteFounderStudioPage(),
-                              ),
-                            ),
-                      icon: const Icon(Icons.dashboard_customize_outlined),
-                      label: const Text('Founder Studio'),
-                    ),
+                    const _FounderStudioEntry(),
                     const SizedBox(height: 16),
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
                       title: 'Signed in',
                       detail:
-                          'Founder Studio access is still enforced by Supabase roles and row-level security.',
+                          'Your HTE account permissions are managed securely by Supabase.',
                     ),
                     const SizedBox(height: 18),
                     const _AccountNotifications(),
@@ -3446,6 +3436,52 @@ class _AccountPageState extends State<_AccountPage> {
               ),
             ),
           ),
+        );
+      },
+    );
+  }
+}
+
+class _FounderStudioEntry extends StatefulWidget {
+  const _FounderStudioEntry();
+
+  @override
+  State<_FounderStudioEntry> createState() => _FounderStudioEntryState();
+}
+
+class _FounderStudioEntryState extends State<_FounderStudioEntry> {
+  late Future<bool> _ownerAccess;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownerAccess = _checkOwnerAccess();
+  }
+
+  Future<bool> _checkOwnerAccess() async {
+    try {
+      final role = await Supabase.instance.client.rpc('hte_my_role');
+      return role?.toString().toLowerCase() == 'owner';
+    } catch (_) {
+      // Fail closed: a missing role response must never expose founder tools.
+      return false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<bool>(
+      future: _ownerAccess,
+      builder: (context, snapshot) {
+        if (snapshot.data != true) return const SizedBox.shrink();
+        return OutlinedButton.icon(
+          onPressed: () => Navigator.of(context).push<void>(
+            MaterialPageRoute<void>(
+              builder: (_) => const HteFounderStudioPage(),
+            ),
+          ),
+          icon: const Icon(Icons.dashboard_customize_outlined),
+          label: const Text('Founder Studio'),
         );
       },
     );
