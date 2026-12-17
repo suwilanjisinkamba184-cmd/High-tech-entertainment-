@@ -51,7 +51,7 @@ jobs:
         api-level: [34, 35, 36]
     env:
       SUPABASE_URL: https://wqrxacjbsldbnoekbkbf.supabase.co
-      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_hB_aRh-dnicpRQq3wiRtWg_JTdhmMda' }}
       PUBLISH_RELEASE: 'false'
       BUILD_SIGNED_CANDIDATE: 'false'
     steps:
@@ -79,7 +79,7 @@ jobs:
       - name: Set up Android SDK 37
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1'
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1 emulator'
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
@@ -97,11 +97,30 @@ jobs:
           test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "Set repository variable SUPABASE_PUBLISHABLE_KEY to enable this gate."; exit 1; }
           grep -Fq 'BuildConfig.SUPABASE_URL' hte-universe-native/app/src/main/java/com/hightechentertainment/app/data/SupabaseClientProvider.kt
           grep -Fq 'BuildConfig.SUPABASE_PUBLISHABLE_KEY' hte-universe-native/app/src/main/java/com/hightechentertainment/app/data/SupabaseClientProvider.kt
-      - name: Run Android unit tests and lint
+      - name: Run Android unit tests and compile instrumentation tests
         working-directory: hte-universe-native
         run: |
           set -euo pipefail
           gradle --no-daemon :app:testDebugUnitTest --console=plain
           gradle --no-daemon :app:assembleDebugAndroidTest --console=plain
+      - name: Enable hardware acceleration
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Run Android instrumentation tests on API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: bash .github/scripts/run-android-instrumentation.sh
+      - name: Run Android debug and release lint
+        working-directory: hte-universe-native
+        run: |
+          set -euo pipefail
           gradle --no-daemon :app:lintDebug --console=plain
           gradle --no-daemon :app:lintRelease --console=plain
