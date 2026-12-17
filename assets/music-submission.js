@@ -68,7 +68,7 @@ async function loadSubmissions(){
 }
 form.addEventListener("submit",async event=>{
  event.preventDefault();const button=form.querySelector('[type="submit"]');button.disabled=true;
- const uploadedAudio=[],uploadedArtwork=[];
+ let uploadIntentId=null;
  try{
   const user=session?.user;if(!user)throw Error("Sign in before submitting music.");
   const data=new FormData(form),releaseType=String(data.get("release_type")),releaseTitle=String(data.get("release_title")||"").trim(),primaryArtist=String(data.get("primary_artist")||"").trim();
@@ -77,29 +77,41 @@ form.addEventListener("submit",async event=>{
   if(!["image/jpeg","image/png","image/webp"].includes(mimeFor(artwork,"artwork"))||artwork.size>10*1024*1024)throw Error("Artwork must be JPG, PNG or WebP and no larger than 10 MB.");
   const rows=[...trackHost.querySelectorAll("[data-track-row]")];
   if((releaseType==="single"&&rows.length!==1)||(releaseType==="album"&&(rows.length<2||rows.length>30)))throw Error("A single needs one track. An album needs 2–30 tracks.");
-  const totalBytes=rows.reduce((sum,row)=>sum+(row.querySelector("[data-track-file]").files?.[0]?.size||0),0);
+  const selectedTracks=rows.map((row,index)=>({
+   row,file:row.querySelector("[data-track-file]").files?.[0],title:row.querySelector("[data-track-title]").value.trim(),index
+  }));
+  if(selectedTracks.some(item=>!item.file||!item.title))throw Error("Add a title and audio file for every track.");
+  if(selectedTracks.some(item=>!["mp3","m4a","wav","flac","ogg","aac"].includes(fileExt(item.file))||item.file.size<1||item.file.size>50*1024*1024))throw Error("Each track must be MP3, M4A, WAV, FLAC, OGG or AAC and no larger than 50 MB.");
+  const totalBytes=selectedTracks.reduce((sum,item)=>sum+item.file.size,0);
   if(totalBytes>150*1024*1024)throw Error("The combined audio in one release must be 150 MB or smaller.");
-  const submissionId=crypto.randomUUID();
-  const artExt=fileExt(artwork),artPath=user.id+"/"+submissionId+"/artwork/cover."+artExt;
+  if(data.get("terms_accepted")!=="on")throw Error("Accept the HTE submission terms before continuing.");
+  const submissionId=crypto.randomUUID();uploadIntentId=submissionId;
+  say("Preparing secure, private upload links…");
+  const {data:intent,error:intentError}=await db.functions.invoke("create-music-upload-intent",{body:{
+   submission_id:submissionId,release_type:releaseType,
+   artwork:{file_name:artwork.name,size_bytes:artwork.size},
+   tracks:selectedTracks.map(item=>({file_name:item.file.name,size_bytes:item.file.size}))
+  }});
+  if(intentError)throw intentError;
+  if(!intent?.success||!intent.artwork?.token||!Array.isArray(intent.tracks)||intent.tracks.length!==selectedTracks.length)throw Error(intent?.error||"Could not prepare secure upload links.");
   say("Uploading artwork to private storage…");
-  const {error:artError}=await db.storage.from("hte-submission-artwork").upload(artPath,artwork,{upsert:false,contentType:mimeFor(artwork,"artwork")});
-  if(artError)throw artError;uploadedArtwork.push(artPath);
+  const artPath=intent.artwork.path;
+  const {error:artError}=await db.storage.from("hte-submission-artwork").uploadToSignedUrl(artPath,intent.artwork.token,artwork,{contentType:mimeFor(artwork,"artwork")});
+  if(artError)throw artError;
   const trackPayload=[];
-  for(let i=0;i<rows.length;i++){
-   const row=rows[i],file=row.querySelector("[data-track-file]").files?.[0],title=row.querySelector("[data-track-title]").value.trim();
-   if(!file||!title)throw Error("Add a title and audio file for track "+(i+1)+".");
-   if(!["mp3","m4a","wav","flac","ogg","aac"].includes(fileExt(file))||file.size<1||file.size>50*1024*1024)throw Error("Track "+(i+1)+" must be MP3, M4A, WAV, FLAC, OGG or AAC and no larger than 50 MB.");
-   const path=user.id+"/"+submissionId+"/audio/"+String(i+1).padStart(2,"0")+"-"+safeName(file.name);
-   say("Uploading track "+(i+1)+" of "+rows.length+" to private storage…");
-   const {error}=await db.storage.from("hte-music-submissions").upload(path,file,{upsert:false,contentType:mimeFor(file,"audio")});
-   if(error)throw error;uploadedAudio.push(path);
+  for(let i=0;i<selectedTracks.length;i++){
+   const item=selectedTracks[i],signed=intent.tracks[i];
+   if(!signed?.token||!signed?.path)throw Error("Secure upload link missing for track "+(i+1)+".");
+   say("Uploading track "+(i+1)+" of "+selectedTracks.length+" to private storage…");
+   const {error:uploadError}=await db.storage.from("hte-music-submissions").uploadToSignedUrl(signed.path,signed.token,item.file,{contentType:mimeFor(item.file,"audio")});
+   if(uploadError)throw uploadError;
    trackPayload.push({
-    title,audio_path:path,original_file_name:file.name,
-    producer_credits:names(row.querySelector("[data-track-producers]").value),
-    composer_credits:names(row.querySelector("[data-track-composers]").value),
-    featured_artists:names(row.querySelector("[data-track-features]").value),
-    record_label:row.querySelector("[data-track-label]").value.trim(),
-    isrc:row.querySelector("[data-track-isrc]").value.trim()
+    title:item.title,audio_path:signed.path,original_file_name:signed.original_file_name,file_size_bytes:signed.file_size_bytes,
+    producer_credits:names(item.row.querySelector("[data-track-producers]").value),
+    composer_credits:names(item.row.querySelector("[data-track-composers]").value),
+    featured_artists:names(item.row.querySelector("[data-track-features]").value),
+    record_label:item.row.querySelector("[data-track-label]").value.trim(),
+    isrc:item.row.querySelector("[data-track-isrc]").value.trim()
    });
   }
   const rights={
@@ -110,7 +122,6 @@ form.addEventListener("submit",async event=>{
    sample_clearance_confirmed:data.get("sample_clearance_confirmed")==="on",
    label_authorized:!(String(data.get("label_name")||"").trim()||trackPayload.some(track=>String(track.record_label||"").trim()))||data.get("label_authorized")==="on"
   };
-  if(data.get("terms_accepted")!=="on")throw Error("Accept the HTE submission terms before continuing.");
   say("Sending your release for private founder review…");
   const {data:result,error:submitError}=await db.functions.invoke("submit-music",{body:{
    submission_id:submissionId,form_started_at:formStartedAt,website:String(data.get("website")||""),terms_accepted:data.get("terms_accepted")==="on",
@@ -120,12 +131,19 @@ form.addEventListener("submit",async event=>{
   }});
   if(submitError)throw submitError;
   if(!result?.success)throw Error(result?.error||"Your submission could not be completed.");
+  uploadIntentId=null;
   form.reset();resetTracks();formStartedAt=Date.now();$("#form-started-at").value=String(formStartedAt);$("#label-rights-row").hidden=true;$("#label-rights-row").querySelector("input").required=false;
   say("Submission received. Your music is private and waiting for founder review.","success");
   await loadSubmissions();
  }catch(error){
-  for(const path of uploadedAudio){const {error:cleanup}=await db.storage.from("hte-music-submissions").remove([path]);if(cleanup)console.warn("HTE pending audio cleanup failed",cleanup)}
-  for(const path of uploadedArtwork){const {error:cleanup}=await db.storage.from("hte-submission-artwork").remove([path]);if(cleanup)console.warn("HTE pending artwork cleanup failed",cleanup)}
+  if(uploadIntentId){
+   const {data:existing}=await db.from("music_submissions").select("id,status").eq("id",uploadIntentId).maybeSingle();
+   if(existing){
+    uploadIntentId=null;say("Your submission was received. Refreshing your submission list…","success");await loadSubmissions();return;
+   }
+   const {error:cancelError}=await db.functions.invoke("create-music-upload-intent",{body:{action:"cancel",submission_id:uploadIntentId}});
+   if(cancelError)console.warn("HTE private upload cancellation could not be confirmed",cancelError);
+  }
   say(error?.message||"Your submission could not be sent. Please retry.","error");
  }finally{button.disabled=false}
 });
