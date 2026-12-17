@@ -14,7 +14,7 @@ on:
       - "supabase/functions/request-music-promotion/**"
       - "supabase/functions/quarantine-orphan-media/**"
       - "supabase/migrations/20261217223000_hte_private_music_submissions.sql"
-      - "supabase/migrations/20261121190000_founder_studio_operations.sql"
+      - "supabase/migrations/20261217220000_founder_studio_operations.sql"
       - ".github/workflows/deploy-remaining-edge-functions.yml"
   workflow_dispatch:
 
