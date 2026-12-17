@@ -54,11 +54,16 @@ grep -Fq 'href={base + "music/"}' website/src/pages/index.astro || { echo "Homep
 grep -Fq 'href={base + "videos/"}' website/src/pages/index.astro || { echo "Homepage video destination is missing." >&2; exit 1; }
 grep -Fq 'href={base + "services/"}' website/src/pages/index.astro || { echo "Homepage services destination is missing." >&2; exit 1; }
 grep -Fq 'href={base + "bookings/"}' website/src/pages/index.astro || { echo "Homepage booking destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "submit-music/"}' website/src/pages/index.astro || { echo "Homepage music submission destination is missing." >&2; exit 1; }
 ! grep -Fq 'id="public-tracks"' website/src/pages/index.astro || { echo "Music catalogue must stay on its dedicated page." >&2; exit 1; }
 ! grep -Fq 'id="public-videos"' website/src/pages/index.astro || { echo "Video catalogue must stay on its dedicated page." >&2; exit 1; }
 ! grep -Fq 'id="booking-form"' website/src/pages/index.astro || { echo "Booking form must stay on its dedicated page." >&2; exit 1; }
 test -s assets/catalogue-experience.js || { echo "Catalogue search and archive controller is missing." >&2; exit 1; }
 test -s assets/catalogue-experience.css || { echo "Catalogue search and archive styles are missing." >&2; exit 1; }
+test -s website/src/pages/submit-music/index.astro || { echo "Artist music submission page is missing." >&2; exit 1; }
+test -s assets/music-submission.js || { echo "Artist music submission controller is missing." >&2; exit 1; }
+test -s assets/founder-music-submissions.js || { echo "Founder music review controller is missing." >&2; exit 1; }
+test -s assets/founder-music-submissions.css || { echo "Founder music review styles are missing." >&2; exit 1; }
 
 # Ensure the public video catalogue retains recent YouTube posts and older HTE uploads with real download links.
 grep -Fq "eq('source_platform','upload')" assets/videos.js || { echo "Public video catalogue must include uploaded HTE videos outside the recent-feed window." >&2; exit 1; }
@@ -80,12 +85,12 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg images/brand/hte-universe-official-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css high-tech-logo.svg hte-universe-logo.jpg images/brand/hte-universe-official-logo.jpg; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
 done
-for file in business/index.html services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html; do
+for file in business/index.html services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html submit-music/index.html; do
   test -s "dist/$file" || { echo "Missing published SEO service page: $file" >&2; exit 1; }
 done
 if [ ! -s dist/assets/booking-confirmation.mp3 ]; then
@@ -114,6 +119,7 @@ required_homepage_markers = (
     "Watch videos",
     "View services",
     "Make a booking",
+    "Submit music",
     "supabase-config.js",
     "explore/",
     "_astro/",
