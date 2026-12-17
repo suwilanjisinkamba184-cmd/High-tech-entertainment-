@@ -21,6 +21,9 @@ on:
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
       - ".github/workflows/hte-universe-flutter.yml"
+  # Daily validation runs against the integration branch after this workflow is merged to the default branch.
+  schedule:
+    - cron: '0 6 * * *' # 08:00 CAT
   # Android compilation is opt-in after source corrections and Flutter validation.
   workflow_dispatch:
     inputs:
@@ -49,7 +52,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event_name == 'schedule' && 'integration/hte-universe-ui-recovery-2026-12-07' || github.event.pull_request.head.sha || github.sha }}
       - name: Enforce permanent Flutter-only UI architecture
         working-directory: .
         run: bash .github/scripts/verify-hte-flutter-only-ui.sh
@@ -75,7 +78,7 @@ jobs:
   android-build:
     # Every PR must compile and exercise the native host after Flutter validation.
     # Manual dispatch remains available for reruns; signing and publishing stay disabled.
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/integration/hte-universe-ui-recovery-2026-12-07') || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/integration/hte-universe-ui-recovery-2026-12-07') || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
     needs: flutter-validation
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
