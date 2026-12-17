@@ -5,6 +5,7 @@ on:
     branches: [integration/hte-universe-ui-recovery-2026-12-07]
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - "supabase/tests/**"
       - "supabase/config.toml"
       - ".github/workflows/validate-supabase-migrations.yml"
@@ -48,6 +49,20 @@ jobs:
           # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
           # Override only this ephemeral CI checkout; production/project settings remain unchanged.
           printf '\n[db]\nport = 55432\nshadow_port = 55430\n\n[inbucket]\nport = 55424\n' >> supabase/config.toml
+
+      - name: Set up Deno for Edge Function type checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.6.0
+
+      - name: Type-check private artist music Edge Functions
+        run: |
+          set -euo pipefail
+          deno check supabase/functions/create-music-upload-intent/index.ts
+          deno check supabase/functions/submit-music/index.ts
+          deno check supabase/functions/appeal-music-submission/index.ts
+          deno check supabase/functions/request-music-promotion/index.ts
+          deno check supabase/functions/review-music-submission/index.ts
 
       - name: Start isolated local Supabase services
         run: supabase start
