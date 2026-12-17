@@ -263,8 +263,9 @@ function tableRender(){let t=$('#admin-tracks');if(t)t.innerHTML=tracks.length?t
   const accounts=Array.isArray(data)?data:[];
   body.innerHTML=accounts.length?accounts.map(row=>{
    const owner=row.role==='owner';
+   const delegatedAdmin=row.role==='admin';
    const active=row.is_active===true;
-   const action=owner?'<span class="admin-setting-state">FOUNDER · PROTECTED</span>':'<button class="btn" type="button" data-access-toggle data-user-id="'+esc(row.user_id)+'" data-role="'+esc(row.role)+'" data-active="'+(!active)+'">'+(active?'Revoke access':'Restore access')+'</button>';
+   const action=owner?'<span class="admin-setting-state">FOUNDER · PROTECTED</span>':delegatedAdmin?'<button class="btn" type="button" data-access-toggle data-user-id="'+esc(row.user_id)+'" data-role="admin" data-active="'+(!active)+'">'+(active?'Revoke access':'Restore access')+'</button>':'<span class="muted small">Other HTE role · unchanged</span>';
    return '<tr><td>'+esc(row.email||'Account')+'</td><td>'+esc(row.role)+'</td><td>'+(active?'Active':'Inactive')+'</td><td>'+action+'</td></tr>';
   }).join(''):'<tr><td colspan="4">No delegated accounts have been added.</td></tr>';
   notice(status,'Authorized account list updated.','success');
@@ -277,6 +278,10 @@ async function grantFounderStudioAccess(form){
  if(!admin(session?.user)||founderRole!=='owner')throw Error('Only the founder can grant Founder Studio access.');
  const email=String(new FormData(form).get('email')||'').trim();
  if(!email)throw Error('Enter the registered account email.');
+ const {data:roles,error:rolesError}=await withTimeout(db.rpc('hte_list_roles'),12000,'Access list request timed out.');
+ if(rolesError)throw rolesError;
+ const existing=(Array.isArray(roles)?roles:[]).find(row=>String(row.email||'').toLowerCase()===email.toLowerCase());
+ if(existing&&existing.role!=='admin')throw Error('This account already has a different HTE role. Its role was not overwritten.');
  const {error}=await withTimeout(db.rpc('hte_assign_role_by_email',{_email:email,_role:'admin',_active:true}),12000,'Access grant request timed out.');
  if(error)throw error;
  form.reset();
@@ -286,7 +291,7 @@ async function grantFounderStudioAccess(form){
 async function updateFounderStudioAccess(button){
  if(!admin(session?.user)||founderRole!=='owner')throw Error('Only the founder can change account permissions.');
  const userId=String(button.dataset.userId||''),role=String(button.dataset.role||''),active=button.dataset.active==='true';
- if(!userId||!role||role==='owner')throw Error('This account cannot be changed from this screen.');
+ if(!userId||role!=='admin')throw Error('Only delegated Studio Admin access can be changed from this screen.');
  const {error}=await withTimeout(db.rpc('hte_assign_role',{_user_id:userId,_role:role,_active:active}),12000,'Access update request timed out.');
  if(error)throw error;
  notice($('#founder-access-status'),active?'Account access restored.':'Account access revoked.','success');
