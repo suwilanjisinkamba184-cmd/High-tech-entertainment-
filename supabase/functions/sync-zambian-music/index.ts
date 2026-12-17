@@ -213,7 +213,7 @@ Deno.serve(async (req) => {
           cover_url: thumbnail,
           genre: "Music",
           duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
-          is_published: true,
+          is_published: false,
           rights_status: "external_link",
           download_allowed: false,
           download_branding_status: "not_applicable",
