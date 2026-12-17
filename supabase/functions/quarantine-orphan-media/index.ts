@@ -58,7 +58,7 @@ async function listObject(admin: any, bucket: string, path: string) {
   const folder = parts.join("/");
   const { data, error } = await admin.storage.from(bucket).list(folder, { limit: 100 });
   if (error) throw new Error(`Could not inspect storage bucket ${bucket}: ${error.message}`);
-  return (data || []).find((item) => item.name === fileName) || null;
+  return (data || []).find((item: { name: string }) => item.name === fileName) || null;
 }
 
 Deno.serve(async (req) => {
@@ -157,7 +157,7 @@ Deno.serve(async (req) => {
 
   const results: Array<{ file: string; status: string; [key: string]: unknown }> = [];
   for (const item of orphanAllowlist) {
-    const status = plan.find((entry) => entry.file === item.fileName)?.status;
+    const status = plan.find((entry) => entry.file === item.fileName)?.status ?? "not_planned";
     if (status !== "ready") {
       results.push({ file: item.fileName, status });
       continue;
