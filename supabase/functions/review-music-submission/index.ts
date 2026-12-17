@@ -8,7 +8,7 @@ const headers = (origin: string | null) => ({
 });
 const reply = (body: unknown,status=200,origin: string|null=null) =>
   new Response(JSON.stringify(body),{status,headers:{...headers(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
-async function clients(req: Request) {
+async function clients(req: Request): Promise<any> {
   const origin=req.headers.get("Origin");
   if(origin&&!origins.has(origin)) return {error:reply({error:"Origin not allowed"},403,origin)};
   const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
@@ -73,7 +73,8 @@ Deno.serve(async(req)=>{
   const {data:artBlob,error:artError}=await admin.storage.from("hte-submission-artwork").download(submission.artwork_path);
   if(artError||!artBlob)throw new Error("Private cover artwork is unavailable.");
   const artworkPath="artist-submissions/"+submissionId+"/cover."+artworkExt;
-  const {error:artUploadError}=await admin.storage.from("hte-artwork").upload(artworkPath,artBlob,{contentType:artBlob.type||"image/jpeg",upsert:false});
+  const artworkMime=artworkExt==="png"?"image/png":artworkExt==="webp"?"image/webp":"image/jpeg";
+  const {error:artUploadError}=await admin.storage.from("hte-artwork").upload(artworkPath,artBlob,{contentType:artworkMime,upsert:false});
   if(artUploadError)throw artUploadError;
   uploaded.push({bucket:"hte-artwork",path:artworkPath});
   const artworkUrl=admin.storage.from("hte-artwork").getPublicUrl(artworkPath).data.publicUrl;
