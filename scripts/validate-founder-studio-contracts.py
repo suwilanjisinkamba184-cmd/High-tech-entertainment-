@@ -48,7 +48,7 @@ require("Founder Activity Log is append-only and server-authorized", "hte_admin_
 require("audit log and booking workflow tables have RLS", "create table if not exists public.hte_booking_workflow" in operations_migration.lower() and "create table if not exists public.hte_admin_audit_log" in operations_migration.lower() and "enable row level security" in operations_migration.lower())
 require("Founder Studio command centre assets are loaded only in admin", "founder-command-centre.js?v=20261217-4" in admin and "founder-command-centre.css?v=20261217-1" in admin)
 require("catalogue and media actions append audit events", "HTEFounderStudioAudit" in app and "HTEFounderStudioAudit" in upload and "HTEFounderStudioAudit" in video and "HTEFounderStudioAudit" in enhancements)
-require("access audit does not persist granted email addresses", "access.admin_granted", "user", null, {role:'admin'} in app)
+require("access audit does not persist granted email addresses", "access.admin_granted\',\'user\',null,{role:\'admin\'}" in app)
 require("video publish and unpublish toggle actually flips visibility", "nextPublished" in video and "is_published:nextPublished" in video and "published:nextPublished" in video)
 require("marketing draft and audio-ad actions append audit events", "HTEFounderStudioAudit" in ai_ad and "HTEFounderStudioAudit" in ai_marketing)
 require("music submission founder decisions are included in the unified audit log", "auditFounderAction" in submission_review and "music_submission.approved" in submission_review and "music_submission.appeal_reviewed" in submission_review)
