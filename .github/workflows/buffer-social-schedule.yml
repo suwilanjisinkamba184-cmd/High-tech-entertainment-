@@ -189,10 +189,14 @@ jobs:
                   (track for track in tracks if str(track.get("artist_id") or "") == str(selected_artist["id"])),
                   None,
               )
+              import unicodedata
               from urllib.parse import quote
+              normalized_name = unicodedata.normalize("NFKD", str(selected_artist["name"]))
+              normalized_name = "".join(char for char in normalized_name if not unicodedata.combining(char)).lower()
+              route_slug = re.sub(r"[^a-z0-9]+", "-", normalized_name).strip("-")[:70] or "artist"
               profile_url = (
                   "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
-                  + "artists/" + quote(str(selected_artist["id"]) + "-" + str(selected_artist["slug"]), safe="-") + "/"
+                  + "artists/" + quote(str(selected_artist["id"]) + "-" + route_slug, safe="-") + "/"
               )
               parts = [f"Discover {selected_artist['name']} on HTE Universe."]
               if selected_track and selected_track.get("title"):
