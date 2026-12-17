@@ -206,6 +206,11 @@ Deno.serve(async (req) => {
     if (totalAudioBytes > 150*1024*1024) return reply({ error: "The combined audio in one release must be 150 MB or smaller." },413,origin);
     const audioBytes = new Uint8Array(await audioBlob.arrayBuffer());
     if (!validAudio(audioBytes,ext)) return reply({ error: "Track " + (index+1) + " file content does not match its extension." },422,origin);
+    const producerCredits = cleanNames(item.producer_credits);
+    const composerCredits = cleanNames(item.composer_credits);
+    if (!producerCredits.length || !composerCredits.length) {
+      return reply({ error: "Track " + (index+1) + " must list at least one producer and one composer/songwriter. If the same person filled both roles, enter the name in both fields." },400,origin);
+    }
     const hash = await sha256(audioBytes);
     if (seenHashes.has(hash)) return reply({ error: "The same audio file was selected more than once." },409,origin);
     seenHashes.add(hash);
@@ -230,8 +235,8 @@ Deno.serve(async (req) => {
       mime_type:mimeByExt[ext],
       file_size_bytes:audioBlob.size,
       audio_sha256:hash,
-      producer_credits:cleanNames(item.producer_credits),
-      composer_credits:cleanNames(item.composer_credits),
+      producer_credits:producerCredits,
+      composer_credits:composerCredits,
       featured_artists:cleanNames(item.featured_artists),
       record_label:cleanText(item.record_label,180) || labelName || null,
       isrc:isrc || null,
