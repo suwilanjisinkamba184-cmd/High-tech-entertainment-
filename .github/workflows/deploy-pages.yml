@@ -101,6 +101,10 @@ jobs:
           test -s assets/music-submission.js
           test -s assets/founder-music-submissions.js
           test -s assets/founder-music-submissions.css
+          test -s assets/founder-command-centre.js
+          test -s assets/founder-command-centre.css
+          grep -q 'founder-command-centre.js' admin/index.html
+          grep -q 'founder-command-centre.css' admin/index.html
           test -s supabase/functions/create-music-upload-intent/index.ts
           test -s supabase/functions/submit-music/index.ts
           test -s supabase/functions/appeal-music-submission/index.ts
