@@ -6,10 +6,12 @@ cd "$ROOT"
 
 # Astro is the single source of truth for the public homepage. Shared account,
 # Founder Studio, and legacy Supabase modules are copied alongside it.
-mkdir -p website/public
+mkdir -p website/public/images/brand
+OFFICIAL_Hte_LOGO="hte-universe-flutter/assets/brand/hte-universe-official-logo.webp"
+test -s "$OFFICIAL_Hte_LOGO" || { echo "The official HTE Universe logo asset is missing." >&2; exit 1; }
+cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp
+rm -f website/public/hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg
 cp high-tech-logo.svg website/public/high-tech-logo.svg
-cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
-cp hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
 
 # Pre-render published artist, release, track and video detail pages for search and discovery.
@@ -46,7 +48,7 @@ fi
 rm -f dist/assets/booking-confirmation.aac
 test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be published" >&2; exit 1; }
 
-cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg hte-universe-logo.jpg music-spotlight.html dist/
+cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
@@ -85,7 +87,7 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css high-tech-logo.svg hte-universe-logo.jpg images/brand/hte-universe-official-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css high-tech-logo.svg images/brand/hte-universe-official-logo.webp; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
@@ -112,7 +114,7 @@ required_homepage_markers = (
     "Music, business &amp; digital experiences",
     "from Africa to the world.",
     "topbar",
-    "hte-universe-official-logo.jpg",
+    "hte-universe-official-logo.webp",
     "assets/app.js?v=",
     "One platform.",
     "Music &amp; Artists",
