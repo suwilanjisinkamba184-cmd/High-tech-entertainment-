@@ -3335,7 +3335,7 @@ class _AccountPageState extends State<_AccountPage> {
                       label: const Text('Manage profile and bookings'),
                     ),
                     const SizedBox(height: 10),
-                    const HteFounderStudioEntry(),
+                    HteFounderStudioEntry(key: ValueKey(user.id)),
                     const SizedBox(height: 16),
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
