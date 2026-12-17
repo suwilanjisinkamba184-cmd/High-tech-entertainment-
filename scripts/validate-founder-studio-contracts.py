@@ -43,7 +43,7 @@ require("system health checks are read-only", "async function loadSystem()" in c
 require("Founder Activity Log is append-only and server-authorized", "hte_admin_audit_log" in command_centre and "reject_hte_audit_mutation" in operations_migration and "before update or delete on public.hte_admin_audit_log" in operations_migration and "public.hte_is_admin()" in operations_migration)
 require("audit log and booking workflow tables have RLS", "create table if not exists public.hte_booking_workflow" in operations_migration.lower() and "create table if not exists public.hte_admin_audit_log" in operations_migration.lower() and "enable row level security" in operations_migration.lower())
 require("Founder Studio command centre assets are loaded only in admin", "founder-command-centre.js?v=20261217-1" in admin and "founder-command-centre.css?v=20261217-1" in admin)
-require("catalogue and media actions append audit events", "HTEFounderStudioAudit" in app and "HTEFounderStudioAudit" in upload and "HTEFounderStudioAudit" in video)
+require("catalogue and media actions append audit events", "HTEFounderStudioAudit" in app and "HTEFounderStudioAudit" in upload and "HTEFounderStudioAudit" in video and "HTEFounderStudioAudit" in enhancements)
 require("marketing draft and audio-ad actions append audit events", "HTEFounderStudioAudit" in ai_ad and "HTEFounderStudioAudit" in ai_marketing)
 require("public artists use the published-only catalogue filter", "targets.map(target=>rows(target[0],target[2],true))" in app)
 require("shared table search reuses existing controls", "document.querySelector('[data-table-search=" in operations)
