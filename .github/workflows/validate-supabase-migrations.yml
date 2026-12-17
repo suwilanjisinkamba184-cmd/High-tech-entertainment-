@@ -47,12 +47,7 @@ jobs:
           set -euo pipefail
           # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
           # Override only this ephemeral CI checkout; production/project settings remain unchanged.
-          cat >> supabase/config.toml <<'EOF'
-
-[db]
-port = 55432
-shadow_port = 55430
-EOF
+          printf '\n[db]\nport = 55432\nshadow_port = 55430\n' >> supabase/config.toml
 
       - name: Start isolated local Supabase services
         run: supabase start
