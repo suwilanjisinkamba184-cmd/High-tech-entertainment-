@@ -136,6 +136,24 @@ BEGIN
     RAISE EXCEPTION 'Contact rate-limit SECURITY DEFINER search_path is not empty';
   END IF;
 
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_indexes
+    WHERE schemaname = 'private'
+      AND indexname = 'user_roles_single_active_owner_idx'
+  ) THEN
+    RAISE EXCEPTION 'A single active founder owner is not enforced';
+  END IF;
+
+  IF position(
+    'The founder owner role cannot be delegated'
+    IN pg_get_functiondef('private.hte_assign_role(uuid,text,boolean)'::regprocedure)
+  ) = 0 OR position(
+    'The founder owner role cannot be reassigned or deactivated'
+    IN pg_get_functiondef('private.hte_assign_role(uuid,text,boolean)'::regprocedure)
+  ) = 0 THEN
+    RAISE EXCEPTION 'Founder owner identity protections are incomplete';
+  END IF;
+
   IF NOT has_schema_privilege('service_role', 'private', 'USAGE')
      OR NOT has_function_privilege('service_role', 'private.hte_current_role()', 'EXECUTE')
      OR NOT has_function_privilege('service_role', 'private.hte_has_role(text[])', 'EXECUTE') THEN
