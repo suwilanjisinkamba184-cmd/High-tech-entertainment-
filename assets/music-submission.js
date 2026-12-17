@@ -18,8 +18,8 @@ function addTrack(index){
  row.innerHTML='<div class="track-row-head"><strong>TRACK '+index+'</strong>'+(index>1?'<button class="remove-track" type="button">Remove track</button>':'')+'</div>'+
  '<label>Track title<input data-track-title maxlength="180" required placeholder="Track title"></label>'+
  '<label>Audio file<input data-track-file type="file" accept=".mp3,.m4a,.wav,.flac,.ogg,.aac,audio/mpeg,audio/mp4,audio/wav,audio/flac,audio/ogg,audio/aac" required><small>MP3, M4A, WAV, FLAC, OGG or AAC · maximum 50 MB</small></label>'+
- '<label>Producer(s)<input data-track-producers maxlength="500" placeholder="Names, separated by commas"></label>'+
- '<label>Composer(s) / songwriter(s)<input data-track-composers maxlength="500" placeholder="Names, separated by commas"></label>'+
+ '<label>Producer(s)<input data-track-producers maxlength="500" required placeholder="Names, separated by commas"><small>List every credited producer.</small></label>'+
+ '<label>Composer(s) / songwriter(s)<input data-track-composers maxlength="500" required placeholder="Names, separated by commas"><small>If the same person produced and composed the track, list them in both roles.</small></label>'+
  '<label>Featured artists<input data-track-features maxlength="500" placeholder="Names, separated by commas"></label>'+
  '<label>Record label for this track<input data-track-label maxlength="180" placeholder="Optional if already stated above"></label>'+
  '<label class="full">ISRC <span class="small">(optional)</span><input data-track-isrc maxlength="12" placeholder="International Standard Recording Code"></label>';
