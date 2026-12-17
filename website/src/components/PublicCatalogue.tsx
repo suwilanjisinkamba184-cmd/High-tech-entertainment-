@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { slugify } from '../lib/slugify';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
-type Track = { id:string; title:string; artist?:string|null; genre?:string|null; audio_url?:string|null; source_url?:string|null; source_platform?:string|null; rights_status?:string|null; download_allowed?:boolean|null; branded_audio_url?:string|null; download_branding_status?:string|null; cover_url?:string|null };
+type Track = { id:string; title:string; artist?:string|null; genre?:string|null; audio_url?:string|null; source_url?:string|null; source_platform?:string|null; rights_status?:string|null; download_allowed?:boolean|null; branded_audio_url?:string|null; download_branding_status?:string|null; cover_url?:string|null; producer_credits?:string[]|null; composer_credits?:string[]|null; featured_artists?:string[]|null; record_label?:string|null; isrc?:string|null };
 type Artist = { id:string; name:string; bio?:string|null; image_url?:string|null };
 type Release = { id:string; title:string; release_date?:string|null; cover_url?:string|null; spotify_url?:string|null };
 type Video = { id:string; title:string; artist?:string|null; description?:string|null; video_url:string; thumbnail_url?:string|null; download_url?:string|null; source_platform?:string|null };
@@ -355,7 +355,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
       setLoading(true);
       setErrors([]);
       const requests = await Promise.allSettled([
-        withTimeout(db.from('tracks').select('id,title,artist,genre,audio_url,source_url,source_platform,rights_status,download_allowed,branded_audio_url,download_branding_status,cover_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
+        withTimeout(db.from('tracks').select('id,title,artist,genre,audio_url,source_url,source_platform,rights_status,download_allowed,branded_audio_url,download_branding_status,cover_url,producer_credits,composer_credits,featured_artists,record_label,isrc,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('artists').select('id,name,bio,image_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('releases').select('id,title,release_date,cover_url,spotify_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('videos').select('id,title,artist,description,video_url,thumbnail_url,download_url,source_platform,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(40),12000)
@@ -539,6 +539,7 @@ export default function PublicCatalogue({logoSrc = '/hte-universe-logo.jpg',base
           <Cover src={track.cover_url} alt={track.title + ' artwork'} />
           <div className="card-copy">
             <span className="tag">{track.genre || 'Music'}</span>{!placeholderTitle && <h3><a className="catalogue-item-detail" href={base + 'tracks/' + encodeURIComponent(track.id) + '-' + slugify(track.title,'track') + '/'}>{track.title}</a></h3>}{!placeholderArtist && <p className="muted">{track.artist || 'High-Tech Entertainment'}</p>}
+            {(track.producer_credits?.length||track.composer_credits?.length||track.record_label)&&<p className="muted small track-credit-line">{track.producer_credits?.length?'Producer: '+track.producer_credits.join(', '):''}{track.composer_credits?.length?(track.producer_credits?.length?' · ':'')+'Composer: '+track.composer_credits.join(', '):''}{track.record_label?((track.producer_credits?.length||track.composer_credits?.length)?' · ':'')+'Label: '+track.record_label:''}</p>}
             {spotify && (placeholderTitle || placeholderArtist) && <p className="muted small">Track details are shown in the Spotify player.</p>}
             {spotify ? <Spotify url={safeHttps(spotifyUrl) || ''} title={placeholderTitle ? 'this track' : track.title} /> : isYoutube ? <VideoPlayer url={externalSource} title={track.title} logoSrc={logoSrc} /> : isAudioFile ? <AudioPlayer src={source} title={track.title} downloadUrl={downloadUrl} downloadDisabled={isStorageAudio && !canDownload} onPlay={()=>void recordPlay(track.id)} onEnded={()=>void markCompleted(track.id)} /> : platform !== 'direct' && externalSource ? <a className="text-link" href={externalSource} target="_blank" rel="noopener noreferrer">Open original platform ↗</a> : source ? <a className="text-link" href={source} target="_blank" rel="noopener noreferrer">Open audio ↗</a> : <p className="muted small">Audio coming soon.</p>}
             <button type="button" className="catalogue-save-button" aria-pressed={saved} onClick={()=>toggleSaved(track.id)}>{saved ? '♥ Saved' : '♡ Save track'}</button>
