@@ -2,7 +2,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 
-// Read-only audit: local Markdown links + reachability of official documentation.
+// Read-only audit: first-party Markdown links + reachability of official documentation.\n// Vendored .github/skills bundles are excluded because their upstream-relative references\n// may target companion files intentionally not included in this repository.
 const root = process.cwd();
 const reportDir = process.env.HTE_REPORT_DIR || "maintenance-reports";
 const markdownRoots = ["docs", ".github"];
@@ -24,7 +24,7 @@ async function exists(file) {
 async function collectMarkdown(dir, output = []) {
   if (!(await exists(dir))) return output;
   for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
-    if (entry.name === "node_modules" || entry.name === ".git") continue;
+    if (entry.name === "node_modules" || entry.name === ".git" || (dir.endsWith(path.join(".github")) && entry.name === "skills")) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) await collectMarkdown(full, output);
     else if (entry.isFile() && entry.name.toLowerCase().endsWith(".md")) output.push(full);
