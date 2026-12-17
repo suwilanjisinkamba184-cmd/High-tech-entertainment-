@@ -13,6 +13,12 @@ const founder=read("assets/founder-music-submissions.js");
 const admin=read("admin/index.html");
 const home=read("website/src/pages/index.astro");
 const nav=read("website/src/components/PublicPageNav.astro");
+const layout=read("website/src/layouts/SiteLayout.astro");
+const account=read("account/index.html");
+const spotlight=read("music-spotlight.html");
+const build=read("scripts/build-website.sh");
+const sitemap=read("sitemap.xml");
+const deployFunctions=read(".github/workflows/deploy-remaining-edge-functions.yml");
 const app=read("assets/app.js");
 const terms=read("terms-of-service.html");
 const privacy=read("privacy-policy.html");
@@ -38,7 +44,10 @@ const checks=[
  ["campaign scheduling requires an artist-agreed written royalty arrangement",review.includes('action==="confirm_royalty_terms"')&&review.includes('submission.royalty_terms_confirmed!==true')&&migration.includes('royalty_terms_confirmed boolean NOT NULL DEFAULT false')],
  ["Founder Studio music queue is owner-only and uses server review functions",admin.includes('data-tab="submissions" data-owner-only hidden')&&admin.includes('founder-music-submissions.js')&&founder.includes('role!=="owner"')&&founder.includes('functions.invoke("review-music-submission"')],
  ["public Founder Studio links are hidden until role verification succeeds",home.includes('data-founder-studio-link hidden')&&app.includes("el.hidden=!founderAccess")],
- ["the official HTE logo is used in website navigation and Founder Studio",home.includes("images/brand/hte-universe-official-logo.webp")&&nav.includes("images/brand/hte-universe-official-logo.webp")&&admin.includes("../images/brand/hte-universe-official-logo.webp")],
+ ["the official HTE logo is used across the website and Founder Studio",home.includes("images/brand/hte-universe-official-logo.webp")&&nav.includes("images/brand/hte-universe-official-logo.webp")&&layout.includes("images/brand/hte-universe-official-logo.webp")&&admin.includes("../images/brand/hte-universe-official-logo.webp")&&account.includes("../images/brand/hte-universe-official-logo.webp")&&spotlight.includes("./images/brand/hte-universe-official-logo.webp")],
+  ["the exact repository logo is copied into Pages output and retired logo is excluded",existsSync("hte-universe-flutter/assets/brand/hte-universe-official-logo.webp")&&build.includes('cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp')&&build.includes("rm -f website/public/hte-universe-logo.jpg")],
+  ["music submission is discoverable and included in sitemap",nav.includes("submit-music/")&&nav.includes("Submit music")&&sitemap.includes("/submit-music/")],
+  ["post-merge workflow deploys all private music submission functions",["create-music-upload-intent","submit-music","review-music-submission","appeal-music-submission","request-music-promotion"].every(name=>deployFunctions.includes("supabase functions deploy "+name))],
  ["the terms describe free submissions, K75 promotion and royalty agreements",terms.includes("Uploading and submitting music for review is free")&&terms.includes("K75 (ZMW)")&&terms.includes("separate written agreement")],
  ["the privacy policy describes private audio handling and integrity checks",privacy.includes("private Supabase Storage buckets")&&privacy.includes("SHA-256")],
  ["all new Edge Functions require JWT verification",["create-music-upload-intent","submit-music","appeal-music-submission","request-music-promotion","review-music-submission"].every(name=>config.includes("[functions."+name+"]\nverify_jwt = true"))],
