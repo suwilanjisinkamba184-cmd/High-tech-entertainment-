@@ -17,7 +17,8 @@ on:
       - 'account/**'
       - 'admin/**'
       - 'assets/**'
-      - 'hte-universe-logo.jpg'
+      - 'hte-universe-flutter/assets/brand/hte-universe-official-logo.webp'
+      - 'images/brand/hte-universe-official-logo.webp'
       - 'high-tech-logo.svg'
       - '.github/workflows/validate-website-pr.yml'
   workflow_dispatch:
