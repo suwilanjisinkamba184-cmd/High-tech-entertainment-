@@ -86,6 +86,7 @@ document.addEventListener('submit',async function(event){
     });
     if(dbError)throw dbError;
     recordSaved=true;
+    if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('media.track_uploaded','track',null,{title:String(data.get('title')||'').trim(),artist:String(data.get('artist')||'').trim(),published:data.get('is_published')==='on'});
     form.reset();
     say('Success! Your track has been saved to Supabase. The website and app will sync the published entry automatically.','success');
     setTimeout(()=>location.reload(),1200);
@@ -94,7 +95,7 @@ document.addEventListener('submit',async function(event){
       try{
         const {data:existing,error:verifyError}=await client.from('tracks').select('id').eq('audio_url',audioUrl).limit(1);
         if(verifyError)throw verifyError;
-        if(existing?.length){recordSaved=true;form.reset();say('The track was saved, but its confirmation response was interrupted. Refreshing the catalogue…','success');setTimeout(()=>location.reload(),1200);return;}
+        if(existing?.length){recordSaved=true;if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('media.track_uploaded','track',existing[0].id,{title:String(data.get('title')||'').trim(),artist:String(data.get('artist')||'').trim(),published:data.get('is_published')==='on'});form.reset();say('The track was saved, but its confirmation response was interrupted. Refreshing the catalogue…','success');setTimeout(()=>location.reload(),1200);return;}
         const {error:cleanupError}=await client.storage.from('hte-audio').remove([uploadedPath]);
         if(cleanupError)console.warn('HTE orphaned audio cleanup failed:',cleanupError);
       }catch(verifyOrCleanupError){
