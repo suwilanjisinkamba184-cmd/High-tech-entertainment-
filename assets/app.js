@@ -210,7 +210,14 @@ async function profileLoad(){const u=session?.user;if(!u)throw Error('No authent
   if(!isAdmin){
    $('#admin-login').hidden=false;
    $('#admin-app').hidden=true;
-   if(u)notice($('#login-status'),founderCheckFailed?'Your session is active, but Founder Studio permissions could not be verified. Reload and try again.':'This account is not authorised for founder administration.','error');
+   if(u&&founderCheckFailed){
+    notice($('#login-status'),'Your session is active, but Founder Studio permissions could not be verified. Access is denied until the check succeeds. Reload and try again.','error');
+   }else if(u){
+    notice($('#login-status'),'This account has not been approved by the founder for Founder Studio. You have been signed out of this browser session.','error');
+    const {error:signOutError}=await db.auth.signOut({scope:'local'});
+    if(signOutError)console.warn('HTE Founder Studio denied an unapproved account; local sign-out could not be completed.');
+    return;
+   }
   }else{
    $('#admin-login').hidden=true;
    $('#admin-app').hidden=false;
