@@ -20,11 +20,10 @@ class _HteFounderStudioEntryState extends State<HteFounderStudioEntry> {
 
   Future<String?> _loadRole() async {
     try {
-      final role =
-          await (widget.loadRole?.call() ??
-              Supabase.instance.client.rpc('hte_my_role').then(
-                (value) => value?.toString(),
-              ));
+      final role = await (widget.loadRole?.call() ??
+          Supabase.instance.client.rpc('hte_my_role').then(
+            (value) => value?.toString(),
+          ));
       return role?.trim().toLowerCase();
     } catch (_) {
       // Fail closed if the role service is unavailable.
