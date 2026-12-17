@@ -189,7 +189,16 @@ Deno.serve(async (req) => {
         size_bytes: item.expectedBytes,
       },
     });
-    if (auditError) console.warn("Quarantine completed but audit event could not be stored", auditError.message);
+    if (auditError) {
+      console.warn("Quarantine audit event failed; attempting to restore the public object", auditError.message);
+      const { error: restoreError } = await admin.storage.from(destinationBucket).move(
+        destinationPath,
+        item.sourcePath,
+        { destinationBucket: item.sourceBucket },
+      );
+      results.push({ file: item.fileName, status: restoreError ? "private_quarantine_without_audit" : "audit_failed_restored" });
+      continue;
+    }
     results.push({ file: item.fileName, status: "quarantined", destination: destinationPath, data });
   }
 
