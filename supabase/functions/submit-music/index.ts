@@ -165,13 +165,16 @@ Deno.serve(async (req) => {
 
   // Compare track title + credited artist names with the existing HTE catalogue.
   // This is a manual-review signal, not a copyright ownership determination.
-  const {data:catalogueTracks,error:catalogueError}=await admin.from("tracks")
-    .select("title,artist").eq("is_published",true).limit(5000);
-  if(catalogueError)return reply({error:"Could not complete the catalogue rights-screening check."},500,origin);
+  const [{data:catalogueTracks,error:catalogueTrackError},{data:catalogueVideos,error:catalogueVideoError}]=await Promise.all([
+    admin.from("tracks").select("title,artist").eq("is_published",true).limit(5000),
+    admin.from("videos").select("title,artist").eq("is_published",true).limit(5000)
+  ]);
+  if(catalogueTrackError||catalogueVideoError)return reply({error:"Could not complete the catalogue rights-screening check."},500,origin);
+  const catalogueRows=[...(catalogueTracks||[]),...(catalogueVideos||[])];
   for(const item of tracks){
     const titleKey=normalize(cleanText(item.title,180));
     const submittedArtists=[primaryArtist,...featuredArtists,...cleanNames(item.featured_artists)].map(normalize).filter(Boolean);
-    const titleMatches=(catalogueTracks||[]).filter(row=>normalize(String(row.title||""))===titleKey);
+    const titleMatches=catalogueRows.filter(row=>normalize(String(row.title||""))===titleKey);
     if(titleMatches.some(row=>creditedNames(String(row.artist||"")).some(name=>submittedArtists.includes(name)))){
       riskFlags.push("catalogue_title_artist_match");
       break;
