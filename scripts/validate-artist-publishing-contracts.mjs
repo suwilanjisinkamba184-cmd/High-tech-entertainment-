@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice] = await Promise.all([
+const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice,promoVideo] = await Promise.all([
   read('supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql'),
   read('scripts/generate-public-seo-data.mjs'),
   read('website/src/pages/artists/[id]-[slug].astro'),
@@ -19,7 +19,8 @@ const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUp
   read('supabase/functions/sync-artist-catalogue/index.ts'),
   read('supabase/functions/backfill-will-scott/index.ts'),
   read('.github/workflows/buffer-social-schedule.yml'),
-  read('hte-universe-native/app/src/main/java/com/hightechentertainment/app/HteVoiceAssistantEngine.kt')
+  read('hte-universe-native/app/src/main/java/com/hightechentertainment/app/HteVoiceAssistantEngine.kt'),
+  read('scripts/create_daily_marketing_video.py')
 ]);
 const checks = [
   ['artist profile URLs are additive and constrained', migration.includes('youtube_url text') && migration.includes('spotify_url text') && migration.includes('artists_youtube_url_https_check') && migration.includes('artists_spotify_url_https_check')],
@@ -40,6 +41,7 @@ const checks = [
   ['Will Scott backfill uses a dedicated shared secret', backfill.includes('BACKFILL_SHARED_SECRET') && backfill.includes('artist_id: artist.id')],
   ['Buffer scheduler uses the daily 18:30 CAT Facebook slot and Facebook metadata', buffer.includes('30 16 * * *') && buffer.includes('18:30') && buffer.includes('metadata: { facebook: { type: post } }')],
   ['Buffer weekly promo video is a review artifact and is never auto-posted to YouTube', buffer.includes('Render weekly HTE promo video (Mondays only)') && buffer.includes('Save weekly HTE promo video for approval') && buffer.includes('upload-artifact@v4') && !buffer.includes('create_post(yt_channel') && !buffer.includes('YOUTUBE_CHANNEL')],
+  ['weekly promo video uses the new official HTE Universe logo', promoVideo.includes('hte-universe-official-logo.webp') && !promoVideo.includes('high-tech-logo.svg') && promoVideo.includes('HTE UNIVERSE')],
   ['Buffer late jobs skip instead of posting late', buffer.includes('more than 10 minutes late') && buffer.includes('timedelta(minutes=10)')],
   ['Buffer manual runs have safe dry-run and publish timing', buffer.includes('GITHUB_EVENT_NAME') && buffer.includes('DRY_RUN')],
   ['microphone permission failure is handled without restoring Compose UI', voice.includes('checkSelfPermission(Manifest.permission.RECORD_AUDIO)')]
