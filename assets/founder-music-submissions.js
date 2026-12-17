@@ -40,8 +40,17 @@ async function renderCard(row,tracks,appeals){
  const actions=row.status==="pending_review"||row.status==="needs_changes"
   ?'<div class="hte-submission-review"><label>Founder decision note<textarea data-review-note placeholder="Required for rejection or correction request; optional for approval."></textarea></label><div class="hte-submission-actions"><button class="btn gold" data-review="approved" data-id="'+esc(row.id)+'">Approve & publish</button><button class="btn" data-review="needs_changes" data-id="'+esc(row.id)+'">Request changes</button><button class="btn danger" data-review="rejected" data-id="'+esc(row.id)+'">Reject</button><button class="btn danger" data-review="cancelled" data-id="'+esc(row.id)+'">Cancel submission</button></div></div>'
   :"";
+ const promotionNext={
+  requested:[["awaiting_payment","Payment instructions sent"],["cancelled","Cancel promotion"]],
+  awaiting_payment:[["paid","Mark K75 received"],["cancelled","Cancel promotion"]],
+  paid:[["scheduled","Schedule campaign"],["cancelled","Cancel promotion"]],
+  scheduled:[["completed","Mark campaign completed"]]
+ };
+ const promotionActions=row.status==="approved"&&row.promotion_status!=="not_requested"
+  ?'<div class="hte-submission-appeal"><strong>Promotion request · K'+esc(Number(row.promotion_fee_zmw||75).toFixed(2))+'</strong><p>Current status: '+esc(row.promotion_status.replaceAll("_"," "))+'</p><div class="hte-submission-actions">'+(promotionNext[row.promotion_status]||[]).map(([next,label])=>'<button class="btn" data-promotion-status="'+esc(next)+'" data-id="'+esc(row.id)+'">'+esc(label)+'</button>').join("")+'</div></div>'
+  :"";
  const appealHtml=appeal?'<div class="hte-submission-appeal"><strong>Appeal awaiting review</strong><p>'+esc(appeal.appeal_reason)+'</p><label>Appeal decision note<textarea data-appeal-note placeholder="Explain your appeal decision."></textarea></label><div class="hte-submission-actions"><button class="btn gold" data-appeal-decision="reopen" data-appeal-id="'+esc(appeal.id)+'">Reopen for review</button><button class="btn danger" data-appeal-decision="uphold" data-appeal-id="'+esc(appeal.id)+'">Uphold rejection</button></div></div>':"";
- return '<article class="hte-submission-card"><div class="hte-submission-card-head"><div><h3>'+esc(row.release_title)+'</h3><p>'+esc(row.release_type)+' · '+esc(row.primary_artist)+(row.featured_artists?.length?' feat. '+esc(row.featured_artists.join(", ")):"")+'</p><p class="hte-submission-meta">Submitted '+new Date(row.created_at).toLocaleString()+' · Account '+esc(row.submitted_by.slice(0,8))+' · '+esc(row.label_name||"Independent")+'</p></div><span class="hte-submission-state">'+esc(row.status.replaceAll("_"," "))+'</span></div><div class="hte-submission-content">'+(cover?'<img class="hte-submission-art" src="'+esc(cover)+'" alt="Private submission artwork">':'<div class="hte-submission-art"></div>')+'<div class="hte-submission-tracks">'+trackRows.join("")+'</div></div>'+rightsHtml(row.rights_declaration)+(flags?'<div class="hte-submission-risk">Automated review flags (not a copyright finding): '+esc(flags)+' · Risk score '+esc(row.risk_score)+'/100</div>': '<p>No duplicate metadata flags. Rights still require founder review.</p>')+(row.decision_note?'<p><strong>Previous review note:</strong> '+esc(row.decision_note)+'</p>':"")+actions+appealHtml+'</article>';
+ return '<article class="hte-submission-card"><div class="hte-submission-card-head"><div><h3>'+esc(row.release_title)+'</h3><p>'+esc(row.release_type)+' · '+esc(row.primary_artist)+(row.featured_artists?.length?' feat. '+esc(row.featured_artists.join(", ")):"")+'</p><p class="hte-submission-meta">Submitted '+new Date(row.created_at).toLocaleString()+' · Account '+esc(row.submitted_by.slice(0,8))+' · '+esc(row.label_name||"Independent")+'</p></div><span class="hte-submission-state">'+esc(row.status.replaceAll("_"," "))+'</span></div><div class="hte-submission-content">'+(cover?'<img class="hte-submission-art" src="'+esc(cover)+'" alt="Private submission artwork">':'<div class="hte-submission-art"></div>')+'<div class="hte-submission-tracks">'+trackRows.join("")+'</div></div>'+rightsHtml(row.rights_declaration)+(flags?'<div class="hte-submission-risk">Automated review flags (not a copyright finding): '+esc(flags)+' · Risk score '+esc(row.risk_score)+'/100</div>': '<p>No duplicate metadata flags. Rights still require founder review.</p>')+(row.decision_note?'<p><strong>Previous review note:</strong> '+esc(row.decision_note)+'</p>':"")+actions+promotionActions+appealHtml+'</article>';
 }
 async function loadQueue(){
  try{
@@ -79,6 +88,16 @@ async function review(button){
   await loadQueue();
  }catch(error){say(error.message||"Review action failed.","error");button.disabled=false}
 }
+async function updatePromotion(button){
+ const next=button.dataset.promotionStatus,id=button.dataset.id;
+ if(!confirm("Update the promotion request to "+next.replaceAll("_"," ")+"?"))return;
+ button.disabled=true;
+ try{
+  const {data,error}=await db.functions.invoke("review-music-submission",{body:{action:"promotion_status",submission_id:id,promotion_status:next}});
+  if(error)throw error;if(!data?.success)throw Error(data?.error||"Promotion status update failed.");
+  say("Promotion request updated: "+next.replaceAll("_"," ")+".","success");await loadQueue();
+ }catch(error){say(error.message||"Promotion status update failed.","error");button.disabled=false}
+}
 async function reviewAppeal(button){
  const id=button.dataset.appealId,decision=button.dataset.appealDecision;
  const card=button.closest(".hte-submission-card"),note=card?.querySelector("[data-appeal-note]")?.value.trim()||"";
@@ -96,6 +115,7 @@ document.addEventListener("click",event=>{
  const tab=event.target.closest('[data-tab="submissions"]');if(tab){loadQueue();return}
  const refresh=event.target.closest("#refresh-music-submissions");if(refresh){loadQueue();return}
  const action=event.target.closest("[data-review]");if(action){review(action);return}
+ const promotion=event.target.closest("[data-promotion-status]");if(promotion){updatePromotion(promotion);return}
  const appeal=event.target.closest("[data-appeal-decision]");if(appeal)reviewAppeal(appeal);
 });
 })();
