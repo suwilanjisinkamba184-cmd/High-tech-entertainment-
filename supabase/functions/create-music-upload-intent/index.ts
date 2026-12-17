@@ -73,7 +73,7 @@ Deno.serve(async(req)=>{
    ...item,
    audio_path:user.id+"/"+submissionId+"/audio/"+String(item.track_number).padStart(2,"0")+"-"+item.original_file_name
   }));
-  const expiresAt=new Date(Date.now()+20*60*1000).toISOString();
+  const expiresAt=new Date(Date.now()+2*60*60*1000).toISOString();
   const {error:insertError}=await admin.from("music_submission_upload_intents").insert({
    submission_id:submissionId,user_id:user.id,release_type:releaseType,
    artwork_path:artworkPath,expected_tracks:expectedTracks,status:"uploading",expires_at:expiresAt
@@ -89,7 +89,7 @@ Deno.serve(async(req)=>{
     const {data:signed,error}=await admin.storage.from("hte-music-submissions").createSignedUploadUrl(item.audio_path);
     if(error||!signed)throw new Error("Could not prepare a secure upload for track "+item.track_number+".");
     created.push({bucket:"hte-music-submissions",path:item.audio_path});
-    signedTracks.push({path:item.audio_path,token:signed.token});
+    signedTracks.push({path:item.audio_path,token:signed.token,original_file_name:item.original_file_name,file_size_bytes:item.file_size_bytes});
    }
    return reply({
     success:true,submission_id:submissionId,expires_at:expiresAt,
