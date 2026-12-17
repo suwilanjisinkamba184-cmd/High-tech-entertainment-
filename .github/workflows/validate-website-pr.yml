@@ -50,6 +50,7 @@ jobs:
           node --check assets/founder-music-submissions.js
           node --check assets/founder-command-centre.js
           node scripts/validate-music-submission-contracts.mjs
+          node scripts/validate-artist-publishing-contracts.mjs
           python scripts/validate-founder-studio-contracts.py
       - name: Build and validate GitHub Pages website
         run: bash scripts/build-website.sh
