@@ -7,6 +7,12 @@ on:
       - "supabase/functions/booking-notification/**"
       - "supabase/functions/public-booking-request/**"
       - "supabase/functions/elevenlabs-ad-studio/**"
+      - "supabase/functions/create-music-upload-intent/**"
+      - "supabase/functions/submit-music/**"
+      - "supabase/functions/review-music-submission/**"
+      - "supabase/functions/appeal-music-submission/**"
+      - "supabase/functions/request-music-promotion/**"
+      - "supabase/migrations/20261217223000_hte_private_music_submissions.sql"
       - ".github/workflows/deploy-remaining-edge-functions.yml"
   workflow_dispatch:
 
@@ -30,3 +36,8 @@ jobs:
           supabase functions deploy booking-notification --project-ref wqrxacjbsldbnoekbkbf --use-api --no-verify-jwt --yes
           supabase functions deploy public-booking-request --project-ref wqrxacjbsldbnoekbkbf --use-api --no-verify-jwt --yes
           supabase functions deploy elevenlabs-ad-studio --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
+          supabase functions deploy create-music-upload-intent --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
+          supabase functions deploy submit-music --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
+          supabase functions deploy review-music-submission --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
+          supabase functions deploy appeal-music-submission --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
+          supabase functions deploy request-music-promotion --project-ref wqrxacjbsldbnoekbkbf --use-api --yes
