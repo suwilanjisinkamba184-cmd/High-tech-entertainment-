@@ -9,6 +9,7 @@ cd "$ROOT"
 mkdir -p website/public
 cp high-tech-logo.svg website/public/high-tech-logo.svg
 cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
+cp hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
 
 # Pre-render published artist, release, track and video detail pages for search and discovery.
@@ -79,7 +80,7 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg images/brand/hte-universe-official-logo.jpg; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
@@ -106,7 +107,7 @@ required_homepage_markers = (
     "Music, business &amp; digital experiences",
     "from Africa to the world.",
     "topbar",
-    "high-tech-logo.svg",
+    "hte-universe-official-logo.jpg",
     "assets/app.js?v=",
     "One platform.",
     "Music &amp; Artists",
