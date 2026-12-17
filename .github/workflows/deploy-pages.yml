@@ -140,7 +140,7 @@ jobs:
           grep -q 'id="password-update-form"' account/index.html
           grep -Eq 'assets/app.js\?v=[0-9]+' account/index.html
           grep -q 'onAuthStateChange' assets/app.js
-          grep -q "rpc('hte_is_admin')" assets/app.js
+          grep -q "rpc('hte_my_role')" assets/app.js
           grep -q 'HTE_SUPABASE_CLIENT' assets/app.js
           grep -q 'window.HTE_SUPABASE_CLIENT' assets/admin-upload.js
           grep -q "client.rpc('hte_is_admin')" assets/admin-upload.js
