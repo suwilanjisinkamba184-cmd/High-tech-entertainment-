@@ -79,4 +79,16 @@ This is the single operational checklist for the HTE Universe recovery. All appl
 8. Verify production signer continuity and same-package in-place upgrade.
 9. Only then consider PR review/merge, deployment or APK publication. Each production action requires separate approval.
 
+## Website and Founder Studio recovery update — 17 December 2026
+
+- Replaced the public homepage, shared media navigation, service pages, music/video fallback artwork, account page, Founder Studio header/sidebar, app-download page and Music Spotlight logo references with the exact official asset already in the repository: `hte-universe-flutter/assets/brand/hte-universe-official-logo.webp`.
+- Both website build scripts now copy that asset to `website/public/images/brand/hte-universe-official-logo.webp`; legacy JPG logo files are no longer copied into the published website output. GitHub Pages remains the only host.
+- Added the public single/album music submission route and the private Founder Studio review queue. Uploads are free; the artist supplies release/track details, featured artists, artwork, producer/composer credits, label details and rights attestations. Files remain in private storage until founder approval.
+- Submission safeguards include verified email, scoped signed upload URLs, strict file-size/type/signature checks, SHA-256 exact-audio duplicate rejection, repeated release-metadata flags, a honeypot, minimum form-completion time and a three-release-per-account 24-hour limit. Automated flags are review signals, not proof of copyright infringement or ownership.
+- Founder review is restricted to the verified owner. Private submission RLS and storage read policies now exclude delegated admins; only the uploader and founder can access pending assets. Approval is the only path that copies files into the public catalogue.
+- Rejected submissions can be appealed. Promotion is optional and costs K75; scheduling requires payment status and a recorded written royalty-sharing agreement with artist consent. No royalty percentages have been invented or hard-coded; the agreed split must follow the current published HTE terms and be recorded in the written agreement.
+- The five music-submission Edge Functions are included in the post-merge deployment workflow, but they are not deployed to production yet. Migration `20261217223000_hte_private_music_submissions.sql` is also source-only and has not been applied to the live database. Do not expose the submission route publicly until the migration and functions are deployed and verified.
+- Supabase's latest project audit reports leaked-password protection disabled. This global Auth setting remains unchanged pending a separate decision because it affects registration and password-reset behavior. Performance checks show unused-index notices only; no indexes were removed.
+- Fresh website validation caught a malformed Astro icon attribute and a React default-prop ordering issue introduced during the logo replacement. Both source fixes are committed; the next website CI run must pass before this work is marked validated.
+
 **Current decision:** PR #239 remains open and draft. Android API validation is now PR-gated after the Flutter suite passes. No production signing, APK publication, Supabase deployment, merge or release is authorized.
