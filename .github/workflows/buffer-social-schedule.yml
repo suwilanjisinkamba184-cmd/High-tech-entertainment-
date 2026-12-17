@@ -28,7 +28,7 @@ jobs:
       BUFFER_ORGANIZATION_ID: "6b134b6ae8e723c54e34fec2"
       FACEBOOK_CHANNEL_ONE: "6b1356e48541f09ecb4d3af2"
       FACEBOOK_CHANNEL_TWO: "6b1356e48541f09ecb4d3af1"
-        DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       SCHEDULE_CRON: ${{ github.event.schedule || '' }}
     steps:
       - name: Check out HTE source
