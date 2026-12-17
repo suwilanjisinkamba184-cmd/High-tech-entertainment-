@@ -156,7 +156,7 @@ CREATE POLICY "Submitters and HTE reviewers read music submissions"
   ON public.music_submissions FOR SELECT TO authenticated
   USING (
     submitted_by = (SELECT auth.uid())
-    OR private.hte_has_role(ARRAY['owner','admin'])
+    OR private.hte_has_role(ARRAY['owner'])
   );
 
 DROP POLICY IF EXISTS "Submitters and HTE reviewers read submission tracks" ON public.music_submission_tracks;
@@ -168,7 +168,7 @@ CREATE POLICY "Submitters and HTE reviewers read submission tracks"
       WHERE s.id = submission_id
         AND (
           s.submitted_by = (SELECT auth.uid())
-          OR private.hte_has_role(ARRAY['owner','admin'])
+          OR private.hte_has_role(ARRAY['owner'])
         )
     )
   );
@@ -178,7 +178,7 @@ CREATE POLICY "Submitters and HTE reviewers read submission appeals"
   ON public.music_submission_appeals FOR SELECT TO authenticated
   USING (
     user_id = (SELECT auth.uid())
-    OR private.hte_has_role(ARRAY['owner','admin'])
+    OR private.hte_has_role(ARRAY['owner'])
   );
 
 DROP POLICY IF EXISTS "Submitters and HTE reviewers read submission activity" ON public.music_submission_activity;
@@ -190,7 +190,7 @@ CREATE POLICY "Submitters and HTE reviewers read submission activity"
       WHERE s.id = submission_id
         AND (
           s.submitted_by = (SELECT auth.uid())
-          OR private.hte_has_role(ARRAY['owner','admin'])
+          OR private.hte_has_role(ARRAY['owner'])
         )
     )
   );
@@ -235,7 +235,7 @@ CREATE POLICY "Submitters and HTE reviewers read private music submission files"
     bucket_id IN ('hte-music-submissions','hte-submission-artwork')
     AND (
       (storage.foldername(name))[1] = (SELECT auth.uid())::text
-      OR private.hte_has_role(ARRAY['owner','admin'])
+      OR private.hte_has_role(ARRAY['owner'])
     )
   );
 
