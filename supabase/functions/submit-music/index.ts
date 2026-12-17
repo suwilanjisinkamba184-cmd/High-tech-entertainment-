@@ -118,6 +118,13 @@ Deno.serve(async (req) => {
   }
   const artworkPath = cleanText(input.artwork_path,500);
   if (!safePath(artworkPath,userId,submissionId,"artwork")) return reply({ error: "Artwork must be uploaded to your private submission folder." },400,origin);
+  const {data:uploadIntent,error:intentError}=await admin.from("music_submission_upload_intents")
+    .select("*").eq("submission_id",submissionId).eq("user_id",userId).eq("status","uploading").maybeSingle();
+  if(intentError||!uploadIntent)return reply({error:"Your secure upload session was not found. Start the submission again."},409,origin);
+  if(new Date(uploadIntent.expires_at).getTime()<=Date.now())return reply({error:"Your secure upload session expired. Start the submission again."},410,origin);
+  if(uploadIntent.release_type!==releaseType||uploadIntent.artwork_path!==artworkPath||!Array.isArray(uploadIntent.expected_tracks)||uploadIntent.expected_tracks.length!==tracks.length){
+    return reply({error:"The submitted files do not match the secure upload session."},409,origin);
+  }
 
   const {count:dailyCount,error:countError} = await admin.from("music_submissions")
     .select("id",{count:"exact",head:true})
@@ -149,8 +156,11 @@ Deno.serve(async (req) => {
     const title = cleanText(item.title,180);
     const path = cleanText(item.audio_path,500);
     const originalName = cleanText(item.original_file_name,180);
+    const expected = uploadIntent.expected_tracks[index] as Record<string,unknown>;
     const ext = originalName.split(".").pop()?.toLowerCase() || "";
-    if (!title || !originalName || !safePath(path,userId,submissionId,"audio")) {
+    if (!title || !originalName || !safePath(path,userId,submissionId,"audio")
+        || path !== expected.audio_path || originalName !== expected.original_file_name
+        || Number(item.file_size_bytes) !== Number(expected.file_size_bytes)) {
       return reply({ error: "Track " + (index+1) + " is missing a title or valid private audio file." },400,origin);
     }
     if (!["mp3","m4a","wav","flac","ogg","aac"].includes(ext)) {
@@ -158,7 +168,7 @@ Deno.serve(async (req) => {
     }
     const {data:audioBlob,error:audioError} = await admin.storage.from("hte-music-submissions").download(path);
     if (audioError || !audioBlob) return reply({ error: "Track " + (index+1) + " could not be verified in private storage." },400,origin);
-    if (audioBlob.size < 1 || audioBlob.size > 50*1024*1024) return reply({ error: "Track " + (index+1) + " must be 50 MB or smaller." },413,origin);
+    if (audioBlob.size < 1 || audioBlob.size > 50*1024*1024 || audioBlob.size !== Number(expected.file_size_bytes)) return reply({ error: "Track " + (index+1) + " size does not match the secure upload intent." },413,origin);
     totalAudioBytes += audioBlob.size;
     if (totalAudioBytes > 150*1024*1024) return reply({ error: "The combined audio in one release must be 150 MB or smaller." },413,origin);
     const audioBytes = new Uint8Array(await audioBlob.arrayBuffer());
@@ -228,6 +238,7 @@ Deno.serve(async (req) => {
     event_type:"submitted",
     details:{release_type:releaseType,track_count:preparedTracks.length,risk_flags:riskFlags},
   });
+  await admin.from("music_submission_upload_intents").update({status:"submitted"}).eq("submission_id",submissionId).eq("status","uploading");
   return reply({
     success:true,
     submission:created,
