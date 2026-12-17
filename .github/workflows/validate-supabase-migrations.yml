@@ -58,7 +58,7 @@ jobs:
         with:
           deno-version: v2.6.0
 
-      - name: Type-check private artist music Edge Functions
+      - name: Type-check private music and Founder Studio Edge Functions
         run: |
           set -euo pipefail
           deno check supabase/functions/create-music-upload-intent/index.ts
@@ -66,6 +66,7 @@ jobs:
           deno check supabase/functions/appeal-music-submission/index.ts
           deno check supabase/functions/request-music-promotion/index.ts
           deno check supabase/functions/review-music-submission/index.ts
+          deno check supabase/functions/quarantine-orphan-media/index.ts
 
       - name: Start isolated local Supabase services
         run: supabase start
