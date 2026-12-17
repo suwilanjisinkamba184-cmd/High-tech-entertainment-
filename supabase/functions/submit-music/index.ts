@@ -80,6 +80,7 @@ Deno.serve(async (req) => {
   let input: Record<string,unknown>;
   try { input = await req.json(); } catch { return reply({ error: "Invalid submission data" },400,origin); }
   if (cleanText(input.website,200)) return reply({ error: "Submission rejected" },400,origin);
+  if (input.terms_accepted !== true) return reply({ error: "Accept the HTE music submission terms before submitting." },400,origin);
   const startedAt = Number(input.form_started_at || 0);
   if (!Number.isFinite(startedAt) || Date.now() - startedAt < 3000 || Date.now() - startedAt > 3_600_000) {
     return reply({ error: "Please review the form and try again." },400,origin);
@@ -94,15 +95,24 @@ Deno.serve(async (req) => {
   const primaryArtist = cleanText(input.primary_artist,180);
   const labelName = cleanText(input.label_name,180);
   const featuredArtists = cleanNames(input.featured_artists);
-  const rights = input.rights_declaration && typeof input.rights_declaration === "object"
+  const rawRights = input.rights_declaration && typeof input.rights_declaration === "object"
     ? input.rights_declaration as Record<string,unknown> : {};
+  const rights = {
+    master_rights_confirmed: rawRights.master_rights_confirmed === true,
+    composition_rights_confirmed: rawRights.composition_rights_confirmed === true,
+    performer_consents_confirmed: rawRights.performer_consents_confirmed === true,
+    artwork_rights_confirmed: rawRights.artwork_rights_confirmed === true,
+    sample_clearance_confirmed: rawRights.sample_clearance_confirmed === true,
+    label_authorized: rawRights.label_authorized === true,
+  };
   const tracks = Array.isArray(input.tracks) ? input.tracks.slice(0,30) as Record<string,unknown>[] : [];
   if (!releaseType || !releaseTitle || !primaryArtist) return reply({ error: "Release type, release title and primary artist are required." },400,origin);
   if ((releaseType === "single" && tracks.length !== 1) || (releaseType === "album" && (tracks.length < 2 || tracks.length > 30))) {
     return reply({ error: releaseType === "single" ? "A single must contain exactly one track." : "An album must contain between 2 and 30 tracks." },400,origin);
   }
   const requiredRights = ["master_rights_confirmed","composition_rights_confirmed","performer_consents_confirmed","artwork_rights_confirmed","sample_clearance_confirmed"];
-  if (requiredRights.some((key) => rights[key] !== true) || (labelName && rights.label_authorized !== true)) {
+  const hasNamedLabel = !!labelName || tracks.some((item) => !!cleanText(item.record_label,180));
+  if (requiredRights.some((key) => rights[key] !== true) || (hasNamedLabel && rights.label_authorized !== true)) {
     return reply({ error: "Confirm the music, composition, performer, artwork and applicable label permissions before submitting." },400,origin);
   }
   const artworkPath = cleanText(input.artwork_path,500);
@@ -161,6 +171,10 @@ Deno.serve(async (req) => {
     const mimeByExt: Record<string,string> = {
       mp3:"audio/mpeg",m4a:"audio/mp4",wav:"audio/wav",flac:"audio/flac",ogg:"audio/ogg",aac:"audio/aac",
     };
+    const isrc = cleanText(item.isrc,12).toUpperCase();
+    if (isrc && !/^[A-Z]{2}[A-Z0-9]{3}[0-9]{7}$/.test(isrc)) {
+      return reply({ error: "Track " + (index+1) + " has an invalid ISRC. Use the 12-character international recording code." },400,origin);
+    }
     preparedTracks.push({
       track_number:index+1,
       title,
@@ -173,7 +187,7 @@ Deno.serve(async (req) => {
       composer_credits:cleanNames(item.composer_credits),
       featured_artists:cleanNames(item.featured_artists),
       record_label:cleanText(item.record_label,180) || labelName || null,
-      isrc:cleanText(item.isrc,12) || null,
+      isrc:isrc || null,
     });
   }
 
