@@ -32,6 +32,9 @@ Deno.serve(async(req)=>{
  const userClient=createClient(ctx.url,anon,{auth:{persistSession:false,autoRefreshToken:false},global:{headers:{Authorization:authorization}}});
  const {data:role,error:roleError}=await userClient.rpc("hte_my_role");
  if(roleError||role!=="owner")return reply({error:"Only the founder account can review music submissions."},403,origin);
+ const auditFounderAction=async(action:string,entityId:string,details:Record<string,unknown>={})=>{
+  try{const {error}=await admin.from("hte_admin_audit_log").insert({actor_id:user.id,action,entity_type:"music_submission",entity_id:entityId,details});if(error)console.warn("HTE founder audit event was not stored",error.message)}catch(error){console.warn("HTE founder audit write failed",error)}
+ };
  let body:Record<string,unknown>;try{body=await req.json()}catch{return reply({error:"Invalid review request"},400,origin)}
  const action=String(body.action||"review");
  if(action==="confirm_royalty_terms"){
@@ -45,6 +48,7 @@ Deno.serve(async(req)=>{
   }).eq("id",submissionId).eq("promotion_status","paid").select("id,royalty_terms_confirmed,royalty_terms_reference").maybeSingle();
   if(updateError||!updated)return reply({error:"Royalty agreement confirmation could not be saved."},409,origin);
   await admin.from("music_submission_activity").insert({submission_id:submissionId,actor_id:user.id,event_type:"royalty_terms_confirmed",details:{agreement_reference:reference,artist_agreed:true}});
+  await auditFounderAction("music_submission.royalty_terms_confirmed",submissionId,{artist_agreed:true});
   return reply({success:true,royalty_terms:updated},200,origin);
  }
  if(action==="promotion_status"){
@@ -61,6 +65,7 @@ Deno.serve(async(req)=>{
   }).eq("id",submissionId).eq("promotion_status",submission.promotion_status).select("id,promotion_status,promotion_fee_zmw").maybeSingle();
   if(updateError||!updated)return reply({error:"Promotion status could not be updated. Refresh and retry."},409,origin);
   await admin.from("music_submission_activity").insert({submission_id:submissionId,actor_id:user.id,event_type:"promotion_updated",details:{from:submission.promotion_status,to:nextStatus,note}});
+  await auditFounderAction("music_submission.promotion_updated",submissionId,{from:submission.promotion_status,to:nextStatus});
   return reply({success:true,promotion:updated},200,origin);
  }
  if(action==="review_appeal"){
@@ -79,6 +84,7 @@ Deno.serve(async(req)=>{
    if(reopenError)return reply({error:"Appeal recorded but the submission could not be reopened."},500,origin);
   }
   await admin.from("music_submission_activity").insert({submission_id:appeal.submission_id,actor_id:user.id,event_type:"appeal_reviewed",details:{appeal_id:appealId,decision,note}});
+  await auditFounderAction("music_submission.appeal_reviewed",appeal.submission_id,{appeal_id:appealId,decision});
   return reply({success:true,status:decision},200,origin);
  }
  const submissionId=String(body.submission_id||""),decision=String(body.decision||""),note=String(body.note||"").trim().slice(0,2000);
@@ -94,6 +100,7 @@ Deno.serve(async(req)=>{
    _submission_id:submissionId,_reviewer_id:user.id,_decision:decision,_decision_note:note,_artwork_url:null,_published_tracks:[]
   });
   if(rpcError)return reply({error:rpcError.message||"The review decision could not be saved."},500,origin);
+  await auditFounderAction("music_submission."+decision,submissionId,{status:decision,note_provided:!!note});
   return reply({success:true,result},200,origin);
  }
  const uploaded:{bucket:string;path:string}[]=[];
@@ -132,6 +139,7 @@ Deno.serve(async(req)=>{
    _artwork_url:artworkUrl,_published_tracks:publishedTracks
   });
   if(rpcError)throw rpcError;
+  await auditFounderAction("music_submission.approved",submissionId,{status:"approved",published_track_count:publishedTracks.length});
   return reply({success:true,result},200,origin);
  }catch(error){
   for(const item of uploaded){
