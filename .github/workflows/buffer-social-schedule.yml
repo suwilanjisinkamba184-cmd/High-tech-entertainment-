@@ -130,15 +130,93 @@ jobs:
               raise SystemExit("Buffer API key cannot access all configured channels: " + ", ".join(missing))
           print("Buffer API authentication and all three channel permissions verified.")
 
-          captions = {
-              "08:30": "Start your day with new sounds and fresh creative energy. Discover High-Tech Entertainment — music, beats, production and beyond. " ,
-              "12:00": "Midday inspiration from High-Tech Entertainment. Need beats, music production or artist promotion? Connect with our team. ",
-              "14:00": "Your sound deserves a bigger stage. High-Tech Entertainment brings music, creativity and connection together. ",
-              "16:00": "Behind every great track is a bold idea. Create, record and elevate with High-Tech Entertainment. ",
-              "18:00": "Evening soundtrack: discover music, beats and production from High-Tech Entertainment. Your sound. Your story. ",
-              "22:00": "Before the day ends, make room for your next big sound. High-Tech Entertainment — Music. Beats. Production. Beyond. ",
+          # Build the daily promotion from published HTE catalogue data only.
+          # supabase-config.js contains the public publishable key, never a service-role key.
+          import re
+          config_text = pathlib.Path("supabase-config.js").read_text(encoding="utf-8")
+          supabase_url = re.search(r"url:\\s*['\\"]([^'\\"]+)['\\"]", config_text)
+          publishable_key = re.search(r"publishableKey:\\s*['\\"]([^'\\"]+)['\\"]", config_text)
+          if not supabase_url or not publishable_key:
+              raise SystemExit("Public Supabase configuration is missing; refusing to compose an unverified artist promotion.")
+          supabase_headers = {
+              "apikey": publishable_key.group(1),
+              "Authorization": "Bearer " + publishable_key.group(1),
+              "Accept": "application/json",
           }
-          text = captions[slot_local] + "Explore: https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
+
+          def public_rows(table, params):
+              response = requests.get(
+                  supabase_url.group(1).rstrip("/") + "/rest/v1/" + table,
+                  headers=supabase_headers,
+                  params=params,
+                  timeout=30,
+              )
+              response.raise_for_status()
+              rows = response.json()
+              if not isinstance(rows, list):
+                  raise RuntimeError("Supabase returned invalid published catalogue data for " + table)
+              return rows
+
+          artists = public_rows("artists", {
+              "select": "id,name,slug,youtube_url,spotify_url",
+              "is_published": "eq.true",
+              "order": "name.asc",
+              "limit": "200",
+          })
+          tracks = public_rows("tracks", {
+              "select": "id,title,artist_id,source_url,source_platform,created_at",
+              "is_published": "eq.true",
+              "order": "created_at.desc",
+              "limit": "500",
+          })
+
+          def valid_https(value):
+              from urllib.parse import urlparse
+              parsed = urlparse(str(value or "").strip())
+              return parsed.scheme == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
+
+          eligible = [
+              artist for artist in artists
+              if artist.get("id") and artist.get("slug") and
+              (valid_https(artist.get("youtube_url")) or valid_https(artist.get("spotify_url")))
+          ]
+          artist_promo = None
+          if eligible:
+              # Rotate deterministically so the same artist is not selected every day.
+              artist_index = (now_local.date() - datetime.date(2026, 12, 17)).days % len(eligible)
+              selected_artist = eligible[artist_index]
+              selected_track = next(
+                  (track for track in tracks if str(track.get("artist_id") or "") == str(selected_artist["id"])),
+                  None,
+              )
+              from urllib.parse import quote
+              profile_url = (
+                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
+                  + "artists/" + quote(str(selected_artist["id"]) + "-" + str(selected_artist["slug"]), safe="-") + "/"
+              )
+              parts = [f"Discover {selected_artist['name']} on HTE Universe."]
+              if selected_track and selected_track.get("title"):
+                  parts.append("Featured track: " + str(selected_track["title"]) + ".")
+              parts.append("Artist page: " + profile_url)
+              if valid_https(selected_artist.get("spotify_url")):
+                  parts.append("Listen on Spotify: " + selected_artist["spotify_url"])
+              if valid_https(selected_artist.get("youtube_url")):
+                  parts.append("Watch on YouTube: " + selected_artist["youtube_url"])
+              if selected_track and valid_https(selected_track.get("source_url")):
+                  parts.append("Listen to the featured track: " + selected_track["source_url"])
+              parts.append("Music. Beats. Production. Beyond.")
+              artist_promo = " ".join(parts)
+
+          if artist_promo:
+              text = artist_promo
+              print("Prepared an artist-linked promotion from published catalogue data:", selected_artist["name"])
+          else:
+              text = (
+                  "Discover music, beats and production from High-Tech Entertainment. "
+                  "Explore our artist catalogue and official releases: "
+                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
+              )
+              print("No published artist profile has a verified external link; using the HTE catalogue fallback.")
 
           if dry_run:
               print("DRY RUN: no Buffer posts or uploads will be created.")
