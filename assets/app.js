@@ -287,7 +287,7 @@ async function grantFounderStudioAccess(form){
  const {error}=await withTimeout(db.rpc('hte_assign_role_by_email',{_email:email,_role:'admin',_active:true}),12000,'Access grant request timed out.');
  if(error)throw error;
  form.reset();
- if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('access.admin_granted','user',email,{role:'admin'});notice($('#founder-access-status'),'Founder Studio access granted to the approved account.','success');
+ if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('access.admin_granted','user',null,{role:'admin'});notice($('#founder-access-status'),'Founder Studio access granted to the approved account.','success');
  await loadFounderAccess();
 }
 async function updateFounderStudioAccess(button){
