@@ -7,14 +7,14 @@ void main() {
     testWidgets(
       'shows the entry only when the owner role is confirmed',
       (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: HteFounderStudioEntry(loadRole: () async => 'owner'),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HteFounderStudioEntry(loadRole: () async => 'owner'),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('Founder Studio'), findsOneWidget);
       },
@@ -23,14 +23,14 @@ void main() {
     testWidgets(
       'hides the entry for non-owner accounts',
       (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: HteFounderStudioEntry(loadRole: () async => 'member'),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HteFounderStudioEntry(loadRole: () async => 'member'),
+            ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('Founder Studio'), findsNothing);
       },
@@ -39,16 +39,16 @@ void main() {
     testWidgets(
       'fails closed when role lookup fails',
       (tester) async {
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: HteFounderStudioEntry(
-              loadRole: () async => throw StateError('role unavailable'),
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: HteFounderStudioEntry(
+                loadRole: () async => throw StateError('role unavailable'),
+              ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.pumpAndSettle();
 
         expect(find.text('Founder Studio'), findsNothing);
       },
