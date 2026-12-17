@@ -134,8 +134,8 @@ jobs:
           # supabase-config.js contains the public publishable key, never a service-role key.
           import re
           config_text = pathlib.Path("supabase-config.js").read_text(encoding="utf-8")
-          supabase_url = re.search(r"url:\\s*['\\"]([^'\\"]+)['\\"]", config_text)
-          publishable_key = re.search(r"publishableKey:\\s*['\\"]([^'\\"]+)['\\"]", config_text)
+          supabase_url = re.search(r"url:\s*'([^']+)'", config_text)
+          publishable_key = re.search(r"publishableKey:\s*'([^']+)'", config_text)
           if not supabase_url or not publishable_key:
               raise SystemExit("Public Supabase configuration is missing; refusing to compose an unverified artist promotion.")
           supabase_headers = {
