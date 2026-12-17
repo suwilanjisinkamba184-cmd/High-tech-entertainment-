@@ -24,7 +24,7 @@ async function uploadArtistArtwork(id,button){
      let existing=null;try{const check=await db.from('artists').select('id').eq('id',id).eq('image_url',imageUrl).maybeSingle();if(check.error)throw check.error;existing=check.data}catch(verifyError){keepUploaded=true;throw new Error('The artwork save result could not be verified. The uploaded image was retained to protect the artist profile. Refresh and check the profile before retrying.')}
      if(!existing)throw updateError;
     }
-    path='';button.textContent='Artwork saved';setTimeout(()=>location.reload(),500);
+    path='';if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('catalogue.artist_artwork_updated','artist',id,{file_size_bytes:file.size});button.textContent='Artwork saved';setTimeout(()=>location.reload(),500);
    }catch(error){
     if(path&&!keepUploaded){try{const {error:cleanupError}=await db.storage.from('hte-artwork').remove([path]);if(cleanupError)console.warn('HTE artist artwork cleanup failed',cleanupError)}catch(cleanupError){console.warn('HTE artist artwork cleanup failed',cleanupError)}}
     button.disabled=keepUploaded;button.textContent=keepUploaded?'Check save status':label;alert(error.message||'Artist artwork could not be saved.');
@@ -52,7 +52,7 @@ async function uploadDownloadJingle(file,status){
   let current=null;try{const check=await db.from('hte_download_branding_settings').select('jingle_url,is_active').eq('id',1).maybeSingle();if(check.error)throw check.error;current=check.data}catch(verifyError){throw new Error('The jingle settings save result could not be verified. The uploaded file was retained to protect active branding. Refresh and check settings before retrying.')}
   if(current?.jingle_url!==jingleUrl||current?.is_active!==true){const {error:cleanupError}=await db.storage.from('hte-audio').remove([stored.path]);if(cleanupError)console.warn('HTE jingle cleanup failed',cleanupError);throw saveError}
  }
- status.textContent='HTE download jingle is active. New eligible downloads will include it before the song.';
+ if(window.HTEFounderStudioAudit)await window.HTEFounderStudioAudit('settings.download_jingle_updated','download_branding',1,{active:true});status.textContent='HTE download jingle is active. New eligible downloads will include it before the song.';
  status.className='status success';
 }
 async function loadBrandingSettings(){
