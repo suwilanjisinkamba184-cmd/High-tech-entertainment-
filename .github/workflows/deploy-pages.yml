@@ -110,6 +110,8 @@ jobs:
           test -s supabase/functions/appeal-music-submission/index.ts
           test -s supabase/functions/request-music-promotion/index.ts
           test -s supabase/functions/review-music-submission/index.ts
+          test -s supabase/functions/quarantine-orphan-media/index.ts
+          test -s supabase/migrations/20261217220000_founder_studio_operations.sql
           test -s supabase/migrations/20261217223000_hte_private_music_submissions.sql
           test -s scripts/validate-music-submission-contracts.mjs
           node scripts/validate-music-submission-contracts.mjs
