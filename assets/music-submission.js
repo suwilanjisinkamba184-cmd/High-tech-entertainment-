@@ -23,7 +23,7 @@ function addTrack(index){
  '<label>Featured artists<input data-track-features maxlength="500" placeholder="Names, separated by commas"></label>'+
  '<label>Record label for this track<input data-track-label maxlength="180" placeholder="Optional if already stated above"></label>'+
  '<label class="full">ISRC <span class="small">(optional)</span><input data-track-isrc maxlength="12" placeholder="International Standard Recording Code"></label>';
- row.querySelector(".remove-track")?.addEventListener("click",()=>{row.remove();renumberTracks()});
+ row.querySelector(".remove-track")?.addEventListener("click",()=>{row.remove();renumberTracks();updateLabelRights()});
  trackHost.append(row);
 }
 function renumberTracks(){[...trackHost.children].forEach((row,i)=>{row.querySelector(".track-row-head strong").textContent="TRACK "+(i+1);const remove=row.querySelector(".remove-track");if(i===0&&remove)remove.remove();else if(i>0&&!remove){const b=document.createElement("button");b.type="button";b.className="remove-track";b.textContent="Remove track";b.addEventListener("click",()=>{row.remove();renumberTracks()});row.querySelector(".track-row-head").append(b)}})}
