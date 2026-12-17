@@ -41,7 +41,7 @@ class HteMediaPlaybackIntegrationTest {
         var controller: MediaController? = null
 
         try {
-            writeTestWav(testAudio, durationSeconds = 4)
+            writeTestWav(testAudio, durationSeconds = 120)
             val connectedController = connection.get(10, TimeUnit.SECONDS)
             controller = connectedController
 
@@ -82,6 +82,10 @@ class HteMediaPlaybackIntegrationTest {
             instrumentation.runOnMainSync { stillPlaying.set(connectedController.isPlaying) }
             assertTrue("Audio playback stopped when the activity entered the background.", stillPlaying.get())
 
+            // The emulator can take tens of seconds to transition the Activity lifecycle.
+            // Keep the fixture alive through that transition, then seek near its end so
+            // completion remains deterministic and within the test timeout.
+            instrumentation.runOnMainSync { connectedController.seekTo(119_000L) }
             assertTrue("Local test audio did not reach STATE_ENDED.", ended.await(10, TimeUnit.SECONDS))
             assertNull("Media3 failed while playing the test audio.", playbackError.get())
 
