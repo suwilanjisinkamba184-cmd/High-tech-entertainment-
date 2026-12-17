@@ -40,5 +40,8 @@ jobs:
           node --check assets/app.js
           node --check assets/videos.js
           node --check assets/experience.js
+          node --check assets/music-submission.js
+          node --check assets/founder-music-submissions.js
+          node scripts/validate-music-submission-contracts.mjs
       - name: Build and validate GitHub Pages website
         run: bash scripts/build-website.sh
