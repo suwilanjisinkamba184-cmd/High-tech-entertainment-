@@ -97,6 +97,21 @@ jobs:
           grep -q 'className="required-label"' website/src/components/PublicBookingForm.tsx
           grep -q 'class="required-label"' website/src/pages/index.astro
           grep -q '.required-label' website/src/styles/global.css
+          test -s website/src/pages/submit-music/index.astro
+          test -s assets/music-submission.js
+          test -s assets/founder-music-submissions.js
+          test -s assets/founder-music-submissions.css
+          test -s supabase/functions/submit-music/index.ts
+          test -s supabase/functions/appeal-music-submission/index.ts
+          test -s supabase/functions/request-music-promotion/index.ts
+          test -s supabase/functions/review-music-submission/index.ts
+          test -s supabase/migrations/20261217223000_hte_private_music_submissions.sql
+          test -s scripts/validate-music-submission-contracts.mjs
+          node scripts/validate-music-submission-contracts.mjs
+          node --check assets/music-submission.js
+          node --check assets/founder-music-submissions.js
+          grep -q 'submit-music/' website/src/components/PublicPageNav.astro
+          grep -q 'Submit music' website/src/pages/index.astro
           test -s website/src/pages/videos/index.astro
           test -s website/src/pages/videos/'[id]-[slug].astro'
           grep -q "videos: await fetchPublic('videos'" scripts/generate-public-seo-data.mjs
