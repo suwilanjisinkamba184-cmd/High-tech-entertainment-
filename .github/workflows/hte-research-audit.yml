@@ -15,6 +15,11 @@ on:
     - cron: '10 19 * * *' # 21:10 CAT
     - cron: '0 20 * * *' # 22:00 CAT
   workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/maintenance/**'
+      - '.github/workflows/hte-research-audit.yml'
+      - 'docs/maintenance/**'
 
 permissions:
   contents: read
@@ -31,13 +36,15 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Validate audit script syntax
+        run: node --check scripts/maintenance/research-audit.mjs
       - name: Run read-only research audit
         run: node scripts/maintenance/research-audit.mjs
       - name: Upload audit report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: hte-research-audit-\${{ github.run_id }}
+          name: hte-research-audit-${{ github.run_id }}
           path: maintenance-reports/
           if-no-files-found: warn
           retention-days: 30
