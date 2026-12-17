@@ -8,7 +8,7 @@ const headers = (origin: string | null) => ({
 });
 const reply = (body: unknown,status=200,origin: string|null=null) =>
   new Response(JSON.stringify(body),{status,headers:{...headers(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
-async function clients(req: Request) {
+async function clients(req: Request): Promise<any> {
   const origin=req.headers.get("Origin");
   if(origin&&!origins.has(origin)) return {error:reply({error:"Origin not allowed"},403,origin)};
   const url=Deno.env.get("SUPABASE_URL"),service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
