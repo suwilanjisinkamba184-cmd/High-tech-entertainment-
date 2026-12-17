@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - "supabase/tests/**"
       - "supabase/config.toml"
       - ".github/workflows/validate-supabase-migrations.yml"
@@ -21,8 +22,10 @@ permissions:
   contents: read
 
 concurrency:
-  group: supabase-migration-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Every run gets an isolated hosted runner and local database stack. Do not
+  # cancel an in-flight migration replay when push and pull_request events overlap.
+  group: supabase-migration-validation-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   replay-and-test:
