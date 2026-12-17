@@ -39,7 +39,7 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       <div class="discovery-group"><p class="eyebrow">LATEST RELEASES</p><h2>Browse official releases</h2><ul>{featuredReleases.map(release=><li><a href={base+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title,'release')+'/'}>{release.title}</a>{release.release_date?' · '+release.release_date:''}</li>)}</ul></div>
       <div class="discovery-group"><p class="eyebrow">TRACK CATALOGUE</p><h2>Find individual tracks</h2><ul>{featuredTracks.map(track=><li><a href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title,'track')+'/'}>{track.title}</a>{track.artist?' · '+track.artist:''}{track.genre?' · '+track.genre:''}</li>)}</ul></div>
     </section>
-    <PublicCatalogue client:load base={base} logoSrc={base + "hte-universe-logo.jpg"} />
+    <PublicCatalogue client:load base={base} logoSrc={base + "images/brand/hte-universe-official-logo.webp"} />
   </main>
 </SiteLayout>
 <style>
