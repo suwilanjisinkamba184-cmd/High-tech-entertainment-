@@ -51,6 +51,10 @@ CREATE TABLE IF NOT EXISTS public.music_submissions (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.music_submissions
+  ADD COLUMN IF NOT EXISTS royalty_terms_confirmed boolean NOT NULL DEFAULT false,
+  ADD COLUMN IF NOT EXISTS royalty_terms_reference text;
+
 CREATE TABLE IF NOT EXISTS public.music_submission_tracks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   submission_id uuid NOT NULL REFERENCES public.music_submissions(id) ON DELETE CASCADE,
@@ -94,7 +98,7 @@ CREATE TABLE IF NOT EXISTS public.music_submission_activity (
   submission_id uuid NOT NULL REFERENCES public.music_submissions(id) ON DELETE CASCADE,
   actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   event_type text NOT NULL CHECK (event_type IN (
-    'submitted','reviewed','appealed','appeal_reviewed','promotion_requested','promotion_updated','cancelled'
+    'submitted','reviewed','appealed','appeal_reviewed','promotion_requested','promotion_updated','royalty_terms_confirmed','cancelled'
   )),
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
