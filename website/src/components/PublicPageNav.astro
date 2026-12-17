@@ -12,7 +12,7 @@ const links = [
 <header class="hte-media-nav">
   <a class="hte-media-brand" href={base} aria-label="HTE Universe home">
     <img src={base + 'images/brand/hte-universe-official-logo.webp'} alt="HTE Universe" width="42" height="42" />
-    <span><strong>HTE UNIVERSE</strong><small>HIGH-TECH ENTERTAINMENT</small></span>
+    <span><strong>HTE UNIVERSE</strong><small>MUSIC · BEATS · PRODUCTION · BEYOND</small></span>
   </a>
   <nav class="hte-media-links" aria-label="Main navigation">
     {links.map(link => <a href={link.href} class:list={{ active: active === link.key }} aria-current={active === link.key ? 'page' : undefined}>{link.label}</a>)}
