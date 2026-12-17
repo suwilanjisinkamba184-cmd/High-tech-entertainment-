@@ -47,7 +47,7 @@ function reply(body: unknown, status: number, origin: string | null) {
 }
 
 async function hasReference(admin: ReturnType<typeof createClient>, table: string, column: string, fileName: string) {
-  const { data, error } = await admin.from(table).select("id").like(column, `%${fileName}%`).limit(1);
+  const { data, error } = await admin.from(table).select(column).like(column, `%${fileName}%`).limit(1);
   if (error) throw new Error(`Could not verify ${table}.${column} references: ${error.message}`);
   return (data || []).length > 0;
 }
@@ -98,6 +98,7 @@ Deno.serve(async (req) => {
   if (bucketError) return reply({ error: "Could not verify the private quarantine bucket" }, 503, origin);
   const quarantineBucket = (buckets || []).find((bucket) => bucket.name === destinationBucket);
   if (!quarantineBucket || quarantineBucket.public !== false) return reply({ error: "The quarantine destination is missing or is not private" }, 503, origin);
+  const destinationLimit = Number(quarantineBucket.file_size_limit || 0);
 
   const plan = [];
   for (const item of orphanAllowlist) {
@@ -132,6 +133,10 @@ Deno.serve(async (req) => {
       plan.push({ file: item.fileName, status: "size_changed", expected_bytes: item.expectedBytes, actual_bytes: size });
       continue;
     }
+    if (destinationLimit && item.expectedBytes > destinationLimit) {
+      plan.push({ file: item.fileName, status: "destination_limit_exceeded", limit_bytes: destinationLimit });
+      continue;
+    }
     plan.push({
       file: item.fileName,
       status: "ready",
@@ -142,7 +147,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (plan.some((item) => item.status === "referenced" || item.status === "size_changed" || item.status === "destination_exists")) {
+  if (plan.some((item) => item.status === "referenced" || item.status === "size_changed" || item.status === "destination_exists" || item.status === "destination_limit_exceeded")) {
     return reply({ success: false, applied: false, items: plan, error: "At least one object failed the safety checks; no files were moved." }, 409, origin);
   }
   if (!apply) return reply({ success: true, applied: false, items: plan, message: "Dry run only. No storage objects were moved." }, 200, origin);
