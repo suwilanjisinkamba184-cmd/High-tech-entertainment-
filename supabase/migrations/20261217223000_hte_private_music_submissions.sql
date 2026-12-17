@@ -220,6 +220,44 @@ CREATE POLICY "Submitters and HTE reviewers read private music submission files"
     )
   );
 
+-- Permit users to clean up only orphaned uploads. Once an object is attached
+-- to a submission, the uploader cannot remove or replace it.
+CREATE OR REPLACE FUNCTION private.hte_can_delete_unsubmitted_music_object(
+  _bucket_id text,
+  _object_name text
+)
+RETURNS boolean
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+  SELECT
+    (storage.foldername(_object_name))[1] = (SELECT auth.uid())::text
+    AND CASE
+      WHEN _bucket_id = 'hte-music-submissions' THEN NOT EXISTS (
+        SELECT 1 FROM public.music_submission_tracks t WHERE t.audio_path = _object_name
+      )
+      WHEN _bucket_id = 'hte-submission-artwork' THEN NOT EXISTS (
+        SELECT 1 FROM public.music_submissions s WHERE s.artwork_path = _object_name
+      )
+      ELSE false
+    END;
+$function$;
+
+REVOKE ALL ON FUNCTION private.hte_can_delete_unsubmitted_music_object(text,text)
+  FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION private.hte_can_delete_unsubmitted_music_object(text,text)
+  TO authenticated;
+
+DROP POLICY IF EXISTS "Users clean up only unsubmitted private music files" ON storage.objects;
+CREATE POLICY "Users clean up only unsubmitted private music files"
+  ON storage.objects FOR DELETE TO authenticated
+  USING (
+    bucket_id IN ('hte-music-submissions','hte-submission-artwork')
+    AND private.hte_can_delete_unsubmitted_music_object(bucket_id,name)
+  );
+
 -- Only the verified founder can finalize a submission and create public catalogue rows.
 CREATE OR REPLACE FUNCTION public.hte_finalize_music_submission(
   _submission_id uuid,
