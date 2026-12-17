@@ -36,7 +36,7 @@ permissions:
 concurrency:
   group: hte-universe-android-${{ github.ref }}
   # New PR commits supersede stale validation runs; production runs are never auto-cancelled.
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: false
 
 jobs:
   flutter-validation:
