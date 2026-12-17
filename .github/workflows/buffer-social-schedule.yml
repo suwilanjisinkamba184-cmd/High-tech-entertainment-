@@ -1,9 +1,9 @@
-name: HTE Buffer Social Publishing Schedule
+name: HTE Daily Facebook Promotion Schedule
 
 on:
   schedule:
-    # One weekday posting slot at 12:00 Africa/Lusaka; avoid repeated daily blasts.
-    - cron: "55 9 * * 1-5"
+    # One daily Facebook promotion slot at 18:30 Africa/Lusaka; weekly video assets remain review-only.
+    - cron: "30 16 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -28,8 +28,7 @@ jobs:
       BUFFER_ORGANIZATION_ID: "6b134b6ae8e723c54e34fec2"
       FACEBOOK_CHANNEL_ONE: "6b1356e48541f09ecb4d3af2"
       FACEBOOK_CHANNEL_TWO: "6b1356e48541f09ecb4d3af1"
-      YOUTUBE_CHANNEL: "6b13521d8541f09ecb4cc198"
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+        DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
       SCHEDULE_CRON: ${{ github.event.schedule || '' }}
     steps:
       - name: Check out HTE source
@@ -43,13 +42,22 @@ jobs:
           python -m pip install Pillow cairosvg requests
 
       - name: Render weekly HTE promo video (Mondays only)
-        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '55 9 * * 1-5') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 16 * * *') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
         run: |
           if [[ "$(TZ=Africa/Lusaka date +%u)" == "1" ]]; then
             python scripts/create_daily_marketing_video.py
           else
-            echo "YouTube promotional video generation runs on Mondays only."
+            echo "Weekly promo video generation runs on Mondays only; it is not published automatically."
           fi
+
+      - name: Save weekly HTE promo video for approval
+        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 16 * * *') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hte-weekly-promo-video
+          path: output/*.mp4
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Validate Buffer API access and schedule content
         env:
@@ -65,24 +73,23 @@ jobs:
               raise SystemExit("BUFFER_API_KEY secret is missing.")
           org = os.environ["BUFFER_ORGANIZATION_ID"]
           fb_channels = [os.environ["FACEBOOK_CHANNEL_ONE"], os.environ["FACEBOOK_CHANNEL_TWO"]]
-          yt_channel = os.environ["YOUTUBE_CHANNEL"]
           dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
           cron = os.environ.get("SCHEDULE_CRON", "")
 
           from zoneinfo import ZoneInfo
           local_tz = ZoneInfo("Africa/Lusaka")
           slots = {
-              "55 9 * * 1-5": "12:00",
+              "30 16 * * *": "18:30",
           }
           if cron not in slots:
               if not dry_run and os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
                   raise SystemExit("Unknown schedule trigger; refusing to publish.")
-              slot_local = "12:00"
+              slot_local = "18:30"
           else:
               slot_local = slots[cron]
 
           # Build the scheduled instant in Africa/Lusaka first, then convert it
-          # to UTC for Buffer. Manual publish is scheduled five minutes ahead;
+          # to UTC for Buffer. Manual Facebook publish is scheduled five minutes ahead;
           # scheduled runs more than ten minutes late are skipped.
           now_local = datetime.datetime.now(local_tz)
           if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
@@ -124,11 +131,11 @@ jobs:
           channel_data = graphql(channel_query)
           channels = channel_data.get("channels", [])
           available = {c["id"]: c for c in channels}
-          required = fb_channels + [yt_channel]
+          required = fb_channels
           missing = [channel for channel in required if channel not in available]
           if missing:
               raise SystemExit("Buffer API key cannot access all configured channels: " + ", ".join(missing))
-          print("Buffer API authentication and all three channel permissions verified.")
+          print("Buffer API authentication and both Facebook Page permissions verified.")
 
           # Build the daily promotion from published HTE catalogue data only.
           # supabase-config.js contains the public publishable key, never a service-role key.
@@ -170,15 +177,18 @@ jobs:
               "limit": "500",
           })
 
-          def valid_https(value):
+          def valid_https(value, allowed_hosts):
               from urllib.parse import urlparse
               parsed = urlparse(str(value or "").strip())
-              return parsed.scheme == "https" and bool(parsed.netloc) and not parsed.username and not parsed.password
+              if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
+                  return False
+              host = (parsed.hostname or "").lower()
+              return any(host == domain or host.endswith("." + domain) for domain in allowed_hosts)
 
           eligible = [
               artist for artist in artists
               if artist.get("id") and artist.get("slug") and
-              (valid_https(artist.get("youtube_url")) or valid_https(artist.get("spotify_url")))
+              (valid_https(artist.get("youtube_url"), {"youtube.com", "youtu.be"}) or valid_https(artist.get("spotify_url"), {"spotify.com"}))
           ]
           artist_promo = None
           if eligible:
@@ -189,24 +199,20 @@ jobs:
                   (track for track in tracks if str(track.get("artist_id") or "") == str(selected_artist["id"])),
                   None,
               )
-              import unicodedata
               from urllib.parse import quote
-              normalized_name = unicodedata.normalize("NFKD", str(selected_artist["name"]))
-              normalized_name = "".join(char for char in normalized_name if not unicodedata.combining(char)).lower()
-              route_slug = re.sub(r"[^a-z0-9]+", "-", normalized_name).strip("-")[:70] or "artist"
               profile_url = (
                   "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
-                  + "artists/" + quote(str(selected_artist["id"]) + "-" + route_slug, safe="-") + "/"
+                  + "artists/" + quote(str(selected_artist["id"]) + "-" + str(selected_artist["slug"]), safe="-") + "/"
               )
               parts = [f"Discover {selected_artist['name']} on HTE Universe."]
               if selected_track and selected_track.get("title"):
                   parts.append("Featured track: " + str(selected_track["title"]) + ".")
               parts.append("Artist page: " + profile_url)
-              if valid_https(selected_artist.get("spotify_url")):
+              if valid_https(selected_artist.get("spotify_url"), {"spotify.com"}):
                   parts.append("Listen on Spotify: " + selected_artist["spotify_url"])
-              if valid_https(selected_artist.get("youtube_url")):
+              if valid_https(selected_artist.get("youtube_url"), {"youtube.com", "youtu.be"}):
                   parts.append("Watch on YouTube: " + selected_artist["youtube_url"])
-              if selected_track and valid_https(selected_track.get("source_url")):
+              if selected_track and valid_https(selected_track.get("source_url"), {"youtube.com", "youtu.be", "spotify.com", "soundcloud.com", "audiomack.com", "music.apple.com", "deezer.com", "tidal.com"}):
                   parts.append("Listen to the featured track: " + selected_track["source_url"])
               parts.append("Music. Beats. Production. Beyond.")
               artist_promo = " ".join(parts)
@@ -216,7 +222,7 @@ jobs:
               print("Prepared an artist-linked promotion from published catalogue data:", selected_artist["name"])
           else:
               text = (
-                  "Discover music, beats and production from High-Tech Entertainment. "
+                  "Discover music, beats and production from HTE Universe. "
                   "Explore our artist catalogue and official releases: "
                   "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
               )
@@ -226,7 +232,7 @@ jobs:
               print("DRY RUN: no Buffer posts or uploads will be created.")
               print("Planned CAT slot:", slot_local, "UTC dueAt:", due_at)
               print("Facebook channels:", len(fb_channels))
-              print("YouTube weekly video: Monday at 12:00 CAT")
+              print("Weekly promo video: Monday artifact for review only; no YouTube post is created.")
               sys.exit(0)
 
           def create_post(channel_id, post_text, metadata=""):
@@ -254,46 +260,9 @@ jobs:
                   return
               raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
 
-          # Publish one Facebook post per weekday and alternate the two Pages.
-          # The main HTE Page receives Mon/Wed/Fri; the music-promotion Page Tue/Thu.
+          # Publish one Facebook post every day and alternate the two Pages.
           target_channel = fb_channels[1] if now_local.weekday() % 2 == 0 else fb_channels[0]
           facebook_metadata = "metadata: { facebook: { type: post } }"
           create_post(target_channel, text, facebook_metadata)
 
-          # Publish one original HTE promotional video to YouTube each Monday at the weekly slot.
-          if now_local.weekday() == 0:
-              output = pathlib.Path("output")
-              videos = sorted(output.glob("*.mp4"))
-              if not videos:
-                  raise SystemExit("Daily promo video was not generated; YouTube post skipped.")
-              video = videos[0]
-              size = video.stat().st_size
-              filename_b64 = base64.b64encode(video.name.encode()).decode()
-              org_b64 = base64.b64encode(org.encode()).decode()
-              upload_headers = {
-                  "Authorization": f"Bearer {api_key}",
-                  "Tus-Resumable": "1.0.0",
-                  "Content-Type": "application/offset+octet-stream",
-                  "Upload-Length": str(size),
-                  "Upload-Metadata": f"filename {filename_b64},organizationId {org_b64}",
-              }
-              with video.open("rb") as stream:
-                  upload = requests.post("https://uploads.buffer.com/uploads", headers=upload_headers, data=stream, timeout=180)
-              upload.raise_for_status()
-              asset = upload.json()
-              if asset.get("status") != "ready" or not asset.get("id"):
-                  raise SystemExit("Buffer video asset is not ready: " + json.dumps(asset))
-              title = "High-Tech Entertainment | Music, Beats & Production"
-              yt_metadata = f"""
-                assets: [{{ video: {{ id: "{asset['id']}" }} }}],
-                metadata: {{ youtube: {{
-                  title: {json.dumps(title)},
-                  categoryId: "10",
-                  type: short,
-                  privacy: public,
-                  notifySubscribers: true,
-                  madeForKids: false
-                }} }}
-              """
-              create_post(yt_channel, text, yt_metadata)
           PY
