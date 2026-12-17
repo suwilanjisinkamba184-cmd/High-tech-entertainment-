@@ -197,9 +197,9 @@ jobs:
           if-no-files-found: warn
           retention-days: 7
           path: |
-            build/diagnostics/**
-            app/build/reports/androidTests/connected/**
-            app/build/outputs/androidTest-results/**
+            hte-universe-native/build/diagnostics/**
+            hte-universe-native/app/build/reports/androidTests/connected/**
+            hte-universe-native/app/build/outputs/androidTest-results/**
       - name: Run debug lint
         run: gradle --no-daemon :app:lintDebug --console=plain
       # Build a side-by-side debug package for physical-device acceptance; never replace production.
