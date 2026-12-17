@@ -4,6 +4,7 @@ const origins=new Set(["https://suwilanjisinkamba184-cmd.github.io","http://loca
 const cors=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&origins.has(origin)?origin:"https://suwilanjisinkamba184-cmd.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
 const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
 const clean=(v:unknown,max:number)=>String(v??"").replace(/[\u0000-\u001f\u007f]/g," ").trim().slice(0,max);
+async function sha256Text(value:string){const digest=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(value));return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,"0")).join("");}
 function filename(value:unknown,kind:"audio"|"artwork"){
  const raw=clean(value,180).split(/[\\/]/).pop()||"upload";
  const ext=raw.split(".").pop()?.toLowerCase()||"";
