@@ -47,7 +47,9 @@ function validArtwork(bytes: Uint8Array, ext: string): boolean {
   return false;
 }
 async function sha256(bytes: Uint8Array): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  const digestBuffer = new ArrayBuffer(bytes.byteLength);
+  new Uint8Array(digestBuffer).set(bytes);
+  const digest = await crypto.subtle.digest("SHA-256", digestBuffer);
   return [...new Uint8Array(digest)].map((v) => v.toString(16).padStart(2,"0")).join("");
 }
 function safePath(path: unknown, userId: string, submissionId: string, kind: "audio" | "artwork"): boolean {
