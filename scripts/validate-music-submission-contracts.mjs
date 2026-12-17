@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+const read = path => readFileSync(path,"utf8");
+const migration=read("supabase/migrations/20261217223000_hte_private_music_submissions.sql");
+const submit=read("supabase/functions/submit-music/index.ts");
+const review=read("supabase/functions/review-music-submission/index.ts");
+const appeal=read("supabase/functions/appeal-music-submission/index.ts");
+const promotion=read("supabase/functions/request-music-promotion/index.ts");
+const page=read("website/src/pages/submit-music/index.astro");
+const client=read("assets/music-submission.js");
+const founder=read("assets/founder-music-submissions.js");
+const admin=read("admin/index.html");
+const home=read("website/src/pages/index.astro");
+const nav=read("website/src/components/PublicPageNav.astro");
+const app=read("assets/app.js");
+const terms=read("terms-of-service.html");
+const privacy=read("privacy-policy.html");
+const config=read("supabase/config.toml");
+const checks=[
+ ["private submission storage is configured",migration.includes("'hte-music-submissions'")&&migration.includes("'hte-submission-artwork'")&&migration.includes("public = false")],
+ ["only the uploader and authorized reviewers can read private storage",migration.includes("(storage.foldername(name))[1] = (SELECT auth.uid())::text")&&migration.includes("private.hte_has_role(ARRAY['owner','admin'])")],
+ ["submission tables deny anonymous writes",migration.includes("REVOKE ALL ON public.music_submissions")&&migration.includes("GRANT SELECT ON public.music_submissions")],
+ ["the founder-only SQL publisher verifies the active owner",migration.includes("role = 'owner' AND is_active = true")&&migration.includes("hte_finalize_music_submission")],
+ ["single and album track counts are validated",submit.includes('releaseType === "single" && tracks.length !== 1')&&submit.includes('releaseType === "album" && (tracks.length < 2')],
+ ["email verification and submission terms are mandatory",submit.includes("email_confirmed_at")&&submit.includes("input.terms_accepted !== true")],
+ ["audio file signatures and exact SHA-256 duplicates are checked",submit.includes("validAudio(audioBytes,ext)")&&submit.includes("SHA-256")&&submit.includes("audio_sha256")],
+ ["submission spam controls are enabled",submit.includes("dailyCount")&&submit.includes("24*60*60*1000")&&submit.includes("input.website")&&submit.includes("Date.now() - startedAt < 3000")],
+ ["the upload page requires artist, credits, artwork and rights details",page.includes('name="primary_artist"')&&page.includes('data-track-producers')&&page.includes('data-track-composers')&&page.includes('name="artwork"')&&page.includes('master_rights_confirmed')&&page.includes('label_authorized')],
+ ["uploads stay private until the submit function records them",client.includes('storage.from("hte-music-submissions")')&&client.includes('storage.from("hte-submission-artwork")')&&client.includes('functions.invoke("submit-music"')],
+ ["only founder approval copies audio to public catalogue buckets",review.includes('role!=="owner"')&&review.includes('action==="review_appeal"')&&review.includes('storage.from("hte-audio").upload')&&review.includes('storage.from("hte-artwork").upload')],
+ ["rejection appeals are limited to the submitter's rejected release",appeal.includes('submission.submitted_by!==user.id')&&appeal.includes('submission.status!=="rejected"')],
+ ["promotion is K75 and only available after approval",promotion.includes("submission.status!==\\"approved\\"")&&promotion.includes("fee_zmw:75")&&migration.includes("DEFAULT 75.00")],
+ ["founder review supports promotion payment and scheduling states",review.includes('action==="promotion_status"')&&review.includes('promotion_updated')],
+ ["Founder Studio music queue is owner-only and uses server review functions",admin.includes('data-tab="submissions" data-owner-only hidden')&&admin.includes('founder-music-submissions.js')&&founder.includes('role!=="owner"')&&founder.includes('functions.invoke("review-music-submission"')],
+ ["public Founder Studio links are hidden until role verification succeeds",home.includes('data-founder-studio-link hidden')&&app.includes("el.hidden=!founderAccess")],
+ ["the official HTE logo is used in website navigation and Founder Studio",home.includes("hte-universe-official-logo.jpg")&&nav.includes("hte-universe-logo.jpg")&&admin.includes("../hte-universe-logo.jpg")],
+ ["the terms describe free submissions, K75 promotion and royalty agreements",terms.includes("Uploading and submitting music for review is free")&&terms.includes("K75 (ZMW)")&&terms.includes("separate written agreement")],
+ ["the privacy policy describes private audio handling and integrity checks",privacy.includes("private Supabase Storage buckets")&&privacy.includes("SHA-256")],
+ ["all new Edge Functions require JWT verification",["submit-music","appeal-music-submission","request-music-promotion","review-music-submission"].every(name=>config.includes("[functions."+name+"]\nverify_jwt = true"))],
+];
+for(const [label,condition] of checks){assert.ok(condition,"Failed: "+label);console.log("PASS "+label)}
+for(const path of [
+ "supabase/functions/submit-music/index.ts",
+ "supabase/functions/appeal-music-submission/index.ts",
+ "supabase/functions/request-music-promotion/index.ts",
+ "supabase/functions/review-music-submission/index.ts",
+ "assets/music-submission.js",
+ "assets/founder-music-submissions.js",
+ "assets/founder-music-submissions.css",
+ "website/src/pages/submit-music/index.astro",
+])assert.ok(existsSync(path),"Missing "+path);
+console.log("PASS all music-submission contract checks ("+checks.length+")");
