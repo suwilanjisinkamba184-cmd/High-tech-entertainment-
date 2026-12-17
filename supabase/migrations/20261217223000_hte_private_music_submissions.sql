@@ -94,7 +94,7 @@ CREATE TABLE IF NOT EXISTS public.music_submission_activity (
   submission_id uuid NOT NULL REFERENCES public.music_submissions(id) ON DELETE CASCADE,
   actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   event_type text NOT NULL CHECK (event_type IN (
-    'submitted','reviewed','appealed','appeal_reviewed','promotion_requested','cancelled'
+    'submitted','reviewed','appealed','appeal_reviewed','promotion_requested','promotion_updated','cancelled'
   )),
   details jsonb NOT NULL DEFAULT '{}'::jsonb,
   created_at timestamptz NOT NULL DEFAULT now()
