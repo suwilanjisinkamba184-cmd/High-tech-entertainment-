@@ -46,8 +46,13 @@ async function renderCard(row,tracks,appeals){
   paid:[["scheduled","Schedule campaign"],["cancelled","Cancel promotion"]],
   scheduled:[["completed","Mark campaign completed"]]
  };
+ const nextPromotionActions=(promotionNext[row.promotion_status]||[]).filter(([next])=>next!=="scheduled"||row.royalty_terms_confirmed===true);
+ const royaltyConfirmation=row.status==="approved"&&row.promotion_status==="paid"&&!row.royalty_terms_confirmed
+  ?'<div class="hte-submission-review"><label>Written royalty split / agreement reference<textarea data-royalty-reference placeholder="Record the agreed artist, producer, composer, label and HTE royalty split or the signed agreement reference."></textarea></label><label><input type="checkbox" data-artist-agreed> I confirm the artist has agreed to this written royalty arrangement.</label><div class="hte-submission-actions"><button class="btn gold" data-confirm-royalty data-id="'+esc(row.id)+'">Confirm royalty agreement</button></div></div>'
+  :"";
+ const royaltyConfirmed=row.royalty_terms_confirmed?'<p>Written royalty terms confirmed: '+esc(row.royalty_terms_reference||"Agreement recorded")+'</p>':"";
  const promotionActions=row.status==="approved"&&row.promotion_status!=="not_requested"
-  ?'<div class="hte-submission-appeal"><strong>Promotion request · K'+esc(Number(row.promotion_fee_zmw||75).toFixed(2))+'</strong><p>Current status: '+esc(row.promotion_status.replaceAll("_"," "))+'</p><div class="hte-submission-actions">'+(promotionNext[row.promotion_status]||[]).map(([next,label])=>'<button class="btn" data-promotion-status="'+esc(next)+'" data-id="'+esc(row.id)+'">'+esc(label)+'</button>').join("")+'</div></div>'
+  ?'<div class="hte-submission-appeal"><strong>Promotion request · K'+esc(Number(row.promotion_fee_zmw||75).toFixed(2))+'</strong><p>Current status: '+esc(row.promotion_status.replaceAll("_"," "))+'</p>'+royaltyConfirmed+royaltyConfirmation+'<div class="hte-submission-actions">'+nextPromotionActions.map(([next,label])=>'<button class="btn" data-promotion-status="'+esc(next)+'" data-id="'+esc(row.id)+'">'+esc(label)+'</button>').join("")+'</div></div>'
   :"";
  const appealHtml=appeal?'<div class="hte-submission-appeal"><strong>Appeal awaiting review</strong><p>'+esc(appeal.appeal_reason)+'</p><label>Appeal decision note<textarea data-appeal-note placeholder="Explain your appeal decision."></textarea></label><div class="hte-submission-actions"><button class="btn gold" data-appeal-decision="reopen" data-appeal-id="'+esc(appeal.id)+'">Reopen for review</button><button class="btn danger" data-appeal-decision="uphold" data-appeal-id="'+esc(appeal.id)+'">Uphold rejection</button></div></div>':"";
  return '<article class="hte-submission-card"><div class="hte-submission-card-head"><div><h3>'+esc(row.release_title)+'</h3><p>'+esc(row.release_type)+' · '+esc(row.primary_artist)+(row.featured_artists?.length?' feat. '+esc(row.featured_artists.join(", ")):"")+'</p><p class="hte-submission-meta">Submitted '+new Date(row.created_at).toLocaleString()+' · Account '+esc(row.submitted_by.slice(0,8))+' · '+esc(row.label_name||"Independent")+'</p></div><span class="hte-submission-state">'+esc(row.status.replaceAll("_"," "))+'</span></div><div class="hte-submission-content">'+(cover?'<img class="hte-submission-art" src="'+esc(cover)+'" alt="Private submission artwork">':'<div class="hte-submission-art"></div>')+'<div class="hte-submission-tracks">'+trackRows.join("")+'</div></div>'+rightsHtml(row.rights_declaration)+(flags?'<div class="hte-submission-risk">Automated review flags (not a copyright finding): '+esc(flags)+' · Risk score '+esc(row.risk_score)+'/100</div>': '<p>No duplicate metadata flags. Rights still require founder review.</p>')+(row.decision_note?'<p><strong>Previous review note:</strong> '+esc(row.decision_note)+'</p>':"")+actions+promotionActions+appealHtml+'</article>';
@@ -88,6 +93,19 @@ async function review(button){
   await loadQueue();
  }catch(error){say(error.message||"Review action failed.","error");button.disabled=false}
 }
+async function confirmRoyalty(button){
+ const id=button.dataset.id,card=button.closest(".hte-submission-card");
+ const reference=card?.querySelector("[data-royalty-reference]")?.value.trim()||"";
+ const agreed=card?.querySelector("[data-artist-agreed]")?.checked===true;
+ if(reference.length<8){say("Enter the written royalty split or signed agreement reference.","error");return}
+ if(!agreed){say("Confirm that the artist has agreed to the written royalty arrangement.","error");return}
+ button.disabled=true;
+ try{
+  const {data,error}=await db.functions.invoke("review-music-submission",{body:{action:"confirm_royalty_terms",submission_id:id,agreement_reference:reference,artist_agreed:true}});
+  if(error)throw error;if(!data?.success)throw Error(data?.error||"Royalty agreement could not be confirmed.");
+  say("Written royalty agreement recorded. The campaign can now be scheduled.","success");await loadQueue();
+ }catch(error){say(error.message||"Royalty agreement could not be confirmed.","error");button.disabled=false}
+}
 async function updatePromotion(button){
  const next=button.dataset.promotionStatus,id=button.dataset.id;
  if(!confirm("Update the promotion request to "+next.replaceAll("_"," ")+"?"))return;
@@ -115,6 +133,7 @@ document.addEventListener("click",event=>{
  const tab=event.target.closest('[data-tab="submissions"]');if(tab){loadQueue();return}
  const refresh=event.target.closest("#refresh-music-submissions");if(refresh){loadQueue();return}
  const action=event.target.closest("[data-review]");if(action){review(action);return}
+ const royalty=event.target.closest("[data-confirm-royalty]");if(royalty){confirmRoyalty(royalty);return}
  const promotion=event.target.closest("[data-promotion-status]");if(promotion){updatePromotion(promotion);return}
  const appeal=event.target.closest("[data-appeal-decision]");if(appeal)reviewAppeal(appeal);
 });
