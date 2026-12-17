@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
+import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.mjs";
 
 const allowedOrigins = new Set([
   "https://suwilanjisinkamba184-cmd.github.io",
@@ -127,6 +128,15 @@ Deno.serve(async (req) => {
   if(uploadIntent.release_type!==releaseType||uploadIntent.artwork_path!==artworkPath||!Array.isArray(uploadIntent.expected_tracks)||uploadIntent.expected_tracks.length!==tracks.length){
     return reply({error:"The submitted files do not match the secure upload session."},409,origin);
   }
+
+  const clientIp=normalizeTrustedClientIp(req.headers.get("cf-connecting-ip")||"")||((origin==="http://localhost:4321"||origin==="http://127.0.0.1:4321")?"127.0.0.1":null);
+  if(!clientIp)return reply({error:"The submission service could not verify this connection."},503,origin);
+  const ipHash=await sha256(new TextEncoder().encode(serviceKey+":"+clientIp));
+  const {data:ipAllowed,error:ipLimitError}=await admin.rpc("hte_consume_music_submission_rate_limit",{
+    _action:"submit",_ip_hash:ipHash,_max_requests:10,_window_seconds:86400
+  });
+  if(ipLimitError){console.error("HTE submission IP rate-limit check failed",ipLimitError);return reply({error:"Submission protection is temporarily unavailable. Please retry."},503,origin);}
+  if(ipAllowed!==true)return reply({error:"Too many music submissions from this connection. Please try again tomorrow."},429,origin);
 
   const {count:dailyCount,error:countError} = await admin.from("music_submissions")
     .select("id",{count:"exact",head:true})
