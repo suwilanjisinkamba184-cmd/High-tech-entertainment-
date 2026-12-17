@@ -65,7 +65,7 @@ Deno.serve(async(req)=>{
    prepared.push({track_number:i+1,original_file_name:name,file_size_bytes:size});
   }
   const expiredCutoff=new Date().toISOString();
-  const {data:expiredIntents}=await admin.from("music_submission_upload_intents").select("*").eq("status","uploading").lt("expires_at",expiredCutoff).limit(100);
+  const {data:expiredIntents}=await admin.from("music_submission_upload_intents").select("*").in("status",["uploading","cancelled"]).lt("expires_at",expiredCutoff).limit(100);
   for(const expired of expiredIntents||[]){
    const expiredTracks=Array.isArray(expired.expected_tracks)?expired.expected_tracks as Record<string,unknown>[]:[];
    const audioPaths=expiredTracks.map(item=>String(item.audio_path||"")).filter(Boolean);
@@ -74,7 +74,7 @@ Deno.serve(async(req)=>{
     admin.storage.from("hte-submission-artwork").remove([String(expired.artwork_path)])
    ]);
    if(!audioCleanupError&&!artCleanupError){
-    await admin.from("music_submission_upload_intents").update({status:"expired"}).eq("submission_id",expired.submission_id).eq("status","uploading");
+    await admin.from("music_submission_upload_intents").update({status:"expired"}).eq("submission_id",expired.submission_id).in("status",["uploading","cancelled"]);
    }else{
     console.warn("HTE expired private upload cleanup deferred",expired.submission_id);
    }
