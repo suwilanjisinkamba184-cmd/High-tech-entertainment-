@@ -9,7 +9,7 @@ import 'assistant/hte_assistant_page.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
-import 'founder_studio_page.dart';
+import 'founder_studio_entry.dart';
 import 'hte_settings_page.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
@@ -3335,7 +3335,7 @@ class _AccountPageState extends State<_AccountPage> {
                       label: const Text('Manage profile and bookings'),
                     ),
                     const SizedBox(height: 10),
-                    const _FounderStudioEntry(),
+                    const HteFounderStudioEntry(),
                     const SizedBox(height: 16),
                     const _StatusPanel(
                       icon: Icons.verified_user_outlined,
@@ -3436,52 +3436,6 @@ class _AccountPageState extends State<_AccountPage> {
               ),
             ),
           ),
-        );
-      },
-    );
-  }
-}
-
-class _FounderStudioEntry extends StatefulWidget {
-  const _FounderStudioEntry();
-
-  @override
-  State<_FounderStudioEntry> createState() => _FounderStudioEntryState();
-}
-
-class _FounderStudioEntryState extends State<_FounderStudioEntry> {
-  late Future<bool> _ownerAccess;
-
-  @override
-  void initState() {
-    super.initState();
-    _ownerAccess = _checkOwnerAccess();
-  }
-
-  Future<bool> _checkOwnerAccess() async {
-    try {
-      final role = await Supabase.instance.client.rpc('hte_my_role');
-      return role?.toString().toLowerCase() == 'owner';
-    } catch (_) {
-      // Fail closed: a missing role response must never expose founder tools.
-      return false;
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: _ownerAccess,
-      builder: (context, snapshot) {
-        if (snapshot.data != true) return const SizedBox.shrink();
-        return OutlinedButton.icon(
-          onPressed: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(
-              builder: (_) => const HteFounderStudioPage(),
-            ),
-          ),
-          icon: const Icon(Icons.dashboard_customize_outlined),
-          label: const Text('Founder Studio'),
         );
       },
     );
