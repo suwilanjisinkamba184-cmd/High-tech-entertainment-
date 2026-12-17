@@ -3,42 +3,31 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'founder_studio_page.dart';
 
-/// Shows the Founder Studio entry only when Supabase confirms the owner role.
-/// The page itself repeats the role check and Supabase RLS remains
-/// authoritative.
 class HteFounderStudioEntry extends StatefulWidget {
-  const HteFounderStudioEntry({super.key, this.loadRole});
-
-  /// Injectable role loader keeps the access presentation independently
-  /// testable.
-  final Future<String?> Function()? loadRole;
+  const HteFounderStudioEntry({super.key});
 
   @override
   State<HteFounderStudioEntry> createState() => _HteFounderStudioEntryState();
 }
 
 class _HteFounderStudioEntryState extends State<HteFounderStudioEntry> {
-  late final Future<String?> _role = _loadRole();
+  late final Future<bool> _ownerAccess = _checkOwnerAccess();
 
-  Future<String?> _loadRole() async {
+  Future<bool> _checkOwnerAccess() async {
     try {
-      final role = await (widget.loadRole?.call() ??
-          Supabase.instance.client.rpc('hte_my_role').then(
-            (value) => value?.toString(),
-          ));
-      return role?.trim().toLowerCase();
+      final role = await Supabase.instance.client.rpc('hte_my_role');
+      return role?.toString().trim().toLowerCase() == 'owner';
     } catch (_) {
-      // Fail closed if the role service is unavailable.
-      return null;
+      return false;
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<String?>(
-      future: _role,
+    return FutureBuilder<bool>(
+      future: _ownerAccess,
       builder: (context, snapshot) {
-        if (snapshot.data != 'owner') return const SizedBox.shrink();
+        if (snapshot.data != true) return const SizedBox.shrink();
         return OutlinedButton.icon(
           onPressed: () => Navigator.of(context).push<void>(
             MaterialPageRoute<void>(
