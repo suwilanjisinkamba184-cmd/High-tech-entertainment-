@@ -40,6 +40,7 @@ const checks = [
   ['artist catalogue sync stores channel URL and artist ID', syncArtist.includes('youtube_url: youtubeProfileUrl') && syncArtist.includes('artist_id: artist.id')],
   ['Will Scott backfill uses a dedicated shared secret', backfill.includes('BACKFILL_SHARED_SECRET') && backfill.includes('artist_id: artist.id')],
   ['Buffer scheduler uses the daily 18:30 CAT Facebook slot and Facebook metadata', buffer.includes('30 16 * * *') && buffer.includes('18:30') && buffer.includes('metadata: { facebook: { type: post } }')],
+  ['Buffer artist links use the stored canonical slug and allowlisted streaming domains', buffer.includes('selected_artist["slug"]') && buffer.includes('allowed_hosts') && buffer.includes('youtube.com') && buffer.includes('spotify.com')],
   ['Buffer weekly promo video is a review artifact and is never auto-posted to YouTube', buffer.includes('Render weekly HTE promo video (Mondays only)') && buffer.includes('Save weekly HTE promo video for approval') && buffer.includes('upload-artifact@v4') && !buffer.includes('create_post(yt_channel') && !buffer.includes('YOUTUBE_CHANNEL')],
   ['weekly promo video uses the new official HTE Universe logo', promoVideo.includes('hte-universe-official-logo.webp') && !promoVideo.includes('high-tech-logo.svg') && promoVideo.includes('HTE UNIVERSE')],
   ['Buffer late jobs skip instead of posting late', buffer.includes('more than 10 minutes late') && buffer.includes('timedelta(minutes=10)')],
