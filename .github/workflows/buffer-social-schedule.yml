@@ -94,6 +94,7 @@ jobs:
           # to UTC for Buffer. Manual Facebook publish is scheduled five minutes ahead;
           # scheduled runs more than ten minutes late are skipped.
           now_local = datetime.datetime.now(local_tz)
+          rotation_day = (now_local.date() - datetime.date(2026, 12, 17)).days
           if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
               target_local = now_local + timedelta(minutes=5)
           else:
@@ -195,7 +196,7 @@ jobs:
           artist_promo = None
           if eligible:
               # Rotate deterministically so the same artist is not selected every day.
-              artist_index = (now_local.date() - datetime.date(2026, 12, 17)).days % len(eligible)
+              artist_index = rotation_day % len(eligible)
               selected_artist = eligible[artist_index]
               selected_track = next(
                   (track for track in tracks if str(track.get("artist_id") or "") == str(selected_artist["id"])),
@@ -263,7 +264,7 @@ jobs:
               raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
 
           # Publish one Facebook post every day and alternate the two Pages.
-          target_channel = fb_channels[1] if now_local.weekday() % 2 == 0 else fb_channels[0]
+          target_channel = fb_channels[rotation_day % len(fb_channels)]
           facebook_metadata = "metadata: { facebook: { type: post } }"
           create_post(target_channel, text, facebook_metadata)
 
