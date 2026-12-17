@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -17,14 +16,12 @@ date_key = now.strftime("%Y-%m-%d")
 day = int(now.strftime("%j"))
 W, H, FPS, SECONDS = 720, 1280, 24, 10
 FRAMES = FPS * SECONDS
-logo_svg = ROOT / "high-tech-logo.svg"
-logo_png = OUT / "hte-logo.png"
+logo_file = ROOT / "images" / "brand" / "hte-universe-official-logo.webp"
 video_path = OUT / f"hte-daily-promo-{date_key}.mp4"
 caption_path = OUT / f"hte-daily-caption-{date_key}.txt"
 SITE = "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
 
-cairosvg.svg2png(url=str(logo_svg), write_to=str(logo_png), output_width=420, output_height=420)
-logo = Image.open(logo_png).convert("RGBA")
+logo = Image.open(logo_file).convert("RGBA")
 logo.thumbnail((310, 310))
 
 font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -36,20 +33,20 @@ themes = [
     ("MUSIC", "BEATS", "PRODUCTION", "Your sound. Your story."),
     ("CREATE", "RECORD", "ELEVATE", "Built around the power of sound."),
     ("MUSIC PRODUCTION", "ARTIST DEVELOPMENT", "DIGITAL PROMOTION", "Music. Beats. Production. Beyond."),
-    ("FIND YOUR SOUND", "SHARE YOUR VISION", "MAKE IT REAL", "Discover High-Tech Entertainment."),
+    ("FIND YOUR SOUND", "SHARE YOUR VISION", "MAKE IT REAL", "Discover HTE Universe."),
     ("FROM THE STUDIO", "TO YOUR SPEAKERS", "TO YOUR WORLD", "The sound of new possibilities."),
-    ("CREATIVE SOUND", "BOLD IDEAS", "REAL MUSIC", "Connect with High-Tech Entertainment."),
-    ("YOUR NEXT SOUND", "STARTS HERE", "HIGH-TECH ENTERTAINMENT", "Music. Beats. Production. Beyond."),
+    ("CREATIVE SOUND", "BOLD IDEAS", "REAL MUSIC", "Connect with HTE Universe."),
+    ("YOUR NEXT SOUND", "STARTS HERE", "HTE UNIVERSE", "Music. Beats. Production. Beyond."),
 ]
 a, b, c, tagline = themes[(day - 1) % len(themes)]
 captions = [
-    "Music. Beats. Production. Beyond. Discover High-Tech Entertainment and connect with the team.",
-    "Your sound. Your story. Explore High-Tech Entertainment: music production, beats and creative services.",
-    "From creative ideas to finished sound. Discover High-Tech Entertainment.",
-    "Looking for your next sound? Explore High-Tech Entertainment and connect with our team.",
-    "Music, production and creative energy. Visit High-Tech Entertainment online.",
+    "Music. Beats. Production. Beyond. Discover HTE Universe and connect with the team.",
+    "Your sound. Your story. Explore HTE Universe: music production, beats and creative services.",
+    "From creative ideas to finished sound. Discover HTE Universe.",
+    "Looking for your next sound? Explore HTE Universe and connect with our team.",
+    "Music, production and creative energy. Visit HTE Universe online.",
     "Make room for new sound. Discover High-Tech Entertainment.",
-    "High-Tech Entertainment — Music. Beats. Production. Beyond. Explore our official website.",
+    "HTE Universe — Music. Beats. Production. Beyond. Explore our official website.",
 ]
 caption = captions[(day - 1) % len(captions)]
 caption_path.write_text(caption + "\n" + SITE, encoding="utf-8")
