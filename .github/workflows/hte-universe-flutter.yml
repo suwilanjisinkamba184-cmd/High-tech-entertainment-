@@ -20,11 +20,7 @@ on:
       - ".github/scripts/verify-hte-flutter-only-ui.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
-      - ".github/workflows/hte-universe-flutter.yml"
-  # Daily validation runs against the integration branch after this workflow is merged to the default branch.
-  schedule:
-    - cron: '0 6 * * *' # 08:00 CAT
-  # Android compilation is opt-in after source corrections and Flutter validation.
+      - ".github/workflows/hte-universe-flutter.yml"  # Android compilation is opt-in after source corrections and Flutter validation.
   workflow_dispatch:
     inputs:
       run_android_build:
