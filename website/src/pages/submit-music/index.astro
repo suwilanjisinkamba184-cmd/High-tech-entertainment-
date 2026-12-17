@@ -1,0 +1,101 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+import PublicPageNav from '../../components/PublicPageNav.astro';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/submit-music/';
+---
+<SiteLayout title="Submit Your Music | HTE Universe" description="Submit your single or album to HTE Universe for free founder review. Upload music privately, provide artwork and credits, and track your submission and appeal." canonical={canonical} needsSupabase={true} loadFonts={true}>
+  <PublicPageNav base={base} active="submit" />
+  <main class="submission-page">
+    <header class="submission-hero">
+      <p class="eyebrow">HTE UNIVERSE · ARTIST SUBMISSIONS</p>
+      <h1>Put your music <span>forward.</span></h1>
+      <p>Submit a single or album for free. Your audio and artwork stay private while the HTE founder reviews the music, credits and rights information. Nothing is published automatically.</p>
+      <div class="submission-terms"><strong>FREE SUBMISSION</strong><span>Optional promotion request: K75</span><span>Founder approval required before publication</span></div>
+    </header>
+
+    <section id="submission-auth" class="submission-panel" aria-live="polite">
+      <h2>Sign in to submit music</h2>
+      <p>Your submissions are attached to your HTE account so you can track decisions and appeal a rejection.</p>
+      <a class="submission-button gold" href={base + 'account/'}>Sign in or create an account ↗</a>
+    </section>
+
+    <form id="music-submission-form" class="submission-panel" hidden>
+      <div class="submission-section-heading"><div><p class="eyebrow">01 / RELEASE DETAILS</p><h2>Release information</h2></div><span class="free-tag">UPLOAD IS FREE</span></div>
+      <div class="submission-grid">
+        <label>Release type
+          <select name="release_type" id="release-type" required><option value="single">Single · one track</option><option value="album">Album · 2–30 tracks</option></select>
+        </label>
+        <label>Release title
+          <input name="release_title" maxlength="180" required placeholder="Official release title">
+        </label>
+        <label>Primary artist
+          <input name="primary_artist" maxlength="180" required placeholder="Main performing artist">
+        </label>
+        <label>Featured artists
+          <input name="featured_artists" maxlength="600" placeholder="Separate names with commas">
+        </label>
+        <label>Record label / rights holder
+          <input name="label_name" id="label-name" maxlength="180" placeholder="Independent / label name (if applicable)">
+        </label>
+        <label class="full">Clear release artwork
+          <input name="artwork" type="file" accept="image/jpeg,image/png,image/webp" required>
+          <small>JPG, PNG or WebP · maximum 10 MB. Artwork must be clear and authorized for this release.</small>
+        </label>
+      </div>
+
+      <div class="submission-section-heading track-heading"><div><p class="eyebrow">02 / AUDIO & CREDITS</p><h2>Track list</h2><p>Provide the audio file and identify the people who contributed to each track.</p></div><button id="add-track" class="submission-button" type="button" hidden>＋ Add track</button></div>
+      <div id="submission-tracks" class="track-list"></div>
+
+      <div class="submission-section-heading"><div><p class="eyebrow">03 / RIGHTS & PERMISSIONS</p><h2>Rights declaration</h2><p>All statements must be accurate. HTE may request supporting evidence before publication.</p></div></div>
+      <div class="rights-list">
+        <label><input type="checkbox" name="master_rights_confirmed" required> I own or am authorized by the owner of the sound recording/master to submit it for review and possible distribution.</label>
+        <label><input type="checkbox" name="composition_rights_confirmed" required> I have permission for the underlying composition, lyrics and musical works, including relevant co-writers and publishers.</label>
+        <label><input type="checkbox" name="performer_consents_confirmed" required> All featured performers, session musicians and contributors have agreed to this submission and the stated credits.</label>
+        <label><input type="checkbox" name="artwork_rights_confirmed" required> I own or have permission to use the submitted artwork, photographs, logos and other visual elements.</label>
+        <label><input type="checkbox" name="sample_clearance_confirmed" required> All samples, interpolations and third-party recordings are cleared, or the track contains none.</label>
+        <label id="label-rights-row" hidden><input type="checkbox" name="label_authorized"> I am authorized by the named record label or rights holder to submit this release.</label>
+      </div>
+      <label class="agreement-check"><input type="checkbox" name="terms_accepted" required> I agree to the <a href={base + 'terms-of-service.html'} target="_blank" rel="noopener noreferrer">HTE Terms of Service</a> and understand that false rights claims may result in rejection or account restrictions.</label>
+      <label class="honeypot" aria-hidden="true">Leave this field empty<input name="website" tabindex="-1" autocomplete="off"></label>
+      <input type="hidden" name="form_started_at" id="form-started-at">
+      <div class="submission-actions"><button class="submission-button gold" type="submit">Submit for founder review ↗</button><span>Your upload is private until approved.</span></div>
+      <p id="submission-status" class="submission-status" role="status" aria-live="polite"></p>
+    </form>
+
+    <section id="my-submissions" class="submission-panel" hidden>
+      <div class="submission-section-heading"><div><p class="eyebrow">04 / YOUR ACCOUNT</p><h2>Your submissions</h2><p>Track founder decisions, send an appeal or request promotion for an approved release.</p></div><button id="refresh-submissions" class="submission-button" type="button">↻ Refresh</button></div>
+      <div id="submission-list" class="submission-list"><p>Loading your submissions…</p></div>
+    </section>
+
+    <section class="submission-guidance">
+      <h2>How review works</h2>
+      <ol>
+        <li><strong>Submit for free.</strong> Add your single or album, clear artwork, track files and contributor credits.</li>
+        <li><strong>Private review.</strong> HTE checks the submission, metadata, file integrity and rights declarations. Similarity flags may require extra evidence.</li>
+        <li><strong>Founder decision.</strong> Your release may be approved, declined or returned for corrections. Only approved music can enter the public catalogue.</li>
+        <li><strong>Appeal or promote.</strong> If declined, you may appeal. Optional promotion requests cost K75; payment and the written royalty-sharing agreement are confirmed separately before a campaign is scheduled.</li>
+      </ol>
+      <p class="copyright-note">Automated checks can identify exact duplicate audio files and suspicious metadata, but they cannot prove ownership or detect every copyrighted recording. Final decisions require rights review. Do not upload music you are not authorized to submit.</p>
+    </section>
+  </main>
+  <script is:inline defer src={base + "assets/music-submission.js?v=20261217-1"}></script>
+</SiteLayout>
+<style>
+  .submission-page{width:min(1050px,calc(100% - 36px));margin:0 auto;padding:clamp(34px,6vw,76px) 0 90px;color:#f7f4ec}
+  .submission-hero{max-width:820px;margin:0 auto 30px}.submission-hero h1{font:800 clamp(2.8rem,7vw,5.5rem)/.98 Montserrat,system-ui,sans-serif;letter-spacing:-.07em;margin:15px 0}.submission-hero h1 span{background:linear-gradient(110deg,#C5A45A,#BFC3C7);-webkit-background-clip:text;background-clip:text;color:transparent}.submission-hero>p:not(.eyebrow){color:#aaa;line-height:1.8;max-width:70ch}
+  .submission-terms{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.submission-terms>*{border:1px solid #c5a45a45;background:#141414;border-radius:999px;padding:8px 13px;font-size:.75rem;color:#d0c7b2}.submission-terms strong,.free-tag{color:#e2c47d}
+  .submission-panel,.submission-guidance{margin:22px 0;padding:clamp(18px,3vw,30px);border:1px solid #c5a45a35;border-radius:18px;background:linear-gradient(145deg,#151515,#0e0e0e);box-shadow:0 16px 45px #0005}
+  .submission-panel h2,.submission-guidance h2{font:700 1.4rem Montserrat,system-ui,sans-serif;margin:0 0 10px}.submission-panel>p,.submission-section-heading p:not(.eyebrow){color:#a7a7a7;line-height:1.7}.submission-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin:0 0 18px}.submission-section-heading .eyebrow{color:#c5a45a;font-size:.68rem;letter-spacing:.16em;margin:0 0 7px}.submission-section-heading h2{margin:0}.submission-section-heading p:not(.eyebrow){font-size:.85rem;margin:7px 0 0}
+  .submission-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.submission-grid label,.track-row label{display:grid;gap:7px;color:#d4cbb8;font-size:.84rem;font-weight:650}.submission-grid .full{grid-column:1/-1}
+  .submission-grid input,.submission-grid select,.track-row input{width:100%;min-width:0;border:1px solid #39352c;border-radius:10px;background:#090909;color:#f5f1e8;padding:12px 13px;font:inherit}.submission-grid small,.track-row small{font-size:.73rem;color:#8e8e8e;font-weight:400}.submission-grid input[type=file],.track-row input[type=file]{font-size:.78rem}
+  .submission-button{border:1px solid #6e5a30;border-radius:999px;background:#1a1916;color:#e8d9b5;padding:10px 16px;font-weight:750;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:7px}.submission-button.gold{background:linear-gradient(110deg,#C5A45A,#BFC3C7);color:#111;border:0}.submission-button:disabled{opacity:.5;cursor:not-allowed}.free-tag{font-size:.72rem;font-weight:800;border:1px solid #c5a45a55;border-radius:999px;padding:7px 10px;white-space:nowrap}
+  .track-heading{margin-top:28px}.track-list{display:grid;gap:13px}.track-row{padding:16px;border:1px solid #38332a;border-radius:14px;background:#101010;display:grid;grid-template-columns:1fr 1fr;gap:12px}.track-row-head{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}.track-row-head strong{color:#d9bd7a}.track-row .full{grid-column:1/-1}.track-row .remove-track{background:transparent;border:0;color:#e59b91;cursor:pointer}
+  .rights-list{display:grid;gap:11px;padding:16px;border:1px solid #37332b;border-radius:13px;background:#101010}.rights-list label,.agreement-check{display:flex;align-items:flex-start;gap:10px;color:#c8c2b6;font-size:.85rem;line-height:1.6}.rights-list input,.agreement-check input{margin-top:4px;accent-color:#c5a45a;flex:0 0 auto}.agreement-check{margin-top:16px}.agreement-check a{color:#e2c47d;text-decoration:underline;text-underline-offset:3px}
+  .submission-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-top:22px}.submission-actions span,.copyright-note{font-size:.78rem;color:#999}.submission-status{min-height:24px;margin:12px 0 0;color:#c7b88f}.submission-status.error{color:#ff9e96}.submission-status.success{color:#9ed6af}
+  .submission-list{display:grid;gap:12px}.submission-card{padding:17px;border:1px solid #38332a;border-radius:14px;background:#101010}.submission-card-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.submission-card h3{font:700 1rem Montserrat,system-ui,sans-serif;margin:0 0 6px}.submission-card p{color:#aaa;font-size:.82rem;line-height:1.65}.submission-badge{border:1px solid #c5a45a55;color:#dfc17d;border-radius:999px;padding:4px 9px;font-size:.67rem;font-weight:800;text-transform:uppercase;white-space:nowrap}.submission-card form{display:grid;gap:9px;margin-top:12px}.submission-card textarea{min-height:88px;padding:10px;border:1px solid #39352c;border-radius:9px;background:#090909;color:#eee;font:inherit}.submission-card-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .submission-guidance{max-width:850px;margin:30px auto}.submission-guidance ol{padding-left:22px;color:#aaa;line-height:1.8}.submission-guidance li{margin:9px 0}.submission-guidance strong{color:#e3d2a9}.copyright-note{border-top:1px solid #38332a;padding-top:14px;margin-top:18px}
+  .honeypot{position:absolute!important;left:-10000px!important;width:1px;height:1px;overflow:hidden}
+  [hidden]{display:none!important}
+  @media(max-width:650px){.submission-page{width:calc(100% - 24px)}.submission-grid,.track-row{grid-template-columns:1fr}.submission-grid .full,.track-row .full,.track-row-head{grid-column:auto}.submission-section-heading{align-items:flex-start;flex-direction:column}.submission-terms{gap:7px}.submission-terms>*{font-size:.68rem}.submission-card-head{flex-direction:column}}
+</style>
