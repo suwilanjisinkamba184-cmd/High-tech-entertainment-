@@ -65,6 +65,8 @@ test -s website/src/pages/submit-music/index.astro || { echo "Artist music submi
 test -s assets/music-submission.js || { echo "Artist music submission controller is missing." >&2; exit 1; }
 test -s assets/founder-music-submissions.js || { echo "Founder music review controller is missing." >&2; exit 1; }
 test -s assets/founder-music-submissions.css || { echo "Founder music review styles are missing." >&2; exit 1; }
+test -s assets/founder-command-centre.js || { echo "Founder Command Centre controller is missing." >&2; exit 1; }
+test -s assets/founder-command-centre.css || { echo "Founder Command Centre styles are missing." >&2; exit 1; }
 
 # Ensure the public video catalogue retains recent YouTube posts and older HTE uploads with real download links.
 grep -Fq "eq('source_platform','upload')" assets/videos.js || { echo "Public video catalogue must include uploaded HTE videos outside the recent-feed window." >&2; exit 1; }
