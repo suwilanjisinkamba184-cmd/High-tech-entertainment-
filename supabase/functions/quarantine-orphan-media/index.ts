@@ -94,6 +94,11 @@ Deno.serve(async (req) => {
     return reply({ error: "A valid JSON request is required" }, 400, origin);
   }
 
+  const { data: buckets, error: bucketError } = await admin.storage.listBuckets();
+  if (bucketError) return reply({ error: "Could not verify the private quarantine bucket" }, 503, origin);
+  const quarantineBucket = (buckets || []).find((bucket) => bucket.name === destinationBucket);
+  if (!quarantineBucket || quarantineBucket.public !== false) return reply({ error: "The quarantine destination is missing or is not private" }, 503, origin);
+
   const plan = [];
   for (const item of orphanAllowlist) {
     const destinationPath = `${destinationFolder}/${item.fileName}`;
@@ -112,6 +117,10 @@ Deno.serve(async (req) => {
     ]);
     if (!sourceObject && destinationObject) {
       plan.push({ file: item.fileName, status: "already_quarantined", destination: destinationPath });
+      continue;
+    }
+    if (sourceObject && destinationObject) {
+      plan.push({ file: item.fileName, status: "destination_exists", destination: destinationPath });
       continue;
     }
     if (!sourceObject) {
@@ -133,7 +142,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  if (plan.some((item) => item.status === "referenced" || item.status === "size_changed")) {
+  if (plan.some((item) => item.status === "referenced" || item.status === "size_changed" || item.status === "destination_exists")) {
     return reply({ success: false, applied: false, items: plan, error: "At least one object failed the safety checks; no files were moved." }, 409, origin);
   }
   if (!apply) return reply({ success: true, applied: false, items: plan, message: "Dry run only. No storage objects were moved." }, 200, origin);
