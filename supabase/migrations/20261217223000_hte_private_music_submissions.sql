@@ -71,6 +71,9 @@ CREATE TABLE IF NOT EXISTS public.music_submission_upload_intents (
 
 CREATE INDEX IF NOT EXISTS music_submission_upload_intents_user_created_idx
   ON public.music_submission_upload_intents (user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS music_submission_upload_intents_expiry_idx
+  ON public.music_submission_upload_intents (expires_at)
+  WHERE status = 'uploading';
 
 ALTER TABLE public.music_submission_upload_intents ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.music_submission_upload_intents FROM PUBLIC, anon, authenticated;
