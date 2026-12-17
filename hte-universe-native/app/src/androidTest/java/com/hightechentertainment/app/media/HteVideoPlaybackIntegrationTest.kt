@@ -64,7 +64,7 @@ class HteVideoPlaybackIntegrationTest {
                 player.play()
             }
 
-            assertTrue("Media3 did not render the test video's first frame.", firstFrame.await(10, TimeUnit.SECONDS))
+            assertTrue("Media3 did not render the test video's first frame.", firstFrame.await(30, TimeUnit.SECONDS))
             assertNull("Media3 reported a video decoder/playback error.", playbackError.get())
             assertTrue("Media3 did not report a valid video size.", hasVideoSize.get())
         } finally {

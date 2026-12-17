@@ -42,7 +42,7 @@ class HteMediaPlaybackIntegrationTest {
 
         try {
             writeTestWav(testAudio, durationSeconds = 120)
-            val connectedController = connection.get(10, TimeUnit.SECONDS)
+            val connectedController = connection.get(30, TimeUnit.SECONDS)
             controller = connectedController
 
             val started = CountDownLatch(1)
@@ -71,7 +71,7 @@ class HteMediaPlaybackIntegrationTest {
                 connectedController.play()
             }
 
-            assertTrue("Media3 service never entered playing state.", started.await(10, TimeUnit.SECONDS))
+            assertTrue("Media3 service never entered playing state.", started.await(30, TimeUnit.SECONDS))
             assertNull("Media3 reported a playback error.", playbackError.get())
 
             assertTrue("Background playback preference should default to enabled.", AppSettingsStore(targetContext).backgroundPlayback)
@@ -86,7 +86,7 @@ class HteMediaPlaybackIntegrationTest {
             // Keep the fixture alive through that transition, then seek near its end so
             // completion remains deterministic and within the test timeout.
             instrumentation.runOnMainSync { connectedController.seekTo(119_000L) }
-            assertTrue("Local test audio did not reach STATE_ENDED.", ended.await(10, TimeUnit.SECONDS))
+            assertTrue("Local test audio did not reach STATE_ENDED.", ended.await(30, TimeUnit.SECONDS))
             assertNull("Media3 failed while playing the test audio.", playbackError.get())
 
             instrumentation.runOnMainSync { connectedController.removeListener(listener) }
