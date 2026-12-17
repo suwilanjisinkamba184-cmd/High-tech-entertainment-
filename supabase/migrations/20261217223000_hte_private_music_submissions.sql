@@ -14,6 +14,13 @@ ALTER TABLE public.releases
     CHECK (release_type IN ('single','album')),
   ADD COLUMN IF NOT EXISTS label_name text;
 
+ALTER TABLE public.tracks
+  ADD COLUMN IF NOT EXISTS producer_credits text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS composer_credits text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS featured_artists text[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS record_label text,
+  ADD COLUMN IF NOT EXISTS isrc text;
+
 CREATE TABLE IF NOT EXISTS public.music_submissions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   submitted_by uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
@@ -296,7 +303,8 @@ BEGIN
     LOOP
       INSERT INTO public.tracks (
         title, artist, uploader, release_id, audio_url, cover_url, is_published,
-        source_platform, rights_status, download_allowed, download_branding_status, audio_sha256
+        source_platform, rights_status, download_allowed, download_branding_status, audio_sha256,
+        producer_credits, composer_credits, featured_artists, record_label, isrc
       )
       VALUES (
         v_track->>'title',
@@ -313,7 +321,12 @@ BEGIN
         'owned_or_licensed',
         false,
         'not_applicable',
-        v_track->>'audio_sha256'
+        v_track->>'audio_sha256',
+        ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'producer_credits','[]'::jsonb))),
+        ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'composer_credits','[]'::jsonb))),
+        v_submission.featured_artists || ARRAY(SELECT jsonb_array_elements_text(coalesce(v_track->'featured_artists','[]'::jsonb))),
+        coalesce(nullif(v_track->>'record_label',''),v_submission.label_name),
+        nullif(v_track->>'isrc','')
       )
       RETURNING id INTO v_track_id;
 
