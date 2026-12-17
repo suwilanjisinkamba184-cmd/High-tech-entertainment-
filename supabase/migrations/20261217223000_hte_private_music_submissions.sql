@@ -61,6 +61,7 @@ CREATE TABLE IF NOT EXISTS public.music_submission_upload_intents (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   release_type text NOT NULL CHECK (release_type IN ('single','album')),
   artwork_path text NOT NULL,
+  artwork_size_bytes bigint NOT NULL CHECK (artwork_size_bytes BETWEEN 1 AND 10485760),
   expected_tracks jsonb NOT NULL,
   status text NOT NULL DEFAULT 'uploading'
     CHECK (status IN ('uploading','submitted','cancelled','expired')),
