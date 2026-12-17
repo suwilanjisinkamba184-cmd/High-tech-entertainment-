@@ -74,6 +74,7 @@ CREATE INDEX IF NOT EXISTS music_submission_upload_intents_user_created_idx
 
 ALTER TABLE public.music_submission_upload_intents ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.music_submission_upload_intents FROM PUBLIC, anon, authenticated;
+GRANT ALL ON public.music_submission_upload_intents TO service_role;
 
 CREATE TABLE IF NOT EXISTS public.music_submission_tracks (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
