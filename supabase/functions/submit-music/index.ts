@@ -137,7 +137,7 @@ Deno.serve(async (req) => {
   if (!["jpg","jpeg","png","webp"].includes(artworkExt)) return reply({ error: "Artwork must be JPG, PNG or WebP." },400,origin);
   const {data:artworkBlob,error:artworkError} = await admin.storage.from("hte-submission-artwork").download(artworkPath);
   if (artworkError || !artworkBlob) return reply({ error: "The private artwork upload could not be verified." },400,origin);
-  if (artworkBlob.size < 1 || artworkBlob.size > 10*1024*1024) return reply({ error: "Artwork must be 10 MB or smaller." },413,origin);
+  if (artworkBlob.size < 1 || artworkBlob.size > 10*1024*1024 || artworkBlob.size !== Number(uploadIntent.artwork_size_bytes)) return reply({ error: "Artwork size does not match the secure upload intent." },413,origin);
   const artworkBytes = new Uint8Array(await artworkBlob.arrayBuffer());
   if (!validArtwork(artworkBytes,artworkExt)) return reply({ error: "Artwork file content does not match its file extension." },422,origin);
 
