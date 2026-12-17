@@ -88,26 +88,31 @@ Deno.serve(async (req) => {
       "uc2rlbtemf88vnsheyadwduw": "Ace Trap",
       "ucp6myu7k7ypexhcgkldaela": "Riskey Chimo"
     };
-    const artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
-    const slug = slugify(artistName);
+    let artistName = (knownNames[value.replace(/^@/, "").toLowerCase()] || String(channel.snippet?.title || raw)).trim().slice(0,160);
+    let slug = slugify(artistName);
     let artist: any = null;
-    const { data: bySlug, error: findError } = await admin.from("artists").select("id,name,slug").eq("slug", slug).maybeSingle();
-    if (findError) throw findError;
     const youtubeProfileUrl = "https://www.youtube.com/channel/" + channelId;
-    if (bySlug) {
-      const patch: Record<string, unknown> = { youtube_url: youtubeProfileUrl };
-      if (bySlug.name !== artistName) {
-        patch.name = artistName;
-        patch.is_published = true;
+    const { data: byChannel, error: channelLookupError } = await admin.from("artists").select("id,name,slug,youtube_url").eq("youtube_url", youtubeProfileUrl).maybeSingle();
+    if (channelLookupError) throw channelLookupError;
+    const { data: bySlug, error: findError } = byChannel
+      ? { data: null, error: null }
+      : await admin.from("artists").select("id,name,slug,youtube_url").eq("slug", slug).maybeSingle();
+    if (findError) throw findError;
+    const existingArtist = byChannel || bySlug;
+    if (existingArtist) {
+      if (existingArtist.youtube_url && existingArtist.youtube_url !== youtubeProfileUrl) {
+        return reply({ success: false, error: "This artist slug is already linked to a different YouTube channel. Founder review is required before syncing it." }, 409);
       }
-      const { data, error } = await admin.from("artists").update(patch).eq("id", bySlug.id).select("id,name,slug").single();
-      if (error) throw error;
-      artist = data;
+      artistName = existingArtist.name;
+      slug = existingArtist.slug;
+      if (!existingArtist.youtube_url) {
+        const { error } = await admin.from("artists").update({ youtube_url: youtubeProfileUrl }).eq("id", existingArtist.id);
+        if (error) throw error;
+      }
+      artist = { id: existingArtist.id, name: existingArtist.name, slug: existingArtist.slug };
     } else {
       const { data, error } = await admin.from("artists").insert({
-        name: artistName, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.",
-        youtube_url: youtubeProfileUrl,
-        is_published: true,
+        name: artistName, slug, bio: null, youtube_url: youtubeProfileUrl, is_published: false,
       }).select("id,name,slug").single();
       if (error) throw error;
       artist = data;
@@ -149,7 +154,7 @@ Deno.serve(async (req) => {
         description: String(v.snippet?.description || "").slice(0,5000),
         video_url: "https://www.youtube.com/watch?v=" + v.id,
         thumbnail_url: thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || null,
-        is_published: true, youtube_id: v.id, youtube_channel_id: channelId,
+        is_published: false, youtube_id: v.id, youtube_channel_id: channelId,
         source_platform: "youtube", download_url: null, published_at: v.snippet?.publishedAt || null,
       };
     });
@@ -172,7 +177,7 @@ Deno.serve(async (req) => {
           source_url: "https://www.youtube.com/watch?v=" + v.id, source_platform: "youtube",
           cover_url: thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || null,
           genre: "Music", duration_seconds: durationSeconds(v.contentDetails?.duration || ""),
-          is_published: true, rights_status: "external_link", download_allowed: false,
+          is_published: false, rights_status: "external_link", download_allowed: false,
           download_branding_status: "not_applicable",
         }});
       }
