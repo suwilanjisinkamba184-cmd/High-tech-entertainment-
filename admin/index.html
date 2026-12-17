@@ -76,6 +76,7 @@
       <button class="admin-nav-item hte-ai-nav" data-tab="ads"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3v4M5 5l3 3M3 12h4M5 19l3-3M12 17v4M16 16l3 3M17 12h4M16 8l3-3M9 12h6"/></svg></span><span>AI Ad Studio</span></button>
       <button class="admin-nav-item hte-ai-nav" data-tab="marketing"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m3 11 18-8-8 18-2-8-8-2z"/></svg></span><span>AI Marketing Agent</span></button>
       <div class="admin-side-heading">ACCOUNT</div>
+      <button class="admin-nav-item" data-tab="access" data-owner-only hidden><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 21a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M18 15a5 5 0 0 1 3 6"/></svg></span><span>Access Management</span></button>
       <button class="admin-nav-item" data-tab="settings"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-2.6v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 0 0 8 15a1.7 1.7 0 0 0-1.5-1H6.4v-2.6h.1A1.7 1.7 0 0 0 8 10a1.7 1.7 0 0 0-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V5h2.6v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v2.6h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg></span><span>Settings</span></button>
       <a class="admin-nav-item" href="../account/"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span>My account</span><span class="admin-nav-external" aria-hidden="true">↗</span></a>
       <a class="admin-nav-item" href="../"><span class="admin-nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h6"/></svg></span><span>Public website</span><span class="admin-nav-external" aria-hidden="true">↗</span></a>
@@ -251,6 +252,28 @@
         <article class="panel admin-setting-card"><span class="admin-setting-icon">↗</span><h3>Public website</h3><p>Visit the public-facing High Tech Entertainment experience.</p><a class="btn" href="../">Open website ↗</a></article>
       </div>
       <div class="panel admin-danger-zone"><div><h3>Session controls</h3><p class="muted">Sign out when you finish managing your catalogue, especially on a shared device.</p></div><button class="btn danger" data-logout>Sign out of founder studio</button></div>
+    </section>
+
+    <section class="admin-view" data-view="access" data-owner-only hidden>
+      <div class="admin-section-label"><div><span>07 / SECURITY</span><h2>Access Management</h2><p>Approve or revoke access to the private Founder Studio.</p></div><button class="btn" type="button" id="founder-access-refresh">↻ Refresh</button></div>
+      <div class="admin-settings-grid">
+        <article class="panel admin-setting-card">
+          <span class="admin-setting-icon">✦</span><h3>Grant Founder Studio access</h3>
+          <p>Only the founder can approve accounts. Granting the Admin role gives that account access to the full Founder Studio. The account must already be registered.</p>
+          <form id="founder-access-form">
+            <div class="field"><label for="founder-access-email">Registered account email</label><input id="founder-access-email" name="email" type="email" required maxlength="254" autocomplete="off" placeholder="person@example.com"></div>
+            <button class="btn gold" type="submit">Approve account</button>
+          </form>
+          <div class="status" id="founder-access-status" role="status" aria-live="polite"></div>
+        </article>
+        <article class="panel admin-setting-card">
+          <span class="admin-setting-icon">🔒</span><h3>Permission rules</h3>
+          <p>The founder account is protected and cannot be removed or transferred through this screen. Delegated accounts can be revoked at any time. Ordinary member accounts remain excluded.</p>
+          <span class="admin-setting-state">● FOUNDER CONTROLLED</span>
+        </article>
+      </div>
+      <div class="admin-section-label"><div><span>08 / AUTHORIZED USERS</span><h2>Approved accounts</h2><p>Only explicitly assigned roles appear here.</p></div></div>
+      <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Account</th><th>Role</th><th>Status</th><th>Action</th></tr></thead><tbody id="founder-access-list"><tr><td colspan="4">Open Access Management to load accounts.</td></tr></tbody></table></div>
     </section>
 
     <footer class="admin-footer"><span>HTE UNIVERSE <b>·</b> FOUNDER STUDIO</span><span>Music. Creativity. Connection.</span></footer>
