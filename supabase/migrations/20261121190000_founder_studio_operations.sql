@@ -37,6 +37,7 @@ create policy "HTE founders append audit log" on public.hte_admin_audit_log for 
 revoke all on table public.hte_admin_audit_log from public, anon, authenticated;
 grant select,insert on table public.hte_admin_audit_log to authenticated;
 create or replace function private.reject_hte_audit_mutation() returns trigger language plpgsql set search_path='' as $function$ begin raise exception 'Founder audit records are append-only'; end; $function$;
+revoke all on function private.reject_hte_audit_mutation() from public,anon,authenticated;
 drop trigger if exists hte_admin_audit_log_append_only on public.hte_admin_audit_log;
 create trigger hte_admin_audit_log_append_only before update or delete on public.hte_admin_audit_log for each row execute function private.reject_hte_audit_mutation();
 
