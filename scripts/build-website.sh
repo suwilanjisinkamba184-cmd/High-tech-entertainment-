@@ -86,7 +86,7 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css images/brand/hte-universe-official-logo.webp; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css assets/founder-command-centre.js assets/founder-command-centre.css images/brand/hte-universe-official-logo.webp; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
