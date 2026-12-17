@@ -34,6 +34,21 @@ Deno.serve(async(req)=>{
  if(roleError||role!=="owner")return reply({error:"Only the founder account can review music submissions."},403,origin);
  let body:Record<string,unknown>;try{body=await req.json()}catch{return reply({error:"Invalid review request"},400,origin)}
  const action=String(body.action||"review");
+ if(action==="promotion_status"){
+  const submissionId=String(body.submission_id||""),nextStatus=String(body.promotion_status||""),note=String(body.note||"").trim().slice(0,1000);
+  if(!/^[0-9a-f-]{36}$/i.test(submissionId))return reply({error:"Invalid submission identifier"},400,origin);
+  const {data:submission,error:lookupError}=await admin.from("music_submissions").select("id,status,promotion_status").eq("id",submissionId).maybeSingle();
+  if(lookupError||!submission)return reply({error:"Music submission not found."},404,origin);
+  if(submission.status!=="approved")return reply({error:"Promotion is available only for approved releases."},409,origin);
+  const allowed:Record<string,string[]>={requested:["awaiting_payment","cancelled"],awaiting_payment:["paid","cancelled"],paid:["scheduled","cancelled"],scheduled:["completed","cancelled"]};
+  if(!(allowed[submission.promotion_status]||[]).includes(nextStatus))return reply({error:"This promotion status transition is not allowed."},409,origin);
+  const {data:updated,error:updateError}=await admin.from("music_submissions").update({
+   promotion_status:nextStatus,updated_at:new Date().toISOString()
+  }).eq("id",submissionId).eq("promotion_status",submission.promotion_status).select("id,promotion_status,promotion_fee_zmw").maybeSingle();
+  if(updateError||!updated)return reply({error:"Promotion status could not be updated. Refresh and retry."},409,origin);
+  await admin.from("music_submission_activity").insert({submission_id:submissionId,actor_id:user.id,event_type:"promotion_updated",details:{from:submission.promotion_status,to:nextStatus,note}});
+  return reply({success:true,promotion:updated},200,origin);
+ }
  if(action==="review_appeal"){
   const appealId=String(body.appeal_id||""),decision=String(body.appeal_decision||""),note=String(body.note||"").trim().slice(0,2000);
   if(!/^[0-9a-f-]{36}$/i.test(appealId)||!["reopen","uphold"].includes(decision))return reply({error:"Invalid appeal decision"},400,origin);
