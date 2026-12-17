@@ -90,7 +90,12 @@ Deno.serve(async(req)=>{
    publishedTracks.push({
     track_number:track.track_number,title:track.title,
     audio_url:admin.storage.from("hte-audio").getPublicUrl(audioPath).data.publicUrl,
-    audio_sha256:track.audio_sha256
+    audio_sha256:track.audio_sha256,
+    producer_credits:track.producer_credits||[],
+    composer_credits:track.composer_credits||[],
+    featured_artists:track.featured_artists||[],
+    record_label:track.record_label||submission.label_name||null,
+    isrc:track.isrc||null
    });
   }
   const {data:result,error:rpcError}=await admin.rpc("hte_finalize_music_submission",{
