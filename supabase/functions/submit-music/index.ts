@@ -113,7 +113,7 @@ Deno.serve(async (req) => {
   if ((releaseType === "single" && tracks.length !== 1) || (releaseType === "album" && (tracks.length < 2 || tracks.length > 30))) {
     return reply({ error: releaseType === "single" ? "A single must contain exactly one track." : "An album must contain between 2 and 30 tracks." },400,origin);
   }
-  const requiredRights = ["master_rights_confirmed","composition_rights_confirmed","performer_consents_confirmed","artwork_rights_confirmed","sample_clearance_confirmed"];
+  const requiredRights: Array<keyof typeof rights> = ["master_rights_confirmed","composition_rights_confirmed","performer_consents_confirmed","artwork_rights_confirmed","sample_clearance_confirmed"];
   const hasNamedLabel = !!labelName || tracks.some((item) => !!cleanText(item.record_label,180));
   if (requiredRights.some((key) => rights[key] !== true) || (hasNamedLabel && rights.label_authorized !== true)) {
     return reply({ error: "Confirm the music, composition, performer, artwork and applicable label permissions before submitting." },400,origin);
