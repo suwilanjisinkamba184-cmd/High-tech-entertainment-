@@ -4,11 +4,13 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'founder_studio_page.dart';
 
 /// Shows the Founder Studio entry only when Supabase confirms the owner role.
-/// The page itself repeats the role check and Supabase RLS remains authoritative.
+/// The page itself repeats the role check and Supabase RLS remains
+/// authoritative.
 class HteFounderStudioEntry extends StatefulWidget {
   const HteFounderStudioEntry({super.key, this.loadRole});
 
-  /// Injectable role loader keeps the access presentation independently testable.
+  /// Injectable role loader keeps the access presentation independently
+  /// testable.
   final Future<String?> Function()? loadRole;
 
   @override
