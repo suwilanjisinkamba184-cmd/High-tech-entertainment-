@@ -55,7 +55,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: hte-weekly-promo-video
-          path: output/*.mp4
+          path: |
+            output/*.mp4
+            output/*.txt
           if-no-files-found: ignore
           retention-days: 14
 
