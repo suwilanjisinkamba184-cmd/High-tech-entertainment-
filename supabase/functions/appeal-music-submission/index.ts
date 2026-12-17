@@ -36,9 +36,10 @@ Deno.serve(async(req)=>{
  if(lookupError)return reply({error:"Could not load this submission."},500,origin);
  if(!submission||submission.submitted_by!==user.id)return reply({error:"Submission not found."},404,origin);
  if(submission.status!=="rejected")return reply({error:"An appeal is available only after a rejection."},409,origin);
- const {data:existing,error:existingError}=await admin.from("music_submission_appeals").select("id").eq("submission_id",id).eq("status","pending").maybeSingle();
+ const {data:existing,error:existingError}=await admin.from("music_submission_appeals").select("id,status").eq("submission_id",id).order("created_at",{ascending:false}).limit(1).maybeSingle();
  if(existingError)return reply({error:"Could not check existing appeals."},500,origin);
- if(existing)return reply({error:"An appeal is already awaiting founder review."},409,origin);
+ if(existing?.status==="pending")return reply({error:"An appeal is already awaiting founder review."},409,origin);
+ if(existing?.status==="upheld")return reply({error:"The founder has already upheld the rejection after an appeal."},409,origin);
  const {data:created,error:createError}=await admin.from("music_submission_appeals").insert({submission_id:id,user_id:user.id,appeal_reason:reason}).select("id,status,created_at").single();
  if(createError)return reply({error:"Your appeal could not be saved. Please retry."},500,origin);
  await admin.from("music_submission_activity").insert({submission_id:id,actor_id:user.id,event_type:"appealed",details:{appeal_id:created.id}});
