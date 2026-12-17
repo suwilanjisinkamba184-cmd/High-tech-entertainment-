@@ -1,4 +1,4 @@
-name: Backfill Will Scott ZM YouTube catalogue
+name: Queue Will Scott ZM YouTube backfill for Founder review
 
 on:
   pull_request:
