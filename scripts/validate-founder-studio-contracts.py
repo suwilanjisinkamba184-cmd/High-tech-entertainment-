@@ -27,6 +27,7 @@ require("Founder Studio access is checked against server-verified Supabase roles
 require("Access Management is visible only to the owner role", "data-owner-only" in app and "founderRole!=='owner'" in app)
 require("only the owner can grant delegated Studio access", "hte_assign_role_by_email" in app and "_role:'admin'" in app and "founderRole!=='owner'" in app)
 require("only the owner can revoke delegated Studio access", "hte_assign_role" in app and "updateFounderStudioAccess" in app)
+require("access controls do not overwrite unrelated HTE roles", "existing.role!=='admin'" in app and "row.role==='admin'" in app)
 require("delegated access controls are present in Founder Studio", "data-tab=\"access\"" in admin and "id=\"founder-access-form\"" in admin)
 require("unapproved Founder Studio sessions are locally signed out", "db.auth.signOut({scope:'local'})" in app and "This account has not been approved by the founder" in app)
 require("Founder Studio permission-check failures deny access", "Access is denied until the check succeeds" in app)
