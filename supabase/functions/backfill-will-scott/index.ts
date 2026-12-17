@@ -65,12 +65,14 @@ Deno.serve(async (req) => {
       return reply({ error: "The supplied YouTube channel could not be resolved." }, 404);
     }
     const { data: artist, error: artistError } = await admin.from("artists")
-      .select("id").eq("slug", ARTIST_SLUG).maybeSingle();
+      .select("id,youtube_url").eq("slug", ARTIST_SLUG).maybeSingle();
     if (artistError) throw artistError;
     if (!artist?.id) return reply({ error: "Will Scott ZM artist profile is missing from the catalogue." }, 409);
     const youtubeProfileUrl = "https://www.youtube.com/channel/" + channel.id;
-    const { error: profileLinkError } = await admin.from("artists").update({ youtube_url: youtubeProfileUrl }).eq("id", artist.id);
-    if (profileLinkError) throw profileLinkError;
+    if (!artist.youtube_url) {
+      const { error: profileLinkError } = await admin.from("artists").update({ youtube_url: youtubeProfileUrl }).eq("id", artist.id);
+      if (profileLinkError) throw profileLinkError;
+    }
 
     const pageToken = typeof body.page_token === "string" ? body.page_token : "";
     const page = await youtube(youtubeKey, "playlistItems", {
@@ -116,7 +118,7 @@ Deno.serve(async (req) => {
         description: String(video.snippet?.description || "").slice(0, 5000),
         video_url: "https://www.youtube.com/watch?v=" + video.id,
         thumbnail_url: thumbs.maxres?.url || thumbs.high?.url || thumbs.medium?.url || thumbs.default?.url || null,
-        is_published: true,
+        is_published: false,
         youtube_id: video.id,
         youtube_channel_id: channel.id,
         source_platform: "youtube",
