@@ -49,12 +49,13 @@ HTE Promotion Hub is the artist, producer, beat and studio promotion service ope
 - Saturday: approved producer or studio feature.
 - Sunday: HTE production and promotion services.
 
-The existing daily artist-link promotion schedule is separate and should not be replaced or multiplied into repetitive posts. The new banner workflow should use one deliberate daily campaign slot and coordinate with that schedule to prevent duplicate same-day promotions.
+Daily artist-link promotion and branded-banner creation are coordinated by the active HTE Daily Video + Music ChatGPT automation. It creates exactly one official-logo image per daily run and attaches that same image to the two distinct Facebook Page posts; it does not create a third duplicate post.
 
 ## Implementation status and release gates
-- The existing Buffer workflow currently schedules a single daily artist-linked Facebook post at 18:30 Africa/Lusaka, alternating between the two connected Facebook Pages. It does not yet attach a campaign banner image.
-- Weekly video generation is an approval artifact, not an automatic public video post.
-- The promo-video generator now uses the approved `hte-universe-logo.jpg` asset and stops if that file is missing.
-- Before turning on daily banner publishing, implement and test Buffer media upload/attachment with the connected API key, then verify the resulting scheduled post has the image asset. If media upload is unavailable, keep the banner in review and do not publish a logo-less text fallback.
-- The current Buffer media-upload connection needs reconnection/authorization before this workflow can be treated as fully operational.
+- The daily artist-link workflow uses the active Composio Buffer connection and the two verified HTE Facebook Pages. It remains separate from the original-video approval workflow.
+- Each daily Facebook promotion now requires one original 4:5 banner using the exact `hte-universe-logo.jpg` asset. The same image is attached to both Page posts, while captions remain distinct and anti-repetition checks remain mandatory.
+- A private Buffer image-backed draft was created and read back successfully: the JPEG asset was recognized, the correct High-Tech Entertainment Page was selected, and the post remained a draft with no scheduled or sent time.
+- The GitHub Actions workflow `.github/workflows/buffer-social-schedule.yml` is now manual asset preparation only. It has no scheduled trigger, no direct `BUFFER_API_KEY` dependency and no Buffer publishing calls. Composio is the sole daily Buffer publishing route.
+- Weekly video generation remains a review artifact and is never automatically published to YouTube. The promo-video generator uses the approved logo and fails closed if it is missing.
+- The public music submission route must not be promoted as live until its additive Supabase migration and five Edge Functions are deployed and verified, and the website integration is merged and deployed. Until then, banners may use a general HTE review invitation but must not include a broken submission URL.
 - Preserve the existing Supabase project, Auth, artist catalogue, submissions and Founder Studio boundaries. Extend the existing submission flow rather than creating a parallel identity or replacing the backend.
