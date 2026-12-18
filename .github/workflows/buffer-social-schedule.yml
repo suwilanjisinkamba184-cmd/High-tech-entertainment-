@@ -1,35 +1,25 @@
-name: HTE Daily Facebook Promotion Schedule
+name: HTE Promotion Hub — asset preparation
 
 on:
-  schedule:
-    # One daily Facebook promotion slot at 18:30 Africa/Lusaka; weekly video assets remain review-only.
-    - cron: "30 16 * * *"
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Validate configuration without creating or scheduling posts"
+      include_weekly_video:
+        description: "Also render the weekly HTE promo video for founder review (Monday only)"
         required: true
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: hte-buffer-publishing-${{ github.event.schedule || github.run_id }}
+  group: hte-promotion-hub-assets-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  schedule-content:
+  prepare-assets:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    env:
-      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
-      BUFFER_ORGANIZATION_ID: "6b134b6ae8e723c54e34fec2"
-      FACEBOOK_CHANNEL_ONE: "6b1356e48541f09ecb4d3af2"
-      FACEBOOK_CHANNEL_TWO: "6b1356e48541f09ecb4d3af1"
-      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
-      SCHEDULE_CRON: ${{ github.event.schedule || '' }}
     steps:
       - name: Check out HTE source
         uses: actions/checkout@v4
@@ -40,298 +30,26 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
           python -m pip install Pillow requests
-          python scripts/create_daily_promotion_banner.py
 
-      - name: Render weekly HTE promo video (Mondays only)
-        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 16 * * *') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+      - name: Render official-logo HTE promotion banner
+        run: python scripts/create_daily_promotion_banner.py
+
+      - name: Render weekly HTE promo video for founder review
+        if: ${{ inputs.include_weekly_video }}
         run: |
           if [[ "$(TZ=Africa/Lusaka date +%u)" == "1" ]]; then
             python scripts/create_daily_marketing_video.py
           else
-            echo "Weekly promo video generation runs on Mondays only; it is not published automatically."
+            echo "Weekly promo video generation runs on Mondays only; no video was rendered."
           fi
 
-      - name: Save weekly HTE promo video for approval
-        if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 16 * * *') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
+      - name: Save HTE assets for founder review
         uses: actions/upload-artifact@v4
         with:
-          name: hte-weekly-promo-video
+          name: hte-promotion-hub-assets
           path: |
+            output/*.jpg
             output/*.mp4
             output/*.txt
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 14
-
-      - name: Validate Buffer API access and schedule content
-        env:
-          DRY_RUN: ${{ env.DRY_RUN }}
-          SCHEDULE_CRON: ${{ env.SCHEDULE_CRON }}
-        run: |
-          python - <<'PY'
-          import os, sys, json, datetime, pathlib, requests
-          from datetime import timezone, timedelta
-
-          api_key = os.environ.get("BUFFER_API_KEY", "")
-          if not api_key:
-              raise SystemExit("BUFFER_API_KEY secret is missing.")
-          org = os.environ["BUFFER_ORGANIZATION_ID"]
-          fb_channels = [os.environ["FACEBOOK_CHANNEL_ONE"], os.environ["FACEBOOK_CHANNEL_TWO"]]
-          dry_run = os.environ.get("DRY_RUN", "false").lower() == "true"
-          cron = os.environ.get("SCHEDULE_CRON", "")
-
-          from zoneinfo import ZoneInfo
-          local_tz = ZoneInfo("Africa/Lusaka")
-          slots = {
-              "30 16 * * *": "18:30",
-          }
-          if cron not in slots:
-              if not dry_run and os.environ.get("GITHUB_EVENT_NAME") != "workflow_dispatch":
-                  raise SystemExit("Unknown schedule trigger; refusing to publish.")
-              slot_local = "18:30"
-          else:
-              slot_local = slots[cron]
-
-          # Build the scheduled instant in Africa/Lusaka first, then convert it
-          # to UTC for Buffer. Manual Facebook publish is scheduled five minutes ahead;
-          # scheduled runs more than ten minutes late are skipped.
-          now_local = datetime.datetime.now(local_tz)
-          rotation_day = (now_local.date() - datetime.date(2026, 12, 17)).days
-          if os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch":
-              target_local = now_local + timedelta(minutes=5)
-          else:
-              target_local = datetime.datetime.combine(
-                  now_local.date(),
-                  datetime.time.fromisoformat(slot_local),
-                  tzinfo=local_tz,
-              )
-          if target_local <= now_local - timedelta(minutes=10):
-              print("Schedule runner started more than 10 minutes late; skipping this slot:", target_local.isoformat())
-              sys.exit(0)
-          if target_local <= now_local:
-              target_local = now_local + timedelta(minutes=5)
-              print("Schedule runner started late; moved this slot to five minutes from now:", target_local.isoformat())
-          target_utc = target_local.astimezone(timezone.utc)
-          due_at = target_utc.isoformat(timespec="seconds").replace("+00:00", "Z")
-
-          headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
-          def graphql(query):
-              response = requests.post("https://api.buffer.com", headers=headers, json={"query": query}, timeout=45)
-              response.raise_for_status()
-              payload = response.json()
-              if payload.get("errors"):
-                  raise RuntimeError(json.dumps(payload["errors"]))
-              return payload.get("data", {})
-
-          # Verify that this key can read the target channels before attempting any writes.
-          channel_query = """
-          query HTEChannels {
-            channels(input: { organizationId: "%s" }) {
-              id
-              service
-              displayName
-            }
-          }
-          """ % org
-          channel_data = graphql(channel_query)
-          channels = channel_data.get("channels", [])
-          available = {c["id"]: c for c in channels}
-          required = fb_channels
-          missing = [channel for channel in required if channel not in available]
-          if missing:
-              raise SystemExit("Buffer API key cannot access all configured channels: " + ", ".join(missing))
-          print("Buffer API authentication and both Facebook Page permissions verified.")
-
-          # Build the daily promotion from published HTE catalogue data only.
-          # supabase-config.js contains the public publishable key, never a service-role key.
-          import re
-          config_text = pathlib.Path("supabase-config.js").read_text(encoding="utf-8")
-          supabase_url = re.search(r"url:\s*'([^']+)'", config_text)
-          publishable_key = re.search(r"publishableKey:\s*'([^']+)'", config_text)
-          if not supabase_url or not publishable_key:
-              raise SystemExit("Public Supabase configuration is missing; refusing to compose an unverified artist promotion.")
-          supabase_headers = {
-              "apikey": publishable_key.group(1),
-              "Authorization": "Bearer " + publishable_key.group(1),
-              "Accept": "application/json",
-          }
-
-          def public_rows(table, params):
-              response = requests.get(
-                  supabase_url.group(1).rstrip("/") + "/rest/v1/" + table,
-                  headers=supabase_headers,
-                  params=params,
-                  timeout=30,
-              )
-              response.raise_for_status()
-              rows = response.json()
-              if not isinstance(rows, list):
-                  raise RuntimeError("Supabase returned invalid published catalogue data for " + table)
-              return rows
-
-          artists = public_rows("artists", {
-              "select": "id,name,slug,youtube_url,spotify_url",
-              "is_published": "eq.true",
-              "order": "name.asc",
-              "limit": "200",
-          })
-          tracks = public_rows("tracks", {
-              "select": "id,title,artist_id,source_url,source_platform,created_at",
-              "is_published": "eq.true",
-              "order": "created_at.desc",
-              "limit": "500",
-          })
-
-          def valid_https(value, allowed_hosts):
-              from urllib.parse import urlparse
-              parsed = urlparse(str(value or "").strip())
-              if parsed.scheme != "https" or not parsed.netloc or parsed.username or parsed.password:
-                  return False
-              host = (parsed.hostname or "").lower()
-              return any(host == domain or host.endswith("." + domain) for domain in allowed_hosts)
-
-          eligible = [
-              artist for artist in artists
-              if artist.get("id") and artist.get("slug") and
-              (valid_https(artist.get("youtube_url"), {"youtube.com", "youtu.be"}) or valid_https(artist.get("spotify_url"), {"spotify.com"}))
-          ]
-          artist_promo = None
-          if eligible:
-              # Rotate deterministically so the same artist is not selected every day.
-              artist_index = rotation_day % len(eligible)
-              selected_artist = eligible[artist_index]
-              selected_track = next(
-                  (track for track in tracks if str(track.get("artist_id") or "") == str(selected_artist["id"])),
-                  None,
-              )
-              from urllib.parse import quote
-              profile_url = (
-                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
-                  + "artists/" + quote(str(selected_artist["id"]) + "-" + str(selected_artist["slug"]), safe="-") + "/"
-              )
-              parts = [f"Discover {selected_artist['name']} on HTE Universe."]
-              if selected_track and selected_track.get("title"):
-                  parts.append("Featured track: " + str(selected_track["title"]) + ".")
-              parts.append("Artist page: " + profile_url)
-              if valid_https(selected_artist.get("spotify_url"), {"spotify.com"}):
-                  parts.append("Listen on Spotify: " + selected_artist["spotify_url"])
-              if valid_https(selected_artist.get("youtube_url"), {"youtube.com", "youtu.be"}):
-                  parts.append("Watch on YouTube: " + selected_artist["youtube_url"])
-              if selected_track and valid_https(selected_track.get("source_url"), {"youtube.com", "youtu.be", "spotify.com", "soundcloud.com", "audiomack.com", "music.apple.com", "deezer.com", "tidal.com"}):
-                  parts.append("Listen to the featured track: " + selected_track["source_url"])
-              parts.append("Music. Beats. Production. Beyond.")
-              artist_promo = " ".join(parts)
-
-          caption_variants = [
-              "Explore the HTE Universe catalogue and discover your next sound.",
-              "Discover new music and support the artists behind it.",
-              "Find your next favourite release through HTE Universe.",
-              "Take a listen, share the music, and support Zambian creativity.",
-              "New sounds deserve an audience. Explore HTE Universe.",
-              "Connect with artists and music creators through HTE Universe.",
-              "Discover music made to move you. Explore HTE Universe.",
-              "Support the creators. Stream through their official links.",
-              "Your next music discovery could be one click away.",
-              "Explore the sound, meet the artist, and share the release.",
-              "Celebrate original music and the people creating it.",
-              "Discover more from the HTE Universe music community.",
-              "Find new releases and follow the artists you enjoy.",
-              "A new day, another chance to discover great music.",
-              "Listen through official links and support the artists.",
-              "Explore fresh sounds from the HTE Universe catalogue.",
-              "Discover the people and sounds shaping the scene.",
-              "Music connects us. Find your next discovery with HTE.",
-              "Show support for independent music and its creators.",
-              "Explore artist releases and share the sounds you love.",
-              "Discover music, beats and production from HTE Universe.",
-              "Meet the artists and explore their official releases.",
-              "Give a new release a listen and support its creator.",
-              "Find music worth sharing in the HTE Universe catalogue.",
-              "Celebrate creativity with another HTE music discovery.",
-              "Explore official artist links and discover more music.",
-              "Support independent creators by listening at the source.",
-              "Discover the next sound to add to your rotation.",
-              "Explore music and creative work from HTE Universe.",
-              "Listen, discover, and help good music travel further.",
-              "Find your next discovery in the HTE Universe community."
-          ]
-          variation = caption_variants[(now_local.date().toordinal() - datetime.date(2026, 12, 17).toordinal()) % len(caption_variants)]
-          if artist_promo:
-              text = artist_promo + " " + variation
-              print("Prepared an artist-linked promotion from published catalogue data:", selected_artist["name"])
-          else:
-              text = (
-                  "Discover music, beats and production from HTE Universe. "
-                  "Explore our artist catalogue and official releases: "
-                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/ "
-                  + variation
-              )
-              print("No published artist profile has a verified external link; using the HTE catalogue fallback.")
-
-          if dry_run:
-              print("DRY RUN: no Buffer posts or uploads will be created.")
-              print("Planned CAT slot:", slot_local, "UTC dueAt:", due_at)
-              print("Facebook channels:", len(fb_channels))
-              print("Weekly promo video: Monday artifact for review only; no YouTube post is created.")
-              sys.exit(0)
-
-          # Upload the freshly rendered, logo-verified banner directly to Buffer.
-          banner_candidates = sorted(pathlib.Path("output").glob("hte-promotion-banner-*.jpg"))
-          if not banner_candidates:
-              raise SystemExit("No HTE banner was rendered; refusing a text-only promotional post.")
-          banner_path = banner_candidates[-1]
-          banner_bytes = banner_path.read_bytes()
-          import base64
-          metadata_header = "filename " + base64.b64encode(banner_path.name.encode()).decode() + ",organizationId " + base64.b64encode(org.encode()).decode()
-          upload_headers = {
-              "Authorization": f"Bearer {api_key}",
-              "Tus-Resumable": "1.0.0",
-              "Content-Type": "application/offset+octet-stream",
-              "Upload-Length": str(len(banner_bytes)),
-              "Upload-Metadata": metadata_header,
-          }
-          upload_response = requests.post("https://uploads.buffer.com/uploads", headers=upload_headers, data=banner_bytes, timeout=90)
-          if upload_response.status_code not in (200, 201, 204):
-              raise RuntimeError("Buffer media upload failed (HTTP " + str(upload_response.status_code) + "): " + upload_response.text[:1000] + ". Confirm this API key has assets:write scope.")
-          try:
-              upload_payload = upload_response.json()
-          except ValueError:
-              upload_payload = {}
-          asset_id = upload_payload.get("id")
-          if not asset_id:
-              asset_id = upload_response.headers.get("Asset-Id")
-          if not asset_id:
-              raise RuntimeError("Buffer accepted the upload but did not return an asset ID; refusing to create a logo-less post. Response: " + upload_response.text[:1000])
-          print("Uploaded approved HTE banner to Buffer:", asset_id)
-
-          def create_post(channel_id, post_text, metadata="", asset=""):
-              safe_text = json.dumps(post_text)
-              query = f"""
-              mutation HTECreatePost {{
-                createPost(input: {{
-                  text: {safe_text},
-                  channelId: "{channel_id}",
-                  schedulingType: automatic,
-                  mode: customScheduled,
-                  dueAt: "{due_at}",
-                  assets: [{{ image: {{ id: "{asset}" }} }}]
-                  {metadata}
-                }}) {{
-                  ... on PostActionSuccess {{
-                    post {{ id text dueAt status }}
-                  }}
-                  ... on MutationError {{ message }}
-                }}
-              }}
-              """
-              result = graphql(query).get("createPost", {})
-              if result.get("post"):
-                  print("Scheduled post:", result["post"].get("id"), "channel:", channel_id, "dueAt:", result["post"].get("dueAt"))
-                  return
-              raise RuntimeError("Buffer rejected post for " + channel_id + ": " + str(result.get("message", result)))
-
-          # Publish one Facebook post every day and alternate the two Pages.
-          target_channel = fb_channels[rotation_day % len(fb_channels)]
-          facebook_metadata = "metadata: { facebook: { type: post } }"
-          create_post(target_channel, text, facebook_metadata, asset_id)
-
-          PY
