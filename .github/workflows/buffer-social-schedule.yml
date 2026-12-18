@@ -40,6 +40,7 @@ jobs:
           sudo apt-get install -y ffmpeg
           python -m pip install --upgrade pip
           python -m pip install Pillow requests
+          python scripts/create_daily_promotion_banner.py
 
       - name: Render weekly HTE promo video (Mondays only)
         if: ${{ (github.event_name == 'schedule' && github.event.schedule == '30 16 * * *') || (github.event_name == 'workflow_dispatch' && inputs.dry_run == false) }}
@@ -220,14 +221,49 @@ jobs:
               parts.append("Music. Beats. Production. Beyond.")
               artist_promo = " ".join(parts)
 
+          caption_variants = [
+              "Explore the HTE Universe catalogue and discover your next sound.",
+              "Discover new music and support the artists behind it.",
+              "Find your next favourite release through HTE Universe.",
+              "Take a listen, share the music, and support Zambian creativity.",
+              "New sounds deserve an audience. Explore HTE Universe.",
+              "Connect with artists and music creators through HTE Universe.",
+              "Discover music made to move you. Explore HTE Universe.",
+              "Support the creators. Stream through their official links.",
+              "Your next music discovery could be one click away.",
+              "Explore the sound, meet the artist, and share the release.",
+              "Celebrate original music and the people creating it.",
+              "Discover more from the HTE Universe music community.",
+              "Find new releases and follow the artists you enjoy.",
+              "A new day, another chance to discover great music.",
+              "Listen through official links and support the artists.",
+              "Explore fresh sounds from the HTE Universe catalogue.",
+              "Discover the people and sounds shaping the scene.",
+              "Music connects us. Find your next discovery with HTE.",
+              "Show support for independent music and its creators.",
+              "Explore artist releases and share the sounds you love.",
+              "Discover music, beats and production from HTE Universe.",
+              "Meet the artists and explore their official releases.",
+              "Give a new release a listen and support its creator.",
+              "Find music worth sharing in the HTE Universe catalogue.",
+              "Celebrate creativity with another HTE music discovery.",
+              "Explore official artist links and discover more music.",
+              "Support independent creators by listening at the source.",
+              "Discover the next sound to add to your rotation.",
+              "Explore music and creative work from HTE Universe.",
+              "Listen, discover, and help good music travel further.",
+              "Find your next discovery in the HTE Universe community."
+          ]
+          variation = caption_variants[(now_local.date().toordinal() - datetime.date(2026, 12, 17).toordinal()) % len(caption_variants)]
           if artist_promo:
-              text = artist_promo
+              text = artist_promo + " " + variation
               print("Prepared an artist-linked promotion from published catalogue data:", selected_artist["name"])
           else:
               text = (
                   "Discover music, beats and production from HTE Universe. "
                   "Explore our artist catalogue and official releases: "
-                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
+                  "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/ "
+                  + variation
               )
               print("No published artist profile has a verified external link; using the HTE catalogue fallback.")
 
@@ -238,7 +274,36 @@ jobs:
               print("Weekly promo video: Monday artifact for review only; no YouTube post is created.")
               sys.exit(0)
 
-          def create_post(channel_id, post_text, metadata=""):
+          # Upload the freshly rendered, logo-verified banner directly to Buffer.
+          banner_candidates = sorted(pathlib.Path("output").glob("hte-promotion-banner-*.jpg"))
+          if not banner_candidates:
+              raise SystemExit("No HTE banner was rendered; refusing a text-only promotional post.")
+          banner_path = banner_candidates[-1]
+          banner_bytes = banner_path.read_bytes()
+          import base64
+          metadata_header = "filename " + base64.b64encode(banner_path.name.encode()).decode() + ",organizationId " + base64.b64encode(org.encode()).decode()
+          upload_headers = {
+              "Authorization": f"Bearer {api_key}",
+              "Tus-Resumable": "1.0.0",
+              "Content-Type": "application/offset+octet-stream",
+              "Upload-Length": str(len(banner_bytes)),
+              "Upload-Metadata": metadata_header,
+          }
+          upload_response = requests.post("https://uploads.buffer.com/uploads", headers=upload_headers, data=banner_bytes, timeout=90)
+          if upload_response.status_code not in (200, 201, 204):
+              raise RuntimeError("Buffer media upload failed (HTTP " + str(upload_response.status_code) + "): " + upload_response.text[:1000] + ". Confirm this API key has assets:write scope.")
+          try:
+              upload_payload = upload_response.json()
+          except ValueError:
+              upload_payload = {}
+          asset_id = upload_payload.get("id")
+          if not asset_id:
+              asset_id = upload_response.headers.get("Asset-Id")
+          if not asset_id:
+              raise RuntimeError("Buffer accepted the upload but did not return an asset ID; refusing to create a logo-less post. Response: " + upload_response.text[:1000])
+          print("Uploaded approved HTE banner to Buffer:", asset_id)
+
+          def create_post(channel_id, post_text, metadata="", asset=""):
               safe_text = json.dumps(post_text)
               query = f"""
               mutation HTECreatePost {{
@@ -247,7 +312,8 @@ jobs:
                   channelId: "{channel_id}",
                   schedulingType: automatic,
                   mode: customScheduled,
-                  dueAt: "{due_at}"
+                  dueAt: "{due_at}",
+                  assets: [{{ image: {{ id: "{asset}" }} }}]
                   {metadata}
                 }}) {{
                   ... on PostActionSuccess {{
@@ -266,6 +332,6 @@ jobs:
           # Publish one Facebook post every day and alternate the two Pages.
           target_channel = fb_channels[rotation_day % len(fb_channels)]
           facebook_metadata = "metadata: { facebook: { type: post } }"
-          create_post(target_channel, text, facebook_metadata)
+          create_post(target_channel, text, facebook_metadata, asset_id)
 
           PY
