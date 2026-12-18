@@ -16,11 +16,13 @@ date_key = now.strftime("%Y-%m-%d")
 day = int(now.strftime("%j"))
 W, H, FPS, SECONDS = 720, 1280, 24, 10
 FRAMES = FPS * SECONDS
-logo_file = ROOT / "images" / "brand" / "hte-universe-official-logo.webp"
+logo_file = ROOT / "hte-universe-logo.jpg"  # Approved new HTE globe/headphones logo; never substitute the retired mark.
 video_path = OUT / f"hte-daily-promo-{date_key}.mp4"
 caption_path = OUT / f"hte-daily-caption-{date_key}.txt"
 SITE = "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
 
+if not logo_file.is_file():
+    raise SystemExit(f"Required official HTE logo is missing: {logo_file}")
 logo = Image.open(logo_file).convert("RGBA")
 logo.thumbnail((310, 310))
 
