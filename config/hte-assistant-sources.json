@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "knowledge_base": "HTE Assistant approved knowledge",
+  "policy": "strict-hte-only",
+  "external_web_search": false,
+  "arbitrary_url_fetching": false,
+  "sources": [
+    {
+      "id": "hte-official-home",
+      "type": "website",
+      "url": "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/",
+      "approval": "official HTE website",
+      "refresh": "manual-review-before-ingestion"
+    },
+    {
+      "id": "hte-privacy-policy",
+      "type": "privacy-policy",
+      "url": "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/privacy-policy.html",
+      "approval": "published HTE privacy policy",
+      "refresh": "re-ingest-after-every-policy-change"
+    },
+    {
+      "id": "hte-account-deletion",
+      "type": "privacy-support",
+      "url": "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/account-deletion.html",
+      "approval": "official HTE account deletion instructions",
+      "refresh": "re-ingest-after-every-policy-change"
+    }
+  ],
+  "excluded_sources": [
+    "general search engines",
+    "unrelated websites",
+    "social-media posts not explicitly approved by HTE",
+    "private member records",
+    "private bookings and enquiries",
+    "credentials, tokens and secrets",
+    "unpublished submissions",
+    "analytics identifiers"
+  ]
+}

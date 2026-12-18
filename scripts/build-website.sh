@@ -6,9 +6,11 @@ cd "$ROOT"
 
 # Astro is the single source of truth for the public homepage. Shared account,
 # Founder Studio, and legacy Supabase modules are copied alongside it.
-mkdir -p website/public
-cp high-tech-logo.svg website/public/high-tech-logo.svg
-cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
+mkdir -p website/public/images/brand
+OFFICIAL_Hte_LOGO="hte-universe-flutter/assets/brand/hte-universe-official-logo.webp"
+test -s "$OFFICIAL_Hte_LOGO" || { echo "The official HTE Universe logo asset is missing." >&2; exit 1; }
+cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp
+rm -f website/public/hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg website/public/high-tech-logo.svg
 cp supabase-config.js website/public/supabase-config.js
 
 # Pre-render published artist, release, track and video detail pages for search and discovery.
@@ -45,7 +47,7 @@ fi
 rm -f dist/assets/booking-confirmation.aac
 test ! -e dist/assets/booking-confirmation.aac || { echo "Source AAC must not be published" >&2; exit 1; }
 
-cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html high-tech-logo.svg hte-universe-logo.jpg music-spotlight.html dist/
+cp app-download.html robots.txt sitemap.xml account-deletion.html privacy-policy.html music-spotlight.html dist/
 node scripts/generate-public-sitemap.mjs
 
 # Verify the homepage includes visible search controls, year archive filters, and a no-JavaScript video fallback.
@@ -53,11 +55,18 @@ grep -Fq 'href={base + "music/"}' website/src/pages/index.astro || { echo "Homep
 grep -Fq 'href={base + "videos/"}' website/src/pages/index.astro || { echo "Homepage video destination is missing." >&2; exit 1; }
 grep -Fq 'href={base + "services/"}' website/src/pages/index.astro || { echo "Homepage services destination is missing." >&2; exit 1; }
 grep -Fq 'href={base + "bookings/"}' website/src/pages/index.astro || { echo "Homepage booking destination is missing." >&2; exit 1; }
+grep -Fq 'href={base + "submit-music/"}' website/src/pages/index.astro || { echo "Homepage music submission destination is missing." >&2; exit 1; }
 ! grep -Fq 'id="public-tracks"' website/src/pages/index.astro || { echo "Music catalogue must stay on its dedicated page." >&2; exit 1; }
 ! grep -Fq 'id="public-videos"' website/src/pages/index.astro || { echo "Video catalogue must stay on its dedicated page." >&2; exit 1; }
 ! grep -Fq 'id="booking-form"' website/src/pages/index.astro || { echo "Booking form must stay on its dedicated page." >&2; exit 1; }
 test -s assets/catalogue-experience.js || { echo "Catalogue search and archive controller is missing." >&2; exit 1; }
 test -s assets/catalogue-experience.css || { echo "Catalogue search and archive styles are missing." >&2; exit 1; }
+test -s website/src/pages/submit-music/index.astro || { echo "Artist music submission page is missing." >&2; exit 1; }
+test -s assets/music-submission.js || { echo "Artist music submission controller is missing." >&2; exit 1; }
+test -s assets/founder-music-submissions.js || { echo "Founder music review controller is missing." >&2; exit 1; }
+test -s assets/founder-music-submissions.css || { echo "Founder music review styles are missing." >&2; exit 1; }
+test -s assets/founder-command-centre.js || { echo "Founder Command Centre controller is missing." >&2; exit 1; }
+test -s assets/founder-command-centre.css || { echo "Founder Command Centre styles are missing." >&2; exit 1; }
 
 # Ensure the public video catalogue retains recent YouTube posts and older HTE uploads with real download links.
 grep -Fq "eq('source_platform','upload')" assets/videos.js || { echo "Public video catalogue must include uploaded HTE videos outside the recent-feed window." >&2; exit 1; }
@@ -79,12 +88,12 @@ done
 
 touch dist/.nojekyll
 
-for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css high-tech-logo.svg hte-universe-logo.jpg; do
+for file in index.html app-download.html robots.txt sitemap.xml video-sitemap.xml supabase-config.js account-deletion.html privacy-policy.html music-spotlight.html terms-of-service.html admin/index.html account/index.html submit-music/index.html assets/site.css assets/app.js assets/videos.js assets/emil-interaction-polish.css assets/music-submission.js assets/founder-music-submissions.js assets/founder-music-submissions.css assets/founder-command-centre.js assets/founder-command-centre.css images/brand/hte-universe-official-logo.webp; do
   # Original artwork must be present in the actual published output.
 
   test -s "dist/$file" || { echo "Missing required build output: $file" >&2; exit 1; }
 done
-for file in business/index.html services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html; do
+for file in business/index.html services/index.html services/music-production/index.html services/mixing-mastering/index.html services/artist-promotion/index.html services/software-development/index.html journal/index.html journal/prepare-for-a-recording-session/index.html journal/from-beat-to-release/index.html videos/index.html submit-music/index.html; do
   test -s "dist/$file" || { echo "Missing published SEO service page: $file" >&2; exit 1; }
 done
 if [ ! -s dist/assets/booking-confirmation.mp3 ]; then
@@ -106,13 +115,14 @@ required_homepage_markers = (
     "Music, business &amp; digital experiences",
     "from Africa to the world.",
     "topbar",
-    "high-tech-logo.svg",
+    "hte-universe-official-logo.webp",
     "assets/app.js?v=",
     "One platform.",
     "Music &amp; Artists",
     "Watch videos",
     "View services",
     "Make a booking",
+    "Submit music",
     "supabase-config.js",
     "explore/",
     "_astro/",

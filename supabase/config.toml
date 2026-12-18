@@ -1,8 +1,5 @@
 project_id = "wqrxacjbsldbnoekbkbf"
 
-[functions.elevenlabs-voice-token]
-verify_jwt = true
-
 [functions.booking-notification]
 verify_jwt = false
 
@@ -26,3 +23,24 @@ verify_jwt = false
 
 [functions.sync-artist-catalogue]
 verify_jwt = false
+
+[functions.hte-assistant]
+verify_jwt = true
+
+[functions.submit-music]
+verify_jwt = true
+
+[functions.appeal-music-submission]
+verify_jwt = true
+
+[functions.request-music-promotion]
+verify_jwt = true
+
+[functions.review-music-submission]
+verify_jwt = true
+
+[functions.create-music-upload-intent]
+verify_jwt = true
+
+[functions.quarantine-orphan-media]
+verify_jwt = true

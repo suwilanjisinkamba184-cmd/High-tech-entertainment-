@@ -38,7 +38,7 @@ export default function PublicDiscoveryHighlights({base}:Props) {
     return () => { active = false; };
   },[]);
 
-  const fallback = base + 'hte-universe-logo.jpg';
+  const fallback = base + 'images/brand/hte-universe-official-logo.webp';
   const renderCards = (items:(Track|Video)[],kind:'music'|'video') => {
     if (!items.length) return <p className="hte-discovery-empty">{kind === 'music' ? 'New music releases will appear here.' : 'New videos will appear here.'}</p>;
     return <div className="hte-discovery-grid">

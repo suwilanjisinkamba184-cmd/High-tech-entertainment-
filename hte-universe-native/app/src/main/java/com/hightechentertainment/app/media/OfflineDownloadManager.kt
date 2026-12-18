@@ -19,7 +19,8 @@ data class OfflineDownloadRecord(
     val downloadedBytes: Long = 0L,
     val totalBytes: Long = -1L,
     val reason: Int? = null,
-    val sourceUrl: String? = null
+    val sourceUrl: String? = null,
+    val mediaId: String? = null
 ) {
     val progressPercent: Int?
         get() = totalBytes.takeIf { it > 0L }?.let {
@@ -65,12 +66,49 @@ internal fun buildOfflineDownloadFileName(title: String, url: String, mediaType:
     return "$safeName-$fingerprint.$extension"
 }
 
+internal fun resolveDownloadedLocalUri(
+    records: List<OfflineDownloadRecord>,
+    sourceUrl: String?,
+    mediaId: String? = null,
+): String? {
+    val completedAudio = records.filter {
+        it.status == "Downloaded" &&
+            it.mediaType.equals("audio", ignoreCase = true) &&
+            !it.localUri.isNullOrBlank()
+    }
+    val exactUrlMatch = sourceUrl?.takeIf(String::isNotBlank)?.let { url ->
+        completedAudio.firstOrNull { it.sourceUrl == url }
+    }
+    val stableIdMatch = mediaId?.takeIf(String::isNotBlank)?.let { id ->
+        completedAudio.firstOrNull { it.mediaId == id }
+    }
+    return (exactUrlMatch ?: stableIdMatch)?.localUri
+}
+
+internal fun resolveCompletedOfflineAudioDownload(
+    records: List<OfflineDownloadRecord>,
+    downloadId: Long,
+): OfflineDownloadRecord? = records.firstOrNull { record ->
+    if (record.id != downloadId ||
+        record.status != "Downloaded" ||
+        !record.mediaType.equals("audio", ignoreCase = true)
+    ) {
+        false
+    } else {
+        val localUri = runCatching { URI(record.localUri.orEmpty()) }.getOrNull()
+        localUri != null &&
+            localUri.scheme?.lowercase() in setOf("content", "file") &&
+            !localUri.path.isNullOrBlank() &&
+            localUri.rawUserInfo == null
+    }
+}
+
 class OfflineDownloadManager(context: Context) {
     private val appContext = context.applicationContext
     private val manager = appContext.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
     private val preferences = appContext.getSharedPreferences("hte_universe_offline_downloads", Context.MODE_PRIVATE)
 
-    fun enqueue(url: String, title: String, mediaType: String, allowMetered: Boolean = true, mimeType: String? = null): Long {
+    fun enqueue(url: String, title: String, mediaType: String, allowMetered: Boolean = true, mimeType: String? = null, mediaId: String? = null): Long {
         require(isSecureMediaDownloadUrl(url)) { "Downloads require a valid secure HTTPS media URL." }
         val uri = url.toUri()
         val fileName = buildOfflineDownloadFileName(title, url, mediaType, mimeType)
@@ -86,21 +124,34 @@ class OfflineDownloadManager(context: Context) {
         val resolvedMime = mimeType?.takeIf { it.isNotBlank() } ?: URLConnection.guessContentTypeFromName(fileName)
         if (!resolvedMime.isNullOrBlank()) request.setMimeType(resolvedMime)
         val id = manager.enqueue(request)
-        preferences.edit { putString(id.toString(), "$mediaType|${Uri.encode(title)}|${Uri.encode(url)}") }
+        // Keep only the stable media ID. Signed temporary delivery URLs must never
+        // be persisted as long-term local file references.
+        preferences.edit { putString(id.toString(), "$mediaType|${Uri.encode(title)}||${Uri.encode(mediaId.orEmpty())}") }
         return id
     }
 
     fun getDownloads(): List<OfflineDownloadRecord> = preferences.all.mapNotNull { (key, value) ->
         val id = key.toLongOrNull() ?: return@mapNotNull null
         val metadata = value as? String ?: return@mapNotNull null
-        val parts = metadata.split('|', limit = 3)
+        val parts = metadata.split('|', limit = 4)
         val mediaType = parts.getOrNull(0) ?: "audio"
         // Uri.decode is backward-compatible with metadata written by earlier app builds.
         val title = Uri.decode(parts.getOrNull(1) ?: "HTE download")
-        val sourceUrl = parts.getOrNull(2)?.let { Uri.decode(it) }
+        val mediaId = parts.getOrNull(3)?.let { Uri.decode(it) }?.takeIf(String::isNotBlank)
+        val legacySourceUrl = parts.getOrNull(2)?.let { Uri.decode(it) }
+        if (!legacySourceUrl.isNullOrBlank()) {
+            // Migrate older metadata and discard any signed temporary URL persisted by prior builds.
+            preferences.edit {
+                putString(key, "$mediaType|${Uri.encode(title)}||${Uri.encode(mediaId.orEmpty())}")
+            }
+        }
         val cursor = manager.query(DownloadManager.Query().setFilterById(id)) ?: return@mapNotNull null
         cursor.use {
-            if (!it.moveToFirst()) return@mapNotNull OfflineDownloadRecord(id, title, mediaType, "Missing")
+            if (!it.moveToFirst()) {
+                // The system download was removed outside the app; forget its stale metadata.
+                preferences.edit { remove(key) }
+                return@mapNotNull null
+            }
             val statusIndex = it.getColumnIndex(DownloadManager.COLUMN_STATUS)
             val uriIndex = it.getColumnIndex(DownloadManager.COLUMN_LOCAL_URI)
             val downloadedIndex = it.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR)
@@ -118,9 +169,13 @@ class OfflineDownloadManager(context: Context) {
                 DownloadManager.STATUS_SUCCESSFUL -> "Downloaded"
                 else -> "Failed"
             }
-            OfflineDownloadRecord(id, title, mediaType, status, localUri, downloadedBytes, totalBytes, reason, sourceUrl)
+            OfflineDownloadRecord(id, title, mediaType, status, localUri, downloadedBytes, totalBytes, reason, null, mediaId)
         }
     }.sortedByDescending { it.id }
+
+    /** Return the app-owned local copy for a successfully completed download. */
+    fun findDownloadedUri(sourceUrl: String?, mediaId: String? = null): Uri? =
+        resolveDownloadedLocalUri(getDownloads(), sourceUrl, mediaId)?.let(Uri::parse)
 
     fun clearAll() {
         val ids = preferences.all.keys.mapNotNull { it.toLongOrNull() }.toLongArray()

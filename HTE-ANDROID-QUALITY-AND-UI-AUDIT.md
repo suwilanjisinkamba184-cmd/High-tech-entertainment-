@@ -1,5 +1,8 @@
 # HTE Universe — Android UI integration and quality audit
 
+> **Historical record — not the current application architecture.** This audit describes PR #129 and HTE Universe 4.0.9 in November 2026. Its Compose implementation references are historical only. The current application is Flutter-only; do not restore any native Jetpack Compose UI file, screen, Activity, dependency, plugin or fallback. Current architecture and release gates are maintained in [the PR #239 master audit](docs/HTE-UNIVERSE-MASTER-AUDIT-AND-RECOVERY-PLAN.md) and [repair register](docs/HTE-UNIVERSE-REPAIR-REGISTER.md).
+
+
 **Audit date:** 16 November 2026  
 **Application:** HTE Universe / Vision 4.0.9  
 **Current PR:** [#129 — complete UI integration, players, profiles and Settings](https://github.com/suwilanjisinkamba184-cmd/High-tech-entertainment-/pull/129)  
@@ -22,7 +25,7 @@ This repair extends the original mini-player and Google-profile fixes into a coo
 
 ## Founder Studio parity with the web console
 
-The phone Studio now follows the web console navigation: Overview, Music catalogue, Video library, Artists, Releases, Enquiries inbox, AI Ad Studio, AI Marketing Agent and Settings. Its data operations are owner-guarded and reuse existing Supabase tables and the `elevenlabs-ad-studio` Edge Function. Marketing posts are saved as drafts only; no social publishing is attempted.
+The phone Studio now follows the web console navigation: Overview, Music catalogue, Video library, Artists, Releases, Enquiries inbox, AI Ad Studio, AI Marketing Agent and Settings. Its data operations are owner-guarded and reuse existing Supabase tables. HTE AI voice features use the on-device Sherpa-ONNX, Kokoro and Piper stack; The voice assistant uses local HTE speech processing; AI Ad Studio audio rendering is being migrated to this same local voice stack. Marketing posts are saved as drafts only; no social publishing is attempted.
 
 ## Existing application destinations
 
