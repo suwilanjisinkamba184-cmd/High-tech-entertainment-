@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hte-universe-android-${{ github.ref }}
+  group: hte-universe-android-${{ github.ref }}-${{ github.run_id }}
   # New PR commits supersede stale validation runs; production runs are never auto-cancelled.
   cancel-in-progress: false
 
