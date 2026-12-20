@@ -30,8 +30,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - name: Check out default branch
+      - name: Check out PR #239 integration branch for scheduled audits
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'integration/hte-universe-ui-recovery-2026-12-07' || github.sha }}
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
