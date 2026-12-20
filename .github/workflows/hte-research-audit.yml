@@ -1,0 +1,52 @@
+name: HTE Universe — research and documentation audit
+
+on:
+  schedule:
+    - cron: '30 5 * * *' # 07:30 CAT
+    - cron: '0 6 * * *' # 08:00 CAT
+    - cron: '50 7 * * *' # 09:50 CAT
+    - cron: '0 8 * * *' # 10:00 CAT
+    - cron: '50 10 * * *' # 12:50 CAT
+    - cron: '0 11 * * *' # 13:00 CAT
+    - cron: '40 13 * * *' # 15:40 CAT
+    - cron: '0 14 * * *' # 16:00 CAT
+    - cron: '50 15 * * *' # 17:50 CAT
+    - cron: '0 17 * * *' # 19:00 CAT
+    - cron: '10 19 * * *' # 21:10 CAT
+    - cron: '0 20 * * *' # 22:00 CAT
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/maintenance/**'
+      - '.github/workflows/hte-research-audit.yml'
+      - 'docs/maintenance/**'
+
+permissions:
+  contents: read
+
+jobs:
+  documentation-research-audit:
+    name: Documentation links and official-source checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out PR #239 integration branch for scheduled audits
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'schedule' && 'integration/hte-universe-ui-recovery-2026-12-07' || github.sha }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Validate audit script syntax
+        run: node --check scripts/maintenance/research-audit.mjs
+      - name: Run read-only research audit
+        run: node scripts/maintenance/research-audit.mjs
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hte-research-audit-${{ github.run_id }}
+          path: maintenance-reports/
+          if-no-files-found: warn
+          retention-days: 30
