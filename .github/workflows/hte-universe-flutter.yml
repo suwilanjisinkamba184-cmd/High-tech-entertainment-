@@ -203,7 +203,7 @@ jobs:
         run: gradle --no-daemon :app:lintDebug --console=plain
       # Build a side-by-side debug package for physical-device acceptance; never replace production.
       - name: Assemble isolated Android 14 device-test APK
-        if: matrix.api-level == 34 && github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
+        if: matrix.api-level == 34 && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true))
         run: |
           set -euo pipefail
           gradle --no-daemon :app:assembleDebug --console=plain
@@ -221,7 +221,7 @@ jobs:
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
           echo "PASS: isolated .dev APK uses a non-production debug certificate."
       - name: Upload isolated Android 14 device-test APK
-        if: matrix.api-level == 34 && github.event_name == 'workflow_dispatch' && inputs.run_android_build == true
+        if: matrix.api-level == 34 && (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true))
         uses: actions/upload-artifact@v6
         with:
           name: hte-universe-4.3.1-build55-android14-device-test-debug
