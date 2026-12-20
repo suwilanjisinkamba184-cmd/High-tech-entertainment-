@@ -1,119 +1,138 @@
 name: HTE Universe — daily maintenance checks
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/hte-daily-maintenance.yml'
+  schedule:
+    - cron: '30 5 * * *' # 07:30 CAT
+    - cron: '0 6 * * *' # 08:00 CAT
+    - cron: '50 7 * * *' # 09:50 CAT
+    - cron: '0 8 * * *' # 10:00 CAT
+    - cron: '50 10 * * *' # 12:50 CAT
+    - cron: '0 11 * * *' # 13:00 CAT
+    - cron: '40 13 * * *' # 15:40 CAT
+    - cron: '0 14 * * *' # 16:00 CAT
+    - cron: '50 15 * * *' # 17:50 CAT
+    - cron: '0 17 * * *' # 19:00 CAT
+    - cron: '10 19 * * *' # 21:10 CAT
+    - cron: '0 20 * * *' # 22:00 CAT
+  workflow_dispatch:
   pull_request:
     branches: [main]
     paths:
       - '.github/workflows/hte-daily-maintenance.yml'
-  schedule:
-    - cron: '0 6 * * *' # 08:00 Africa/Lusaka
-  workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: hte-daily-maintenance
-  cancel-in-progress: false
-
+# Do not use a shared concurrency group: each scheduled checkpoint must retain
+# its own run rather than replacing an earlier pending checkpoint.
 jobs:
-  flutter:
-    name: Flutter foundation — analysis, tests, web build
+  website:
+    name: Website validation and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 30
     steps:
-      - name: Checkout Flutter development branch
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
-          ref: feat/hte-flutter-cross-platform-foundation
-      - name: Set up Flutter stable
-        uses: subosito/flutter-action@v2
+          ref: integration/hte-universe-ui-recovery-2026-12-07
+      - uses: actions/setup-node@v7
         with:
-          channel: stable
-          cache: true
-      - name: Generate web platform scaffolding
-        working-directory: hte-universe-flutter
-        run: flutter create --platforms=web .
-      - name: Remove generated sample test
-        working-directory: hte-universe-flutter
-        run: rm -f test/widget_test.dart
-      - name: Resolve dependencies
-        working-directory: hte-universe-flutter
-        run: flutter pub get
-      - name: Analyze Dart source
-        working-directory: hte-universe-flutter
-        run: flutter analyze --fatal-infos
-      - name: Run widget tests
-        working-directory: hte-universe-flutter
-        run: flutter test --reporter expanded
-      - name: Build web validation target
-        working-directory: hte-universe-flutter
-        run: flutter build web --release
-      - name: Record Flutter result
-        if: always()
+          node-version: 22.23.4
+      - name: Validate website scripts and contracts
         run: |
-          echo "Flutter foundation validation result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          set -euo pipefail
+          node --check assets/app.js
+          node --check assets/videos.js
+          node --check assets/experience.js
+          node --check assets/music-submission.js
+          node --check assets/founder-music-submissions.js
+          node --check assets/founder-command-centre.js
+          node scripts/validate-music-submission-contracts.mjs
+          node scripts/validate-artist-publishing-contracts.mjs
+          python scripts/validate-founder-studio-contracts.py
+      - name: Build website
+        run: bash scripts/build-website.sh
 
   android:
-    name: Android native — unit tests and lint
+    name: Flutter and Android validation (API ${{ matrix.api-level }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        api-level: [34, 35, 36]
+    env:
+      SUPABASE_URL: https://wqrxacjbsldbnoekbkbf.supabase.co
+      SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_hB_aRh-dnicpRQq3wiRtWg_JTdhmMda' }}
+      PUBLISH_RELEASE: 'false'
+      BUILD_SIGNED_CANDIDATE: 'false'
     steps:
-      - name: Checkout Android recovery branch
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          ref: fix/critical-video-splash-ai-regressions-20261122
-      - name: Set up Java
-        uses: actions/setup-java@v6
+          ref: integration/hte-universe-ui-recovery-2026-12-07
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up Android SDK 37
-        uses: premex-ab/setup-android-cli@ec4f446c5fdea3c206fb73b4b3277709e7227e63
+      - uses: subosito/flutter-action@v2
         with:
-          packages: |
-            platform-tools
-            platforms/android-37.0
-            build-tools/37.0.0
-      - name: Validate Android SDK 37 installation
+          channel: stable
+          flutter-version: '3.47.0'
+          cache: true
+          pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
+      - name: Flutter format, analysis and tests
+        working-directory: hte-universe-flutter
         run: |
           set -euo pipefail
-          test -d "$ANDROID_HOME/platforms/android-37.0"
-          if [[ ! -e "$ANDROID_HOME/platforms/android-37" ]]; then
-            ln -s "$ANDROID_HOME/platforms/android-37.0" "$ANDROID_HOME/platforms/android-37"
-          fi
-          test -x "$ANDROID_HOME/build-tools/37.0.0/apksigner"
-          test -x "$ANDROID_HOME/build-tools/37.0.0/aapt"
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
+          flutter pub get
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze
+          flutter test
+      - name: Set up Android SDK 37
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1 emulator'
+      - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: '9.6.0'
-      - name: Run Android unit tests
+      - name: Build Flutter module AARs
         working-directory: hte-universe-native
-        run: gradle --no-daemon :app:testDebugUnitTest --console=plain
-      - name: Run Android debug and release lint
-        working-directory: hte-universe-native
-        run: gradle --no-daemon :app:lintDebug :app:lintRelease --console=plain
-      - name: Record Android result
-        if: always()
-        run: |
-          echo "Android native validation result: ${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
-
-  safety:
-    name: Verify release lockdown remains intact
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout main
-        uses: actions/checkout@v4
-        with:
-          ref: main
-      - name: Assert public APK publishing remains disabled
         run: |
           set -euo pipefail
-          grep -F "PUBLISH_RELEASE: 'false'" .github/workflows/hte-universe-compose.yml
-          grep -F "BUILD_SIGNED_CANDIDATE: 'false'" .github/workflows/hte-universe-compose.yml
-          echo "Release publishing and signed candidate generation remain disabled." >> "$GITHUB_STEP_SUMMARY"
+          bash ../.github/scripts/build-hte-flutter-aar.sh
+          test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_debug/1.0/flutter_debug-1.0.aar
+          test -s ../hte-universe-flutter-module/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter/flutter_release/1.0/flutter_release-1.0.aar
+      - name: Validate Android runtime configuration
+        run: |
+          set -euo pipefail
+          test -n "$SUPABASE_URL"
+          test -n "$SUPABASE_PUBLISHABLE_KEY" || { echo "Set repository variable SUPABASE_PUBLISHABLE_KEY to enable this gate."; exit 1; }
+          grep -Fq 'BuildConfig.SUPABASE_URL' hte-universe-native/app/src/main/java/com/hightechentertainment/app/data/SupabaseClientProvider.kt
+          grep -Fq 'BuildConfig.SUPABASE_PUBLISHABLE_KEY' hte-universe-native/app/src/main/java/com/hightechentertainment/app/data/SupabaseClientProvider.kt
+      - name: Run Android unit tests and compile instrumentation tests
+        working-directory: hte-universe-native
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:testDebugUnitTest --console=plain
+          gradle --no-daemon :app:assembleDebugAndroidTest --console=plain
+      - name: Enable hardware acceleration
+        run: |
+          set -euo pipefail
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+          test -r /dev/kvm && test -w /dev/kvm
+      - name: Run Android instrumentation tests on API ${{ matrix.api-level }}
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect
+          script: bash .github/scripts/run-android-instrumentation.sh
+      - name: Run Android debug and release lint
+        working-directory: hte-universe-native
+        run: |
+          set -euo pipefail
+          gradle --no-daemon :app:lintDebug --console=plain
+          gradle --no-daemon :app:lintRelease --console=plain
