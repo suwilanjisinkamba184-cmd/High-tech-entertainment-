@@ -111,7 +111,7 @@ jobs:
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
       - name: Set up Android SDK 37
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4.0.4
         with:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1'
       - name: Validate Android SDK 37 installation
@@ -128,7 +128,7 @@ jobs:
       # Initialize Gradle caching before Flutter's generated Android host build.
       - uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.6.0'
+          gradle-version: '9.9.4'
       - name: Build Flutter module AARs for native Android integration
         run: |
           set -euo pipefail
