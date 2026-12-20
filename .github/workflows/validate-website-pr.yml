@@ -20,7 +20,8 @@ on:
       - 'hte-universe-flutter/assets/brand/hte-universe-official-logo.webp'
       - 'images/brand/hte-universe-official-logo.webp'
       - 'high-tech-logo.svg'
-      - '.github/workflows/validate-website-pr.yml'  workflow_dispatch:
+      - '.github/workflows/validate-website-pr.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
