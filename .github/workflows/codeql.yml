@@ -87,7 +87,7 @@ jobs:
           gradle-version: '9.6.0'
 
       - name: Set up Android SDK 37 for analysis
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4.0.4
         with:
           packages: 'platform-tools platforms;android-37.0 build-tools;37.0.0 ndk;28.2.13676358 cmake;3.22.1'
 

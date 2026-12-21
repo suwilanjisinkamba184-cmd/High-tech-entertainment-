@@ -35,3 +35,18 @@ export function createUserRateLimiter(maxRequests: number, windowMs: number) {
     return true;
   };
 };
+
+
+export function hasAssistantRuntimeConfig(config: {
+  openAiKey: string;
+  vectorStoreId: string;
+  allowedFileIds: ReadonlySet<string>;
+  model: string;
+}): boolean {
+  return Boolean(
+    config.openAiKey.trim() &&
+    config.vectorStoreId.trim() &&
+    config.allowedFileIds.size > 0 &&
+    config.model.trim()
+  );
+}

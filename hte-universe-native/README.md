@@ -4,14 +4,15 @@ Flutter is the only user-facing UI and navigation system. Kotlin provides Androi
 
 - Application ID: `com.hightechentertainment.app`
 - UI: Flutter 3.47.0 / Dart 3.12 with HTE black / metallic gold / silver styling
-- Android build: AGP 9.3.1, native Gradle 9.7.0, Flutter AAR wrapper Gradle 9.6.0, JDK 17, compile SDK 37 / target SDK 37
+- Android support: minimum SDK 34 (Android 14+); compile SDK 37 / target SDK 37; CI matrix API 34/35/36
+- Android build: AGP 9.3.1, native Gradle 9.7.0, Flutter AAR wrapper Gradle 9.6.0, JDK 17
 - Media: Android Media3 is the single playback authority
 - Brand: **HTE Universe — The Pride of Africa**
 - Supporting line: **Music. Creativity. Connection.**
 
 ## Build
 
-Requires JDK 17, Android SDK 37, Gradle 9.6.0 and Flutter 3.47.0.
+Requires JDK 17, Android SDK 37, Gradle 9.6.0 and Flutter 3.47.0. The app minimum supported Android version is API 34 (Android 14).
 
 From the repository root, generate the Flutter AAR repository:
 

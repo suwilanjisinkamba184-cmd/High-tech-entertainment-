@@ -20,7 +20,7 @@ on:
       - ".github/scripts/verify-hte-flutter-only-ui.sh"
       - ".github/templates/hte-flutter-module-pubspec.yaml"
       - "supabase/config.toml"
-      - ".github/workflows/hte-universe-flutter.yml"  # Android compilation is opt-in after source corrections and Flutter validation.
+      - ".github/workflows/hte-universe-flutter.yml"  # Android compilation runs on PRs after Flutter validation.
   workflow_dispatch:
     inputs:
       run_android_build:
@@ -71,11 +71,35 @@ jobs:
           flutter analyze
           flutter test
 
+  sonic-native-tests:
+    if: github.event_name != 'workflow_dispatch' || inputs.run_android_build == true
+    name: HTE Sonic native DSP tests (Debug and Release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure Debug DSP tests
+        run: cmake -S hte-universe-native/app/src/main/cpp/hte_sonic -B build/hte-sonic-debug -DHTE_SONIC_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Debug
+      - name: Build Debug DSP tests
+        run: cmake --build build/hte-sonic-debug --parallel 2
+      - name: Run Debug DSP tests
+        run: ctest --test-dir build/hte-sonic-debug --output-on-failure
+      - name: Configure Release DSP tests (NDEBUG)
+        run: cmake -S hte-universe-native/app/src/main/cpp/hte_sonic -B build/hte-sonic-release -DHTE_SONIC_BUILD_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+      - name: Build Release DSP tests
+        run: cmake --build build/hte-sonic-release --parallel 2
+      - name: Confirm Release/NDEBUG test compilation
+        run: grep -R -- '-DNDEBUG' build/hte-sonic-release/CMakeFiles/*/flags.make
+      - name: Run Release DSP tests
+        run: ctest --test-dir build/hte-sonic-release --output-on-failure
+
   android-build:
-    # Every PR must compile and exercise the native host after Flutter validation.
-    # Manual dispatch remains available for reruns; signing and publishing stay disabled.
+    # Every PR compiles and exercises the native host after Flutter and native DSP validation.
+    # PRs build a signed, non-published candidate for device testing; public publishing stays disabled.
     if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
-    needs: flutter-validation
+    needs: [flutter-validation, sonic-native-tests]
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
       fail-fast: false
@@ -217,6 +241,7 @@ jobs:
           test -s "$APK"
           BADGING=$("$AAPT" dump badging "$APK")
           printf '%s\\n' "$BADGING" | grep -F "package: name='com.hightechentertainment.app.dev' versionCode='55' versionName='4.3.1-dev'"
+          grep -F "sdkVersion:'34'" <<< "$BADGING"
           DEBUG_CERT=$("$SIGNER" verify --print-certs "$APK" | awk -F': ' '/certificate SHA-256 digest:/ {print $NF; exit}' | tr '[:upper:]' '[:lower:]' | tr -d '[:space:]')
           TRUSTED_CERT_SHA256="6bfa59139e569475fd1843a59216f50cc5bb407df5cf48b8007cc96073adaffa"
           test -n "$DEBUG_CERT"
@@ -319,6 +344,7 @@ jobs:
           grep -F "Verified using v4 scheme (APK Signature Scheme v4): true" <<< "$VERIFY_OUTPUT"
           BADGING=$("$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$APK")
           printf '%s\n' "$BADGING" | grep -F "package: name='com.hightechentertainment.app' versionCode='55' versionName='4.3.1'"
+          grep -F "sdkVersion:'34'" <<< "$BADGING"
           sha256sum "$APK" | sed "s|$APK|HTE-Universe-4.3.1.apk|" | tee app/build/outputs/apk/release/SHA256SUMS.txt
       - name: Confirm production certificate continuity
         if: matrix.api-level == 35 && (env.BUILD_SIGNED_CANDIDATE == 'true' || env.PUBLISH_RELEASE == 'true')

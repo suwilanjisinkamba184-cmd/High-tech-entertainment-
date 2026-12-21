@@ -155,8 +155,11 @@ class _HteShellState extends State<HteShell> {
       }
     }
 
-    final catalogue = await _catalogueFuture;
     if (normalized == 'play music' || normalized == 'play something') {
+      final catalogue = await _loadAssistantCatalogue();
+      if (catalogue == null) {
+        return 'The HTE catalogue is temporarily unavailable. Please try again.';
+      }
       HteTrack? track;
       for (final item in catalogue.tracks) {
         final source = item.audioUrl ?? item.sourceUrl;
@@ -174,6 +177,10 @@ class _HteShellState extends State<HteShell> {
     }
 
     if (normalized.startsWith('play video ')) {
+      final catalogue = await _loadAssistantCatalogue();
+      if (catalogue == null) {
+        return 'The HTE catalogue is temporarily unavailable. Please try again.';
+      }
       final query = command
           .substring('play video '.length)
           .trim()
@@ -195,6 +202,10 @@ class _HteShellState extends State<HteShell> {
     }
 
     if (normalized.startsWith('play ')) {
+      final catalogue = await _loadAssistantCatalogue();
+      if (catalogue == null) {
+        return 'The HTE catalogue is temporarily unavailable. Please try again.';
+      }
       final query = command.substring('play '.length).trim().toLowerCase();
       HteTrack? track;
       for (final item in catalogue.tracks) {
@@ -218,19 +229,31 @@ class _HteShellState extends State<HteShell> {
       return 'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.';
     }
 
-    final result = await Supabase.instance.client.functions.invoke(
-      'hte-assistant',
-      body: {'message': command},
-    );
-    final payload = result.data;
-    if (payload is Map) {
-      final answer = payload['answer'] as String?;
-      final error = payload['error'] as String?;
-      if (answer != null && answer.trim().isNotEmpty) return answer.trim();
-      if (error != null && error.trim().isNotEmpty) return error.trim();
+    try {
+      final result = await Supabase.instance.client.functions.invoke(
+        'hte-assistant',
+        body: {'message': command},
+      );
+      final payload = result.data;
+      if (payload is Map) {
+        final answer = payload['answer'] as String?;
+        final error = payload['error'] as String?;
+        if (answer != null && answer.trim().isNotEmpty) return answer.trim();
+        if (error != null && error.trim().isNotEmpty) return error.trim();
+      }
+      if (payload is String && payload.trim().isNotEmpty) return payload.trim();
+      return 'The approved HTE knowledge sources do not contain an answer to that question.';
+    } catch (_) {
+      return 'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.';
     }
-    if (payload is String && payload.trim().isNotEmpty) return payload.trim();
-    return 'The approved HTE knowledge sources do not contain an answer to that question.';
+  }
+
+  Future<HteCatalogue?> _loadAssistantCatalogue() async {
+    try {
+      return await _catalogueFuture;
+    } catch (_) {
+      return null;
+    }
   }
 
   Future<void> _playTrack(HteTrack track, List<HteTrack> queue) async {

@@ -58,7 +58,7 @@ jobs:
         with:
           deno-version: v2.6.0
 
-      - name: Type-check private music and Founder Studio Edge Functions
+      - name: Type-check and test HTE Assistant, private music and Founder Studio Edge Functions
         run: |
           set -euo pipefail
           deno check supabase/functions/create-music-upload-intent/index.ts
@@ -67,6 +67,8 @@ jobs:
           deno check supabase/functions/request-music-promotion/index.ts
           deno check supabase/functions/review-music-submission/index.ts
           deno check supabase/functions/quarantine-orphan-media/index.ts
+          deno check supabase/functions/hte-assistant/index.ts
+          deno test supabase/functions/hte-assistant/knowledge-policy_test.ts
 
       - name: Start isolated local Supabase services
         run: supabase start

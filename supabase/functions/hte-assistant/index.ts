@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   allRetrievedFilesAreApproved,
   createUserRateLimiter,
+  hasAssistantRuntimeConfig,
   parseAllowedFileIds,
 } from "./knowledge-policy.ts";
 
@@ -112,14 +113,14 @@ Deno.serve(async (req) => {
   const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
   const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
   const allowedFileIds = parseAllowedFileIds(Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS"));
-  const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "gpt-6.2-astra").trim();
+  const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "").trim();
 
   if (!supabaseUrl || !publishableKey) {
     console.error("HTE Assistant is missing Supabase server configuration.");
     return respond({ error: "HTE Assistant is not configured yet." }, 503, origin);
   }
-  if (!openAiKey || !vectorStoreId || allowedFileIds.size === 0) {
-    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, and HTE_KNOWLEDGE_ALLOWED_FILE_IDS.");
+  if (!hasAssistantRuntimeConfig({ openAiKey, vectorStoreId, allowedFileIds, model })) {
+    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, HTE_KNOWLEDGE_ALLOWED_FILE_IDS, and an explicitly selected HTE_ASSISTANT_MODEL.");
     return respond({ error: "HTE Assistant is being prepared. Its approved knowledge service is not active yet." }, 503, origin);
   }
 

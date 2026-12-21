@@ -33,7 +33,7 @@ extensions.configure<ApplicationExtension>("android") {
     ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "com.hightechentertainment.app"
-        minSdk = 26
+        minSdk = 34
         targetSdk = 37
         versionCode = 55
         versionName = "4.3.1"
