@@ -58,6 +58,9 @@ jobs:
           flutter-version: '3.47.0'
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
+      - name: TEMPORARY formatter diagnostic for HTE Assistant page
+        run: dart format --output=show lib/src/assistant/hte_assistant_page.dart
+
       # Check Dart formatting without rewriting generated files, lockfiles, or analyzer config.
       - name: Validate Dart formatting without mutating the checkout
         run: |
