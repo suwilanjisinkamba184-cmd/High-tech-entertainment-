@@ -48,6 +48,19 @@ gradle.beforeSettings { settings ->
         mavenCentral()
     }
 }
+
+// Flutter's generated add-to-app plugin build invokes AGP's Dokka-backed
+// javaDocProfileGeneration task. It is documentation-only and currently crashes
+// while indexing Kotlin 2.4 metadata (ArrayIndexOutOfBoundsException in
+// JvmDependenciesIndexImpl). The AAR does not contain generated Javadoc, so
+// disable only this task; compilation, packaging, lint, and tests remain enabled.
+gradle.beforeProject { project ->
+    project.tasks.configureEach { task ->
+        if (task.name == 'javaDocProfileGeneration') {
+            task.enabled = false
+        }
+    }
+}
 GRADLE
 cleanup() {
   rm -f "$INIT_FILE"
