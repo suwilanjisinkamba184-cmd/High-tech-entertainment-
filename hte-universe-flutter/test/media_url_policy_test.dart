@@ -145,7 +145,7 @@ void main() {
       );
       expect(
         HteMediaUrlPolicy.youtubeTrackId(
-          audioUrl: 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/track.mp3',
+          audioUrl: 'https://example.com/track.mp3',
           sourceUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
         ),
         'abcdefghijk',
