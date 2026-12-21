@@ -151,8 +151,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
             ? 'Offline voice models ready'
             : 'Voice model verification did not complete';
         if (!ready) {
-          _error =
-              'The downloaded voice files did not pass the final integrity check.';
+          _error = 'The downloaded voice files did not pass the final integrity check.';
         }
       });
     } on PlatformException catch (error) {
@@ -179,8 +178,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       if (!granted) {
         throw PlatformException(
           code: 'microphone_permission_denied',
-          message:
-              'Microphone permission is required. Allow it in Android app settings, then try again.',
+          message: 'Microphone permission is required. Allow it in Android app settings, then try again.',
         );
       }
       await _voice.startListening(_voiceId);
@@ -189,9 +187,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _listening = true;
         _status = 'Listening locally — say Hey HTE';
       });
-      await _speak(
-        'HTE AI is ready. Say Hey HTE, then tell me what you need.',
-      );
+      await _speak('HTE AI is ready. Say Hey HTE, then tell me what you need.');
     } on PlatformException catch (error) {
       if (mounted) {
         setState(() {
@@ -247,8 +243,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
     } on PlatformException catch (error) {
       if (mounted) {
         setState(
-          () => _error =
-              error.message ?? 'HTE AI speech could not be stopped.',
+          () => _error = error.message ?? 'HTE AI speech could not be stopped.',
         );
       }
     }
