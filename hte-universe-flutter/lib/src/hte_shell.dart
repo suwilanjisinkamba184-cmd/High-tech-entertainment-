@@ -274,6 +274,36 @@ class _HteShellState extends State<HteShell> {
         }
         return;
       }
+      final youtubeId = HteMediaUrlPolicy.youtubeTrackId(
+        audioUrl: track.audioUrl,
+        sourceUrl: track.sourceUrl,
+      );
+      if (youtubeId != null) {
+        try {
+          await _audioPort.pause();
+        } on PlatformException {
+          // The official provider player remains available if Media3 is not.
+        }
+        if (!mounted) return;
+        final navigator = Navigator.of(context);
+        await navigator.push<void>(
+          MaterialPageRoute<void>(
+            builder: (_) => HteYouTubePlayerPage(
+              videoId: youtubeId,
+              title: track.title,
+              artist: track.artist,
+              onUnavailable: () {
+                if (!mounted) return;
+                navigator.maybePop();
+                _showLibraryMessage(
+                  'This YouTube track cannot be embedded or played.',
+                );
+              },
+            ),
+          ),
+        );
+        return;
+      }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(

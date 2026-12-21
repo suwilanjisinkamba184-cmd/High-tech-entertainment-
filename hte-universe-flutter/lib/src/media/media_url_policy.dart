@@ -174,6 +174,17 @@ abstract final class HteMediaUrlPolicy {
     return id;
   }
 
+  /// Resolves a YouTube-backed catalogue track to its official IFrame ID.
+  /// Direct HTE audio is handled first by the playback caller; this method
+  /// only recognizes provider URLs and never creates an audio stream URL.
+  static String? youtubeTrackId({String? audioUrl, String? sourceUrl}) {
+    for (final candidate in [audioUrl, sourceUrl]) {
+      final id = youtubeVideoId(candidate);
+      if (id != null) return id;
+    }
+    return null;
+  }
+
   static List<Uri> youtubeThumbnailCandidates(String? value) {
     final id = youtubeVideoId(value);
     if (id == null) return const [];

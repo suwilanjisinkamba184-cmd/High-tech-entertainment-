@@ -136,6 +136,28 @@ void main() {
       );
     });
 
+    test('resolves YouTube-backed music tracks to official player IDs', () {
+      expect(
+        HteMediaUrlPolicy.youtubeTrackId(
+          sourceUrl: 'https://youtu.be/abcdefghijk',
+        ),
+        'abcdefghijk',
+      );
+      expect(
+        HteMediaUrlPolicy.youtubeTrackId(
+          audioUrl: 'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-audio/music/track.mp3',
+          sourceUrl: 'https://www.youtube.com/watch?v=abcdefghijk',
+        ),
+        'abcdefghijk',
+      );
+      expect(
+        HteMediaUrlPolicy.youtubeTrackId(
+          sourceUrl: 'https://youtube.evil/watch?v=abcdefghijk',
+        ),
+        isNull,
+      );
+    });
+
     test('rejects malformed YouTube identifiers', () {
       expect(
         HteMediaUrlPolicy.youtubeVideoId(
