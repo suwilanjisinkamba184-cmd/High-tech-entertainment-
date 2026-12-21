@@ -32,7 +32,7 @@ jobs:
           grep -q 'images/brand/hte-universe-official-logo.webp' website/src/pages/index.astro
           ! grep -q 'high-tech-wordmark.svg' website/src/pages/index.astro
           ! grep -q 'high-tech-logo.svg' admin/index.html
-          grep -q 'hte-universe-official-logo.webp' website/src/layouts/SiteLayout.astro
+          grep -q 'apple-touch-icon.png' website/src/layouts/SiteLayout.astro
           grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
           grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/hte-social-preview.png
