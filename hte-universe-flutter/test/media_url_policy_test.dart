@@ -15,22 +15,22 @@ void main() {
     test(
       'rejects cleartext and non-default ports on an otherwise valid HTE URL',
       () {
-      const secureUrl =
-          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-audio/music/track.mp3?token=temporary';
-      expect(HteMediaUrlPolicy.directAudioUri(secureUrl), isNotNull);
-      expect(
-        HteMediaUrlPolicy.directAudioUri(
-          secureUrl.replaceFirst('https://', 'http://'),
-        ),
-        isNull,
-      );
-      expect(
-        HteMediaUrlPolicy.directAudioUri(
-          secureUrl.replaceFirst('.supabase.co/', '.supabase.co:8443/'),
-        ),
-        isNull,
-      );
-      expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
+        const secureUrl =
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-audio/music/track.mp3?token=temporary';
+        expect(HteMediaUrlPolicy.directAudioUri(secureUrl), isNotNull);
+        expect(
+          HteMediaUrlPolicy.directAudioUri(
+            secureUrl.replaceFirst('https://', 'http://'),
+          ),
+          isNull,
+        );
+        expect(
+          HteMediaUrlPolicy.directAudioUri(
+            secureUrl.replaceFirst('.supabase.co/', '.supabase.co:8443/'),
+          ),
+          isNull,
+        );
+        expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
       },
     );
 
