@@ -2,7 +2,7 @@ name: HTE Universe — production Android build and release
 
 on:
   push:
-    branches: [main, 'integration/hte-universe-ui-recovery-2026-12-07']
+    branches: [main]
     paths:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
@@ -33,7 +33,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: hte-universe-android-${{ github.ref }}-${{ github.run_id }}
+  group: hte-universe-android-${{ github.head_ref || github.ref_name }}
   # New PR commits supersede stale validation runs; production runs are never auto-cancelled.
   cancel-in-progress: false
 
@@ -74,7 +74,7 @@ jobs:
   android-build:
     # Every PR must compile and exercise the native host after Flutter validation.
     # Manual dispatch remains available for reruns; signing and publishing stay disabled.
-    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/integration/hte-universe-ui-recovery-2026-12-07') || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
+    if: github.event_name == 'pull_request' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.run_android_build == true)
     needs: flutter-validation
     name: Android validation (API ${{ matrix.api-level }})
     strategy:
