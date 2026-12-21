@@ -5,11 +5,46 @@ import 'package:flutter/services.dart';
 
 import 'hte_voice_assistant_port.dart';
 
+/// A spoken answer plus the approved HTE documents that support it.
+class HteAssistantReply {
+  const HteAssistantReply({required this.text, this.sources = const []});
+
+  final String text;
+  final List<String> sources;
+
+  factory HteAssistantReply.fromPayload(Object? payload) {
+    if (payload is Map) {
+      final answer = payload['answer'];
+      final error = payload['error'];
+      final rawSources = payload['sources'];
+      final sources = rawSources is List
+          ? rawSources
+                .whereType<String>()
+                .map((source) => source.trim())
+                .where((source) => source.isNotEmpty)
+                .toList(growable: false)
+          : const <String>[];
+      if (answer is String && answer.trim().isNotEmpty) {
+        return HteAssistantReply(text: answer.trim(), sources: sources);
+      }
+      if (error is String && error.trim().isNotEmpty) {
+        return HteAssistantReply(text: error.trim());
+      }
+    }
+    if (payload is String && payload.trim().isNotEmpty) {
+      return HteAssistantReply(text: payload.trim());
+    }
+    return const HteAssistantReply(
+      text: 'The approved HTE knowledge sources do not contain an answer to that question.',
+    );
+  }
+}
+
 /// Flutter-owned assistant experience using local Sherpa-ONNX ASR and Kokoro/Piper TTS.
 class HteAssistantPage extends StatefulWidget {
   const HteAssistantPage({required this.onCommand, super.key});
 
-  final Future<String> Function(String command) onCommand;
+  final Future<HteAssistantReply> Function(String command) onCommand;
 
   @override
   State<HteAssistantPage> createState() => _HteAssistantPageState();
@@ -24,6 +59,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
   String _progress = '';
   String _transcript = '';
   String _response = '';
+  List<String> _sources = const [];
   String? _error;
   bool _lowRam = false;
   bool _modelsReady = false;
@@ -208,18 +244,20 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
     setState(() {
       _transcript = command;
       _status = 'Processing your request';
+      _sources = const [];
       _error = null;
     });
     try {
-      final answer = await widget.onCommand(command);
+      final reply = await widget.onCommand(command);
       if (!mounted) return;
       setState(() {
-        _response = answer;
+        _response = reply.text;
+        _sources = reply.sources;
         _status = _listening
             ? 'Listening locally — say Hey HTE'
             : 'HTE AI is on standby';
       });
-      if (_listening) await _speak(answer);
+      if (_listening) await _speak(reply.text);
     } catch (error) {
       if (mounted) {
         setState(
@@ -511,6 +549,32 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                       _response,
                       style: const TextStyle(color: Colors.white, height: 1.4),
                     ),
+                    if (_sources.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      const Text(
+                        'HTE SOURCES',
+                        style: TextStyle(
+                          color: Color(0xFFBFC3C7),
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 1,
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 5),
+                      ..._sources.map(
+                        (source) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Text(
+                            source,
+                            style: const TextStyle(
+                              color: Color(0xFFBFC3C7),
+                              fontSize: 12,
+                              height: 1.3,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ],
                   if (_error != null) ...[
                     const SizedBox(height: 16),
