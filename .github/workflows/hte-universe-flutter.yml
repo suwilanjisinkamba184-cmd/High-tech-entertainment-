@@ -63,7 +63,6 @@ jobs:
         run: |
           set -euo pipefail
           flutter pub get
-          dart format --output=show lib/src/assistant/hte_assistant_page.dart
           dart format --output=none --set-exit-if-changed lib test
 
       - name: Validate Flutter source without Android compilation

@@ -151,7 +151,8 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
             ? 'Offline voice models ready'
             : 'Voice model verification did not complete';
         if (!ready) {
-          _error = 'The downloaded voice files did not pass the final integrity check.';
+          _error =
+              'The downloaded voice files did not pass the final integrity check.';
         }
       });
     } on PlatformException catch (error) {
@@ -178,7 +179,8 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       if (!granted) {
         throw PlatformException(
           code: 'microphone_permission_denied',
-          message: 'Microphone permission is required. Allow it in Android app settings, then try again.',
+          message:
+              'Microphone permission is required. Allow it in Android app settings, then try again.',
         );
       }
       await _voice.startListening(_voiceId);
