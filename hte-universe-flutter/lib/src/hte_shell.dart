@@ -161,7 +161,8 @@ class _HteShellState extends State<HteShell> {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
         return HteAssistantReply(
-          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+          text:
+              'The HTE catalogue is temporarily unavailable. Please try again.',
         );
       }
       HteTrack? track;
@@ -188,7 +189,8 @@ class _HteShellState extends State<HteShell> {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
         return HteAssistantReply(
-          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+          text:
+              'The HTE catalogue is temporarily unavailable. Please try again.',
         );
       }
       final query = command
@@ -219,7 +221,8 @@ class _HteShellState extends State<HteShell> {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
         return HteAssistantReply(
-          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+          text:
+              'The HTE catalogue is temporarily unavailable. Please try again.',
         );
       }
       final query = command.substring('play '.length).trim().toLowerCase();
@@ -244,12 +247,14 @@ class _HteShellState extends State<HteShell> {
 
     if (!widget.backendConfigured) {
       return HteAssistantReply(
-        text: 'The HTE knowledge service is unavailable in this build. Local playback controls are still available.',
+        text:
+            'The HTE knowledge service is unavailable in this build. Local playback controls are still available.',
       );
     }
     if (HteAuthRepository.currentUser == null) {
       return HteAssistantReply(
-        text: 'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.',
+        text:
+            'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.',
       );
     }
 
@@ -261,7 +266,8 @@ class _HteShellState extends State<HteShell> {
       return HteAssistantReply.fromPayload(result.data);
     } catch (_) {
       return HteAssistantReply(
-        text: 'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.',
+        text:
+            'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.',
       );
     }
   }
