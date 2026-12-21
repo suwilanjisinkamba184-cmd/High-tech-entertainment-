@@ -62,8 +62,9 @@ gradle.beforeProject { project ->
     }
 }
 GRADLE
+AAR_LOG="$(mktemp --suffix=.log)"
 cleanup() {
-  rm -f "$INIT_FILE"
+  rm -f "$INIT_FILE" "$AAR_LOG"
 }
 trap cleanup EXIT
 
@@ -84,9 +85,25 @@ trap cleanup EXIT
     sed -i 's#distributionUrl=.*#distributionUrl=https\\://services.gradle.org/distributions/gradle-9.6.0-bin.zip#' "$GENERATED_WRAPPER"
   fi
 
-  flutter build aar --verbose \
-    --dart-define="SUPABASE_URL=$SUPABASE_URL_VALUE" \
-    --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE"
+  for attempt in 1 2 3; do
+    set +e
+    flutter build aar --verbose \
+      --dart-define="SUPABASE_URL=$SUPABASE_URL_VALUE" \
+      --dart-define="SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY_VALUE" 2>&1 | tee "$AAR_LOG"
+    build_status=${PIPESTATUS[0]}
+    set -e
+    if [[ "$build_status" -eq 0 ]]; then
+      break
+    fi
+    if grep -Eqi 'HTTP 429|429 Too Many Requests|status code 429|Too Many Requests' "$AAR_LOG" && [[ "$attempt" -lt 3 ]]; then
+      wait_seconds=$((attempt * 20))
+      echo "Maven Central rate-limited dependency resolution (attempt ${attempt}/3); retrying in ${wait_seconds}s."
+      sleep "$wait_seconds"
+      continue
+    fi
+    echo "Flutter AAR build failed on attempt ${attempt}/3; not retrying a non-rate-limit failure." >&2
+    exit "$build_status"
+  done
 )
 
 REPO_DIR="$MODULE_DIR/build/host/outputs/repo/com/hightechentertainment/hte_universe_flutter"
