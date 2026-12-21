@@ -62,6 +62,7 @@ internal class HteFlutterVoiceBridge(
                 "installModels" -> installModels(call, result)
                 "startListening" -> startListening(call, result)
                 "speak" -> speak(call, result)
+                "stopSpeaking" -> stopSpeaking(result)
                 "stopListening" -> stopListening(result)
                 else -> result.notImplemented()
             }
@@ -196,6 +197,13 @@ internal class HteFlutterVoiceBridge(
             } catch (error: Exception) {
                 result.error("voice_output_failed", error.message ?: "Local speech output failed.", null)
             }
+        }
+    }
+
+    private fun stopSpeaking(result: MethodChannel.Result) {
+        scope.launch(Dispatchers.IO) {
+            voiceEngine.stopSpeaking()
+            withContext(Dispatchers.Main.immediate) { result.success(true) }
         }
     }
 

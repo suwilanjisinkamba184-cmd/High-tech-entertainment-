@@ -36,5 +36,7 @@ class HteVoiceAssistantPort {
   Future<void> speak(String text) =>
       _methods.invokeMethod<void>('speak', {'text': text});
 
+  Future<void> stopSpeaking() => _methods.invokeMethod<void>('stopSpeaking');
+
   Future<void> stopListening() => _methods.invokeMethod<void>('stopListening');
 }

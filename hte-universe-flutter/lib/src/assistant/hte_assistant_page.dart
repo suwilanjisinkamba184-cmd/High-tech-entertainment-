@@ -31,6 +31,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
   bool _installing = false;
   bool _starting = false;
   bool _listening = false;
+  bool _speaking = false;
 
   @override
   void initState() {
@@ -188,7 +189,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
         _listening = true;
         _status = 'Listening locally — say Hey HTE';
       });
-      await _voice.speak(
+      await _speak(
         'HTE AI is ready. Say Hey HTE, then tell me what you need.',
       );
     } on PlatformException catch (error) {
@@ -220,13 +221,43 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
             ? 'Listening locally — say Hey HTE'
             : 'HTE AI is on standby';
       });
-      if (_listening) await _voice.speak(answer);
+      if (_listening) await _speak(answer);
     } catch (error) {
       if (mounted) {
         setState(
           () => _error = 'HTE AI could not complete that request: $error',
         );
       }
+    }
+  }
+
+  Future<void> _speak(String text) async {
+    if (!mounted || text.trim().isEmpty) return;
+    setState(() => _speaking = true);
+    try {
+      await _voice.speak(text);
+    } finally {
+      if (mounted) setState(() => _speaking = false);
+    }
+  }
+
+  Future<void> _stopSpeaking() async {
+    try {
+      await _voice.stopSpeaking();
+    } on PlatformException catch (error) {
+      if (mounted) {
+        setState(
+          () => _error = error.message ?? 'HTE AI speech could not be stopped.',
+        );
+      }
+    }
+    if (mounted) {
+      setState(() {
+        _speaking = false;
+        _status = _listening
+            ? 'Listening locally — say Hey HTE'
+            : 'HTE AI is on standby';
+      });
     }
   }
 
@@ -240,6 +271,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
       setState(() {
         _listening = false;
         _starting = false;
+        _speaking = false;
         _status = 'HTE AI is on standby';
       });
     }
@@ -248,6 +280,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
   @override
   void dispose() {
     _subscription?.cancel();
+    unawaited(_voice.stopSpeaking());
     if (_listening || _starting) unawaited(_voice.stopListening());
     super.dispose();
   }
@@ -435,6 +468,19 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                         minimumSize: const Size.fromHeight(50),
                       ),
                     ),
+                    if (_speaking) ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        onPressed: _stopSpeaking,
+                        icon: const Icon(Icons.stop_circle_outlined),
+                        label: const Text('Stop speaking'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFFC5A45A)),
+                          minimumSize: const Size.fromHeight(48),
+                        ),
+                      ),
+                    ],
                   ],
                   if (_transcript.isNotEmpty) ...[
                     const SizedBox(height: 18),

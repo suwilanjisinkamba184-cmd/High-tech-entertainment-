@@ -26,6 +26,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.concurrent.thread
 
@@ -43,6 +45,9 @@ internal class HteVoiceAssistantEngine(context: Context) {
     private val resetRequested = AtomicBoolean(false)
     private val audioRecordRef = AtomicReference<AudioRecord?>(null)
     private val workerRef = AtomicReference<Thread?>(null)
+    private val speechTrackRef = AtomicReference<AudioTrack?>(null)
+    private val speechCompletion = AtomicReference<CountDownLatch?>(null)
+    private val stopSpeechRequested = AtomicBoolean(false)
     private val lifecycleLock = Any()
 
     @Volatile private var recognizer: OnlineRecognizer? = null
@@ -187,6 +192,9 @@ internal class HteVoiceAssistantEngine(context: Context) {
     suspend fun speak(text: String) = withContext(Dispatchers.Default) {
         val message = text.trim().take(MAX_SPOKEN_CHARACTERS)
         if (message.isBlank()) return@withContext
+        val completion = CountDownLatch(1)
+        speechCompletion.set(completion)
+        stopSpeechRequested.set(false)
         speaking.set(true)
         try {
             val voice = tts ?: synchronized(this@HteVoiceAssistantEngine) {
@@ -216,24 +224,26 @@ internal class HteVoiceAssistantEngine(context: Context) {
                 .setBufferSizeInBytes(maxOf(minimumBuffer, sampleRate / 2 * 4))
                 .setTransferMode(AudioTrack.MODE_STREAM)
                 .build()
+            speechTrackRef.set(track)
             try {
-                track.play()
+                if (!stopSpeechRequested.get()) track.play()
                 voice.generateWithConfigAndCallback(
                     text = message,
                     config = GenerationConfig(sid = selectedVoice.speakerId, speed = 1.0f),
                     callback = { audio ->
-                        if (running.get()) {
+                        if (running.get() && speaking.get() && !stopSpeechRequested.get()) {
                             var offset = 0
-                            while (offset < audio.size && running.get()) {
+                            while (offset < audio.size && running.get() && speaking.get() && !stopSpeechRequested.get()) {
                                 val written = track.write(audio, offset, audio.size - offset, AudioTrack.WRITE_BLOCKING)
                                 if (written <= 0) break
                                 offset += written
                             }
-                            if (offset == audio.size) 1 else 0
+                            if (offset == audio.size && speaking.get() && !stopSpeechRequested.get()) 1 else 0
                         } else 0
                     }
                 )
             } finally {
+                speechTrackRef.compareAndSet(track, null)
                 runCatching { track.stop() }
                 track.release()
             }
@@ -247,6 +257,8 @@ internal class HteVoiceAssistantEngine(context: Context) {
         } finally {
             speaking.set(false)
             resetRequested.set(true)
+            speechCompletion.compareAndSet(completion, null)
+            completion.countDown()
         }
     }
 
@@ -291,16 +303,27 @@ internal class HteVoiceAssistantEngine(context: Context) {
         )
     }
 
+    fun stopSpeaking() {
+        stopSpeechRequested.set(true)
+        speaking.set(false)
+        speechTrackRef.get()?.let { track ->
+            runCatching { track.pause() }
+            runCatching { track.flush() }
+            runCatching { track.stop() }
+        }
+    }
+
     fun stop() {
+        stopSpeaking()
         val recorder = synchronized(lifecycleLock) {
-            if (!running.compareAndSet(true, false)) return
-            audioRecordRef.get()
+            if (running.compareAndSet(true, false)) audioRecordRef.get() else null
         }
         runCatching { recorder?.stop() }
         val worker = workerRef.get()
         if (worker != null && worker !== Thread.currentThread()) {
             runCatching { worker.join(5_000) }
         }
+        runCatching { speechCompletion.get()?.await(2, TimeUnit.SECONDS) }
         releaseSpeechResources()
         onStatus("HTE AI is on standby")
     }
@@ -316,6 +339,7 @@ internal class HteVoiceAssistantEngine(context: Context) {
             tts = null
             workerRef.set(null)
             speaking.set(false)
+            stopSpeechRequested.set(true)
             resetRequested.set(false)
         }
     }
