@@ -12,6 +12,23 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
 
+/** Resolves an untrusted TAR entry to a canonical path strictly inside the model directory. */
+internal fun resolveSafeArchiveTarget(destination: File, archiveEntryName: String): File {
+    val normalizedName = archiveEntryName.replace('\\', '/')
+    if (normalizedName.isBlank() || normalizedName.startsWith('/') || normalizedName.contains(':') ||
+        normalizedName.contains('\u0000') || normalizedName.split('/').any { it == ".." }) {
+        throw IllegalStateException("Rejected an unsafe path in the offline voice model archive.")
+    }
+    val canonicalRoot = destination.canonicalFile
+    val canonicalRootPath = canonicalRoot.canonicalPath + File.separator
+    val canonicalTarget = File(canonicalRoot, normalizedName).canonicalFile
+    val canonicalTargetPath = canonicalTarget.canonicalPath
+    if (!canonicalTargetPath.startsWith(canonicalRootPath)) {
+        throw IllegalStateException("Rejected a voice model archive path outside its install directory.")
+    }
+    return canonicalTarget
+}
+
 /** Downloads optional offline models from official sherpa-onnx releases and verifies their hashes. */
 internal class HteVoiceModelManager(context: Context) {
     private val root = File(context.applicationContext.filesDir, "hte-voice-models")
@@ -193,35 +210,34 @@ internal class HteVoiceModelManager(context: Context) {
     private fun extractTarBz2(archive: File, destination: File) {
         destination.mkdirs()
         val canonicalRoot = destination.canonicalFile
+        val canonicalRootPath = canonicalRoot.canonicalPath + File.separator
         TarArchiveInputStream(BZip2CompressorInputStream(BufferedInputStream(archive.inputStream()))).use { tar ->
             while (true) {
                 val entry = tar.nextTarEntry ?: break
-                // TAR names are untrusted. Normalize the path before resolving it,
-                // reject absolute/parent traversal, then verify the canonical target
-                // remains below the canonical install directory (including symlinks).
-                val rawName = entry.name.replace('\\', '/')
-                val relativePath = java.nio.file.Paths.get(rawName).normalize()
-                if (rawName.isBlank() || relativePath.isAbsolute || relativePath.toString().isBlank() ||
-                    relativePath.startsWith("..") || entry.isSymbolicLink || entry.isLink) {
-                    throw IllegalStateException("Rejected an unsafe path in the offline voice model archive.")
+                if (entry.isSymbolicLink || entry.isLink) {
+                    throw IllegalStateException("Rejected a link in the offline voice model archive.")
                 }
-                val targetPath = canonicalRoot.toPath().resolve(relativePath).normalize()
-                require(targetPath.startsWith(canonicalRoot.toPath()) && targetPath != canonicalRoot.toPath()) {
-                    "Rejected a voice model archive path outside its install directory."
-                }
-                val target = targetPath.toFile().canonicalFile
-                require(target.toPath().startsWith(canonicalRoot.toPath())) {
-                    "Rejected a voice model archive path that escapes its install directory."
-                }
+                val target = resolveSafeArchiveTarget(canonicalRoot, entry.name)
                 if (entry.isDirectory) {
-                    target.mkdirs()
+                    if (!target.exists() && !target.mkdirs()) {
+                        throw IllegalStateException("Could not create a voice model archive directory.")
+                    }
+                    val safeDirectoryPath = target.canonicalPath
+                    if (!safeDirectoryPath.startsWith(canonicalRootPath)) {
+                        throw IllegalStateException("Rejected a voice model archive directory outside its install directory.")
+                    }
                 } else if (entry.isFile) {
-                    target.parentFile?.mkdirs()
-                    // Re-check after creating parent directories to catch a pre-existing
-                    // or raced symlink before opening the destination file.
-                    val safeTarget = target.canonicalFile
-                    require(safeTarget.toPath().startsWith(canonicalRoot.toPath())) {
-                        "Rejected a voice model archive path that escapes its install directory."
+                    val parent = target.parentFile
+                        ?: throw IllegalStateException("Rejected a voice model archive entry without a parent directory.")
+                    if (!parent.exists() && !parent.mkdirs()) {
+                        throw IllegalStateException("Could not create a voice model archive parent directory.")
+                    }
+                    // Resolve and check again after creating parents to catch pre-existing
+                    // or raced symlinks before opening the destination file.
+                    val safeTarget = resolveSafeArchiveTarget(canonicalRoot, entry.name)
+                    val safeTargetPath = safeTarget.canonicalPath
+                    if (!safeTargetPath.startsWith(canonicalRootPath)) {
+                        throw IllegalStateException("Rejected a voice model archive file outside its install directory.")
                     }
                     FileOutputStream(safeTarget).use { output ->
                         val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
@@ -232,6 +248,8 @@ internal class HteVoiceModelManager(context: Context) {
                         }
                         output.fd.sync()
                     }
+                } else {
+                    throw IllegalStateException("Rejected an unsupported entry in the offline voice model archive.")
                 }
             }
         }
