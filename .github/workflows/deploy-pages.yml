@@ -23,6 +23,7 @@ jobs:
       - name: Validate Astro website and retained platform routes
         run: |
           set -euo pipefail
+          set -x
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
