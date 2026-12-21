@@ -58,12 +58,17 @@ jobs:
           flutter-version: '3.47.0'
           cache: true
           pub-cache-key: ${{ hashFiles('hte-universe-flutter/pubspec.yaml') }}
-      # Check Dart formatting without rewriting generated files, lockfiles, or analyzer config.
-      - name: Validate Dart formatting without mutating the checkout
+      # Print the exact formatter diff on failure so CI formatting fixes are reproducible.
+      - name: Validate Dart formatting and show required changes
         run: |
           set -euo pipefail
           flutter pub get
-          dart format --output=none --set-exit-if-changed lib test
+          dart format --output=write lib test
+          if ! git diff --quiet -- lib test; then
+            git --no-pager diff --no-ext-diff --unified=3 -- lib test
+            echo "::error::Dart files require formatting; apply the diff and rerun."
+            exit 1
+          fi
 
       - name: Validate Flutter source without Android compilation
         run: |
