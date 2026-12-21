@@ -26,7 +26,7 @@ class HteVoiceModelManagerTest {
             assertRejected(root, "../escape.onnx")
             assertRejected(root, "models/../../escape.onnx")
             assertRejected(root, "/tmp/escape.onnx")
-            assertRejected(root, "C:\temp\escape.onnx")
+            assertRejected(root, """C:\temp\escape.onnx""")
         } finally {
             root.deleteRecursively()
         }
