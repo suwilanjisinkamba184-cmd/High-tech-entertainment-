@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
 const read = path => readFileSync(path,"utf8");
-const migration=read("supabase/migrations/20261217223000_hte_private_music_submissions.sql");
+const migration=read("supabase/migrations/20261221051316_hte_private_music_submissions.sql");
 const submit=read("supabase/functions/submit-music/index.ts");
 const uploadIntent=read("supabase/functions/create-music-upload-intent/index.ts");
 const review=read("supabase/functions/review-music-submission/index.ts");
