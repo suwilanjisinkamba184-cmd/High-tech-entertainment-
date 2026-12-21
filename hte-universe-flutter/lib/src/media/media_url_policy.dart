@@ -145,33 +145,39 @@ abstract final class HteMediaUrlPolicy {
   }
 
   static String? youtubeVideoId(String? value) {
-    final uri = parseSecureUri(value);
-    if (uri == null) return null;
-    final rawHost = uri.host.toLowerCase();
-    final host = rawHost.startsWith('www.') ? rawHost.substring(4) : rawHost;
-    final parts = uri.pathSegments
-        .where((segment) => segment.isNotEmpty)
-        .toList(growable: false);
+    try {
+      final uri = parseSecureUri(value);
+      if (uri == null) return null;
+      final rawHost = uri.host.toLowerCase();
+      final host = rawHost.startsWith('www.') ? rawHost.substring(4) : rawHost;
+      // Uri path/query decoding is lazy and may throw on invalid UTF-8 or
+      // malformed percent escapes even after Uri.tryParse has succeeded.
+      final parts = uri.pathSegments
+          .where((segment) => segment.isNotEmpty)
+          .toList(growable: false);
 
-    String? id;
-    if (host == 'youtu.be') {
-      id = parts.isEmpty ? null : parts.first;
-    } else if (host == 'youtube.com' ||
-        host == 'm.youtube.com' ||
-        host == 'music.youtube.com' ||
-        host == 'youtube-nocookie.com') {
-      id = uri.queryParameters['v'];
-      if (id == null &&
-          parts.isNotEmpty &&
-          {'embed', 'shorts', 'live'}.contains(parts.first)) {
-        id = parts.length > 1 ? parts[1] : null;
+      String? id;
+      if (host == 'youtu.be') {
+        id = parts.isEmpty ? null : parts.first;
+      } else if (host == 'youtube.com' ||
+          host == 'm.youtube.com' ||
+          host == 'music.youtube.com' ||
+          host == 'youtube-nocookie.com') {
+        id = uri.queryParameters['v'];
+        if (id == null &&
+            parts.isNotEmpty &&
+            {'embed', 'shorts', 'live'}.contains(parts.first)) {
+          id = parts.length > 1 ? parts[1] : null;
+        }
       }
-    }
 
-    if (id == null || !RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id)) {
+      if (id == null || !RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(id)) {
+        return null;
+      }
+      return id;
+    } on FormatException {
       return null;
     }
-    return id;
   }
 
   /// Resolves a YouTube-backed catalogue track to its official IFrame ID.

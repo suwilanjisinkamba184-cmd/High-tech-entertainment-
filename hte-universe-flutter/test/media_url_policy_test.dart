@@ -12,10 +12,19 @@ void main() {
       );
     });
 
-    test('rejects cleartext and malformed media URLs', () {
+    test('rejects cleartext and non-default ports on an otherwise valid HTE URL', () {
+      const secureUrl =
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-audio/music/track.mp3?token=temporary';
+      expect(HteMediaUrlPolicy.directAudioUri(secureUrl), isNotNull);
       expect(
         HteMediaUrlPolicy.directAudioUri(
-          'http://wqrxacjbsldbnoekbkbf.supabase.co/track.mp3',
+          secureUrl.replaceFirst('https://', 'http://'),
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.directAudioUri(
+          secureUrl.replaceFirst('.supabase.co/', '.supabase.co:8443/'),
         ),
         isNull,
       );
@@ -178,6 +187,18 @@ void main() {
           'https://youtube.www.com/watch?v=abcdefghijk',
         ),
         isNull,
+      );
+    });
+
+    test('malformed URL decoding returns null without throwing', () {
+      const malformedQuery =
+          'https://www.youtube.com/watch?v=%E0%A4%A';
+      const malformedPath = 'https://youtu.be/%E0%A4%A';
+      expect(HteMediaUrlPolicy.youtubeVideoId(malformedQuery), isNull);
+      expect(HteMediaUrlPolicy.youtubeVideoId(malformedPath), isNull);
+      expect(
+        HteMediaUrlPolicy.youtubeThumbnailCandidates(malformedQuery),
+        isEmpty,
       );
     });
   });
