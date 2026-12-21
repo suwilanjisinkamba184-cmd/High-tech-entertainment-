@@ -67,22 +67,32 @@ if grep -n -E 'androidx\.compose|org\.jetbrains\.kotlin\.plugin\.compose|compose
   exit 1
 fi
 
-# Enforce the user-supplied official logo across the Flutter UI and Android launcher.
+# Keep the full official logo for brand/splash surfaces and the simplified crop for launcher use.
 FLUTTER_LOGO="$ROOT_DIR/hte-universe-flutter/assets/brand/hte-universe-official-logo.webp"
 ANDROID_LOGO="$APP_DIR/src/main/res/drawable-nodpi/ht_logo_official.webp"
+ANDROID_LAUNCHER_MARK="$APP_DIR/src/main/res/drawable-nodpi/ht_launcher_mark.png"
+WEBSITE_LOGO="$ROOT_DIR/website/public/images/brand/hte-universe-official-logo.webp"
+WEBSITE_ICON="$ROOT_DIR/website/public/images/brand/apple-touch-icon.png"
+WEBSITE_NAV="$ROOT_DIR/website/src/components/PublicPageNav.astro"
+WEBSITE_LAYOUT="$ROOT_DIR/website/src/layouts/SiteLayout.astro"
 FLUTTER_PUBSPEC="$ROOT_DIR/hte-universe-flutter/pubspec.yaml"
 FLUTTER_SHELL="$ROOT_DIR/hte-universe-flutter/lib/src/hte_shell.dart"
 MODULE_PUBSPEC_TEMPLATE="$ROOT_DIR/.github/templates/hte-flutter-module-pubspec.yaml"
 ANDROID_INSET="$APP_DIR/src/main/res/drawable/ht_logo_inset.xml"
 test -s "$FLUTTER_LOGO"
 test -s "$ANDROID_LOGO"
+test -s "$ANDROID_LAUNCHER_MARK"
+test -s "$WEBSITE_LOGO"
+test -s "$WEBSITE_ICON"
 ! grep -q "monochrome" "$APP_DIR/src/main/res/mipmap-anydpi-v26/ic_launcher.xml"
 ! grep -q "monochrome" "$APP_DIR/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml"
 grep -Fq 'assets/brand/hte-universe-official-logo.webp' "$FLUTTER_PUBSPEC"
 grep -Fq 'assets/brand/hte-universe-official-logo.webp' "$FLUTTER_SHELL"
 grep -Fq 'assets/brand/hte-universe-official-logo.webp' "$MODULE_PUBSPEC_TEMPLATE"
 ! grep -Fq 'assets/brand/high-tech-logo.svg' "$MODULE_PUBSPEC_TEMPLATE"
-grep -Fq '@drawable/ht_logo_official' "$ANDROID_INSET"
+grep -Fq '@drawable/ht_launcher_mark' "$ANDROID_INSET"
+grep -Fq 'images/brand/hte-universe-official-logo.webp' "$WEBSITE_NAV"
+grep -Fq 'images/brand/apple-touch-icon.png' "$WEBSITE_LAYOUT"
 if grep -R -n 'assets/brand/high-tech-logo.svg' "$ROOT_DIR/hte-universe-flutter/lib" "$ROOT_DIR/hte-universe-flutter/pubspec.yaml"; then
   echo "::error::Retired Flutter logo is still referenced. Use only the user-supplied official HTE logo."
   exit 1
