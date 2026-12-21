@@ -43,7 +43,9 @@ jobs:
           category: /language:javascript-typescript
 
   analyze-android:
-    if: github.event_name == 'workflow_dispatch' && inputs.run_android_analysis == true
+    if: >-
+      (github.event_name == 'workflow_dispatch' && inputs.run_android_analysis == true) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.number == 239)
     name: Analyze Android and Kotlin
     runs-on: ubuntu-latest
     timeout-minutes: 45
