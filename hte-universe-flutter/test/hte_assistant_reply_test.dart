@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import '../lib/src/assistant/hte_assistant_page.dart';
+import 'package:hte_universe/src/assistant/hte_assistant_page.dart';
 
 void main() {
   group('HteAssistantReply', () {
@@ -18,10 +18,10 @@ void main() {
         });
 
         expect(reply.text, 'The HTE policy answer.');
-        expect(reply.sources, [
-          'Founder Studio Guide.pdf',
-          'Artist Submission Policy.pdf',
-        ]);
+        expect(
+          reply.sources,
+          ['Founder Studio Guide.pdf', 'Artist Submission Policy.pdf'],
+        );
       },
     );
 
