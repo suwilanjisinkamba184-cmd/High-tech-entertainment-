@@ -12,7 +12,9 @@ void main() {
       );
     });
 
-    test('rejects cleartext and non-default ports on an otherwise valid HTE URL', () {
+    test(
+      'rejects cleartext and non-default ports on an otherwise valid HTE URL',
+      () {
       const secureUrl =
           'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-audio/music/track.mp3?token=temporary';
       expect(HteMediaUrlPolicy.directAudioUri(secureUrl), isNotNull);
@@ -29,7 +31,8 @@ void main() {
         isNull,
       );
       expect(HteMediaUrlPolicy.directAudioUri('not a url'), isNull);
-    });
+      },
+    );
 
     test(
       'rejects direct media files hosted outside HTE storage or in the wrong bucket',
