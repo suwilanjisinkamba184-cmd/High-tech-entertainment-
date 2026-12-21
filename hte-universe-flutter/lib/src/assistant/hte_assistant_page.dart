@@ -247,7 +247,8 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
     } on PlatformException catch (error) {
       if (mounted) {
         setState(
-          () => _error = error.message ?? 'HTE AI speech could not be stopped.',
+          () => _error =
+              error.message ?? 'HTE AI speech could not be stopped.',
         );
       }
     }
