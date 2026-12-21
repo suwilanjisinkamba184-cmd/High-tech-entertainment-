@@ -18,10 +18,10 @@ void main() {
         });
 
         expect(reply.text, 'The HTE policy answer.');
-        expect(
-          reply.sources,
-          ['Founder Studio Guide.pdf', 'Artist Submission Policy.pdf'],
-        );
+        expect(reply.sources, [
+          'Founder Studio Guide.pdf',
+          'Artist Submission Policy.pdf',
+        ]);
       },
     );
 

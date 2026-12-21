@@ -151,14 +151,18 @@ class _HteShellState extends State<HteShell> {
       }
       if (destination >= 0) {
         _selectDestination(destination);
-        return HteAssistantReply(text: 'Opening ${HteDestination.values[destination].label}.');
+        return HteAssistantReply(
+          text: 'Opening ${HteDestination.values[destination].label}.',
+        );
       }
     }
 
     if (normalized == 'play music' || normalized == 'play something') {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
-        return HteAssistantReply(text: 'The HTE catalogue is temporarily unavailable. Please try again.');
+        return HteAssistantReply(
+          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+        );
       }
       HteTrack? track;
       for (final item in catalogue.tracks) {
@@ -170,16 +174,22 @@ class _HteShellState extends State<HteShell> {
         }
       }
       if (track == null) {
-        return HteAssistantReply(text: 'There is no playable track in the published HTE catalogue.');
+        return HteAssistantReply(
+          text: 'There is no playable track in the published HTE catalogue.',
+        );
       }
       await _playTrack(track, catalogue.tracks);
-      return HteAssistantReply(text: 'Playing ${track.title} by ${track.artist}.');
+      return HteAssistantReply(
+        text: 'Playing ${track.title} by ${track.artist}.',
+      );
     }
 
     if (normalized.startsWith('play video ')) {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
-        return HteAssistantReply(text: 'The HTE catalogue is temporarily unavailable. Please try again.');
+        return HteAssistantReply(
+          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+        );
       }
       final query = command
           .substring('play video '.length)
@@ -195,16 +205,22 @@ class _HteShellState extends State<HteShell> {
         }
       }
       if (video == null) {
-        return HteAssistantReply(text: 'I could not find an available HTE video matching $query.');
+        return HteAssistantReply(
+          text: 'I could not find an available HTE video matching $query.',
+        );
       }
       await _playVideo(video);
-      return HteAssistantReply(text: 'Opening ${video.title} inside HTE Universe.');
+      return HteAssistantReply(
+        text: 'Opening ${video.title} inside HTE Universe.',
+      );
     }
 
     if (normalized.startsWith('play ')) {
       final catalogue = await _loadAssistantCatalogue();
       if (catalogue == null) {
-        return HteAssistantReply(text: 'The HTE catalogue is temporarily unavailable. Please try again.');
+        return HteAssistantReply(
+          text: 'The HTE catalogue is temporarily unavailable. Please try again.',
+        );
       }
       final query = command.substring('play '.length).trim().toLowerCase();
       HteTrack? track;
@@ -216,17 +232,25 @@ class _HteShellState extends State<HteShell> {
         }
       }
       if (track == null) {
-        return HteAssistantReply(text: 'I could not find a published HTE track matching $query.');
+        return HteAssistantReply(
+          text: 'I could not find a published HTE track matching $query.',
+        );
       }
       await _playTrack(track, catalogue.tracks);
-      return HteAssistantReply(text: 'Sent ${track.title} by ${track.artist} to the HTE player.');
+      return HteAssistantReply(
+        text: 'Sent ${track.title} by ${track.artist} to the HTE player.',
+      );
     }
 
     if (!widget.backendConfigured) {
-      return HteAssistantReply(text: 'The HTE knowledge service is unavailable in this build. Local playback controls are still available.');
+      return HteAssistantReply(
+        text: 'The HTE knowledge service is unavailable in this build. Local playback controls are still available.',
+      );
     }
     if (HteAuthRepository.currentUser == null) {
-      return HteAssistantReply(text: 'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.');
+      return HteAssistantReply(
+        text: 'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.',
+      );
     }
 
     try {
@@ -236,7 +260,9 @@ class _HteShellState extends State<HteShell> {
       );
       return HteAssistantReply.fromPayload(result.data);
     } catch (_) {
-      return HteAssistantReply(text: 'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.');
+      return HteAssistantReply(
+        text: 'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.',
+      );
     }
   }
 

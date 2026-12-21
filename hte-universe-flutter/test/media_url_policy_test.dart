@@ -194,8 +194,7 @@ void main() {
     });
 
     test('malformed URL decoding returns null without throwing', () {
-      const malformedQuery =
-          'https://www.youtube.com/watch?v=%E0%A4%A';
+      const malformedQuery = 'https://www.youtube.com/watch?v=%E0%A4%A';
       const malformedPath = 'https://youtu.be/%E0%A4%A';
       expect(HteMediaUrlPolicy.youtubeVideoId(malformedQuery), isNull);
       expect(HteMediaUrlPolicy.youtubeVideoId(malformedPath), isNull);

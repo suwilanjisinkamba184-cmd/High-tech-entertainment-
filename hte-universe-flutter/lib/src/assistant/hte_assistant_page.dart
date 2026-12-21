@@ -35,7 +35,8 @@ class HteAssistantReply {
       return HteAssistantReply(text: payload.trim());
     }
     return const HteAssistantReply(
-      text: 'The approved HTE knowledge sources do not contain an answer to that question.',
+      text:
+          'The approved HTE knowledge sources do not contain an answer to that question.',
     );
   }
 }
