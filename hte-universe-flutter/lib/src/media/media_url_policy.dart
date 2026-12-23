@@ -57,7 +57,7 @@ abstract final class HteMediaUrlPolicy {
     );
   }
 
-  /// Canonicalises Spotify resource URLs for official provider handoff.
+  /// Canonicalises official Spotify resources for provider handoff.
   /// Spotify pages are never accepted as direct audio streams.
   static Uri? spotifyResourceUri(String? value) {
     final raw = value?.trim() ?? '';
@@ -109,8 +109,8 @@ abstract final class HteMediaUrlPolicy {
     return _videoExtensions.any(path.endsWith) ? uri : null;
   }
 
-  /// Only explicit, downloadable HTE-hosted video files qualify.
-  /// HLS/DASH manifests and external YouTube URLs are playback-only.
+  /// Only explicit HTE-hosted video files qualify for downloads.
+  /// HLS/DASH manifests and external provider pages remain playback-only.
   static Uri? approvedVideoDownloadUri(String? value) {
     final uri = directVideoUri(value);
     if (uri == null) return null;
@@ -210,6 +210,7 @@ abstract final class HteMediaUrlPolicy {
       final id = spotifyUri.group(2)!;
       return Uri.https('open.spotify.com', '/$type/$id');
     }
+
     final uri = parseSecureUri(raw);
     if (uri == null || uri.host.toLowerCase() != 'open.spotify.com') {
       return null;
@@ -371,7 +372,7 @@ abstract final class HteMediaUrlPolicy {
   static Uri? youtubeChannelUri(String? value) {
     final uri = parseSecureUri(value);
     if (uri == null) return null;
-    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
+    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\\.'), '');
     if (host != 'youtube.com' && host != 'm.youtube.com') return null;
     final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return null;
