@@ -372,7 +372,7 @@ abstract final class HteMediaUrlPolicy {
   static Uri? youtubeChannelUri(String? value) {
     final uri = parseSecureUri(value);
     if (uri == null) return null;
-    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\\.'), '');
+    final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
     if (host != 'youtube.com' && host != 'm.youtube.com') return null;
     final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return null;
