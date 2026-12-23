@@ -132,8 +132,8 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    final subscription = _authSubscription;
-    if (subscription != null) unawaited(subscription.cancel());
+    unawaited(_authSubscription?.cancel());
+    _authSubscription = null;
     _loadGeneration++;
     super.dispose();
   }
