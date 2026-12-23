@@ -280,17 +280,19 @@ class HteFlutterMediaBridge(
                 }.getOrNull()
                 val rawUri = record?.localUri?.takeIf(String::isNotBlank)
                     ?.let(android.net.Uri::parse)
-                val localUri = when (rawUri?.scheme?.lowercase()) {
-                    "content" -> rawUri
-                    "file" -> rawUri.path?.let { java.io.File(it) }?.takeIf { it.isFile }?.let {
-                        androidx.core.content.FileProvider.getUriForFile(
-                            appContext,
-                            "${appContext.packageName}.fileprovider",
-                            it,
-                        )
+                val localUri = runCatching {
+                    when (rawUri?.scheme?.lowercase()) {
+                        "content" -> rawUri
+                        "file" -> rawUri.path?.let { java.io.File(it) }?.takeIf { it.isFile }?.let {
+                            androidx.core.content.FileProvider.getUriForFile(
+                                appContext,
+                                "${appContext.packageName}.fileprovider",
+                                it,
+                            )
+                        }
+                        else -> null
                     }
-                    else -> null
-                }
+                }.getOrNull()
                 mainExecutor.execute {
                     if (localUri == null) {
                         result.error(
@@ -551,7 +553,7 @@ private const val HTE_STORAGE_HOST = "wqrxacjbsldbnoekbkbf.supabase.co"
 
 private val externalMediaHosts = setOf(
     "spotify.com", "spotify.link", "soundcloud.com",
-    "audiomack.com", "boomplay.com",
+    "audiomack.com", "boomplay.com", "youtube.com", "youtu.be",
 )
 
 internal fun isApprovedExternalMediaUrl(url: String): Boolean {
