@@ -367,18 +367,17 @@ class HteFlutterMediaBridge(
         val url = call.argument<String>("sourceUrl")
         val title = call.argument<String>("title") ?: "HTE media"
         val mediaType = call.argument<String>("mediaType") ?: "audio"
-        if (mediaType.equals("video", ignoreCase = true)) {
-            result.error(
-                "video_download_unavailable",
-                "Video downloads are not enabled until rights-aware delivery is available.",
-                null,
-            )
-            return
+        val isVideo = mediaType.equals("video", ignoreCase = true)
+        val allowed = if (isVideo) {
+            isApprovedHteVideoDownloadUrl(url)
+        } else {
+            url != null && isDirectDownloadAudioUrl(url)
         }
-        if (url == null || !isDirectDownloadAudioUrl(url)) {
+        if (!allowed || url == null) {
             result.error(
                 "invalid_media_url",
-                "Only short-lived, server-authorised HTE audio downloads can be saved.",
+                if (isVideo) "Only explicit HTE-hosted video files can be saved."
+                else "Only short-lived, server-authorised HTE audio downloads can be saved.",
                 null,
             )
             return
