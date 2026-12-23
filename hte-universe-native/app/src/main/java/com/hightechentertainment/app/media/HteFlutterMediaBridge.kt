@@ -282,7 +282,7 @@ class HteFlutterMediaBridge(
                     ?.let(android.net.Uri::parse)
                 val localUri = when (rawUri?.scheme?.lowercase()) {
                     "content" -> rawUri
-                    "file" -> rawUri.path?.let(::java.io.File)?.takeIf { it.isFile }?.let {
+                    "file" -> rawUri.path?.let { java.io.File(it) }?.takeIf { it.isFile }?.let {
                         androidx.core.content.FileProvider.getUriForFile(
                             appContext,
                             "${appContext.packageName}.fileprovider",
