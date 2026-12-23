@@ -105,29 +105,26 @@ void main() {
     },
   );
 
-  test(
-    'temporary HTE audio download rejects a non-positive queue ID',
-    () async {
-      enqueueResult = 0;
-      final port = HteAndroidOfflineMediaPort();
+  test('temporary HTE audio download rejects a non-positive queue ID', () async {
+    enqueueResult = 0;
+    final port = HteAndroidOfflineMediaPort();
 
-      await expectLater(
-        port.enqueueTemporaryDownload(
-          downloadUrl:
-              'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
-          title: 'Approved HTE track',
-          mediaId: '123e4567-e89b-12d3-a456-426614174000',
+    await expectLater(
+      port.enqueueTemporaryDownload(
+        downloadUrl:
+            'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
+        title: 'Approved HTE track',
+        mediaId: '123e4567-e89b-12d3-a456-426614174000',
+      ),
+      throwsA(
+        isA<PlatformException>().having(
+          (error) => error.code,
+          'error code',
+          'download_enqueue_failed',
         ),
-        throwsA(
-          isA<PlatformException>().having(
-            (error) => error.code,
-            'error code',
-            'download_enqueue_failed',
-          ),
-        ),
-      );
-    },
-  );
+      ),
+    );
+  });
 
   test(
     'temporary downloads reject public, untrusted or unsigned URLs before native handoff',
