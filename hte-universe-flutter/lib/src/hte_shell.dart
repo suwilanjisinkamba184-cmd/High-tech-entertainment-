@@ -442,6 +442,34 @@ class _HteShellState extends State<HteShell> {
     }
   }
 
+  Future<void> _downloadVideo(HteVideo video) async {
+    final downloadUri = resolveHteVideoDownloadUri(video);
+    if (downloadUri == null || !canDownloadHteVideo(video)) {
+      _showLibraryMessage(
+        'This uploaded video is not yet approved for download by HTE.',
+      );
+      return;
+    }
+    try {
+      await HteAndroidOfflineMediaPort().enqueueApprovedVideoDownload(
+        downloadUrl: downloadUri.toString(),
+        title: video.title,
+        mediaId: video.id,
+      );
+      _showLibraryMessage(
+        'Video download started. Track its progress in your Library.',
+      );
+    } on PlatformException {
+      _showLibraryMessage(
+        'The video download could not be started on this device. Please try again.',
+      );
+    } catch (_) {
+      _showLibraryMessage(
+        'This video could not be approved for download. Check its HTE upload and download link.',
+      );
+    }
+  }
+
   Future<void> _playVideo(HteVideo video) async {
     final navigator = Navigator.of(context);
     try {
@@ -530,6 +558,7 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
+        onDownloadVideo: _downloadVideo,
         unavailableVideoIds: _unavailableVideoIds,
       ),
       _CataloguePage(
@@ -541,6 +570,7 @@ class _HteShellState extends State<HteShell> {
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
         onDownloadTrack: _downloadTrack,
+        onDownloadVideo: _downloadVideo,
         unavailableVideoIds: _unavailableVideoIds,
       ),
       _LibraryPage(
@@ -2024,6 +2054,7 @@ class _CataloguePage extends StatefulWidget {
     required this.onPlayTrack,
     required this.onPlayVideo,
     required this.onDownloadTrack,
+    required this.onDownloadVideo,
     required this.unavailableVideoIds,
   });
 
@@ -2035,6 +2066,7 @@ class _CataloguePage extends StatefulWidget {
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
   final ValueChanged<HteTrack> onDownloadTrack;
+  final ValueChanged<HteVideo> onDownloadVideo;
   final Set<String> unavailableVideoIds;
 
   @override
@@ -2264,6 +2296,19 @@ class _CataloguePageState extends State<_CataloguePage> {
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
+                                if (video.sourcePlatform == 'upload')
+                                  IconButton(
+                                    tooltip: canDownloadHteVideo(video)
+                                        ? 'Download ${video.title}'
+                                        : 'Download pending HTE approval',
+                                    onPressed: canDownloadHteVideo(video)
+                                        ? () => widget.onDownloadVideo(video)
+                                        : null,
+                                    icon: const Icon(
+                                      Icons.download_outlined,
+                                      color: HteColors.gold,
+                                    ),
+                                  ),
                                 const Icon(
                                   Icons.ondemand_video_outlined,
                                   color: HteColors.gold,
@@ -2633,7 +2678,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          'App-managed downloads · available without signing in',
+                          'Audio and approved HTE video downloads · available without signing in',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -2677,7 +2722,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                         _EmptyPanel(
                           title: 'No offline downloads yet',
                           detail:
-                              'App-managed audio downloads appear here. Browser downloads are saved in your system Downloads folder.',
+                              'HTE audio and approved uploaded videos appear here. Browser downloads are saved in your system Downloads folder.',
                         ),
                       ],
                     );
@@ -2785,7 +2830,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                               const Align(
                                 alignment: Alignment.centerLeft,
                                 child: Text(
-                                  'Video downloads are not enabled in this release.',
+                                  'Approved HTE videos are saved on this device. Open them from your device media viewer.',
                                   style: TextStyle(
                                     color: HteColors.secondaryText,
                                     fontSize: 11,
