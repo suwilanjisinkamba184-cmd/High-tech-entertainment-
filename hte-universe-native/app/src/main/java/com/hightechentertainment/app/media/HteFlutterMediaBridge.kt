@@ -278,10 +278,21 @@ class HteFlutterMediaBridge(
                             it.mediaType.equals("video", ignoreCase = true)
                     }
                 }.getOrNull()
-                val localUri = record?.localUri?.takeIf(String::isNotBlank)
+                val rawUri = record?.localUri?.takeIf(String::isNotBlank)
                     ?.let(android.net.Uri::parse)
+                val localUri = when (rawUri?.scheme?.lowercase()) {
+                    "content" -> rawUri
+                    "file" -> rawUri.path?.let(::java.io.File)?.takeIf { it.isFile }?.let {
+                        androidx.core.content.FileProvider.getUriForFile(
+                            appContext,
+                            "${appContext.packageName}.fileprovider",
+                            it,
+                        )
+                    }
+                    else -> null
+                }
                 mainExecutor.execute {
-                    if (localUri == null || localUri.scheme?.lowercase() !in setOf("content", "file")) {
+                    if (localUri == null) {
                         result.error(
                             "offline_video_unavailable",
                             "This completed video download is no longer available on this device.",
