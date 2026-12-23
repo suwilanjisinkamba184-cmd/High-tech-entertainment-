@@ -159,6 +159,7 @@ class HteFlutterMediaBridge(
             "enqueueDownload" -> enqueueDownload(call, result)
             "listDownloads" -> listDownloads(result)
             "playOfflineDownload" -> playOfflineDownload(call, result)
+            "openDownloadedVideo" -> openDownloadedVideo(call, result)
             "removeDownload" -> {
                 val id = call.argument<Number>("id")?.toLong()
                 if (id == null) result.error("invalid_argument", "A download ID is required.", null)
@@ -256,6 +257,57 @@ class HteFlutterMediaBridge(
             result.error(
                 "downloads_unavailable",
                 "Offline playback is temporarily unavailable. Please try again.",
+                null,
+            )
+        }
+    }
+
+    /** Open a completed HTE video download with an installed media viewer. */
+    private fun openDownloadedVideo(call: MethodCall, result: MethodChannel.Result) {
+        val downloadId = call.argument<Number>("downloadId")?.toLong()
+        if (downloadId == null) {
+            result.error("invalid_download_id", "A valid video download ID is required.", null)
+            return
+        }
+        try {
+            downloadScheduler.execute {
+                val record = runCatching {
+                    downloads.getDownloads().firstOrNull {
+                        it.id == downloadId &&
+                            it.status == "Downloaded" &&
+                            it.mediaType.equals("video", ignoreCase = true)
+                    }
+                }.getOrNull()
+                val localUri = record?.localUri?.takeIf(String::isNotBlank)
+                    ?.let(android.net.Uri::parse)
+                mainExecutor.execute {
+                    if (localUri == null || localUri.scheme !in setOf("content", "file")) {
+                        result.error(
+                            "offline_video_unavailable",
+                            "This completed video download is no longer available on this device.",
+                            null,
+                        )
+                        return@execute
+                    }
+                    runCatching {
+                        appContext.startActivity(
+                            Intent(Intent.ACTION_VIEW).setDataAndType(localUri, "video/*")
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION),
+                        )
+                    }.onSuccess { result.success(true) }
+                        .onFailure {
+                            result.error(
+                                "offline_video_open_failed",
+                                "No compatible video player is available on this device.",
+                                null,
+                            )
+                        }
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            result.error(
+                "downloads_unavailable",
+                "Offline video is temporarily unavailable. Please try again.",
                 null,
             )
         }
