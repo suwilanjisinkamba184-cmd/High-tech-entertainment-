@@ -280,6 +280,23 @@ class _HteShellState extends State<HteShell> {
     }
   }
 
+  Future<void> _openProviderUrl(String value) async {
+    final uri = HteMediaUrlPolicy.spotifyResourceUri(value) ??
+        HteMediaUrlPolicy.youtubeChannelUri(value);
+    if (uri == null) {
+      _showLibraryMessage('This official artist link is not valid.');
+      return;
+    }
+    try {
+      await const MethodChannel('hte.universe/media').invokeMethod<void>(
+        'openExternalUrl',
+        {'url': uri.toString()},
+      );
+    } on PlatformException {
+      if (mounted) _showLibraryMessage('The provider link could not be opened.');
+    }
+  }
+
   Future<void> _playTrack(HteTrack track, List<HteTrack> queue) async {
     final candidates = queue.isEmpty ? [track] : queue;
     final playable = candidates
@@ -294,7 +311,7 @@ class _HteShellState extends State<HteShell> {
     final trackSource = track.audioUrl ?? track.sourceUrl;
     final selectedUrl = HteMediaUrlPolicy.directAudioUri(trackSource);
     if (selectedUrl == null) {
-      final spotifyUrl = HteMediaUrlPolicy.spotifyTrackUri(trackSource);
+      final spotifyUrl = HteMediaUrlPolicy.spotifyResourceUri(trackSource);
       if (spotifyUrl != null) {
         try {
           await const MethodChannel('hte.universe/media').invokeMethod<void>(
@@ -501,6 +518,7 @@ class _HteShellState extends State<HteShell> {
         onRetry: _refreshCatalogue,
         onPlayTrack: (track, queue) => _playTrack(track, queue),
         onPlayVideo: _playVideo,
+        onOpenProviderUrl: _openProviderUrl,
         unavailableVideoIds: _unavailableVideoIds,
       ),
       _CataloguePage(
@@ -1180,6 +1198,7 @@ class _HomePage extends StatelessWidget {
     required this.onRetry,
     required this.onPlayTrack,
     required this.onPlayVideo,
+    required this.onOpenProviderUrl,
     required this.unavailableVideoIds,
   });
 
@@ -1192,6 +1211,7 @@ class _HomePage extends StatelessWidget {
   final VoidCallback onRetry;
   final void Function(HteTrack track, List<HteTrack> queue) onPlayTrack;
   final ValueChanged<HteVideo> onPlayVideo;
+  final ValueChanged<String> onOpenProviderUrl;
   final Set<String> unavailableVideoIds;
 
   @override
@@ -1639,7 +1659,7 @@ class _HomePage extends StatelessWidget {
                 onAction: onDiscover,
               ),
               SizedBox(
-                height: 112,
+                height: 140,
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
                   itemCount: catalogue.artists.take(12).length,
@@ -1712,6 +1732,30 @@ class _HomePage extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
+                            if (artist.youtubeUrl != null || artist.spotifyUrl != null)
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  if (HteMediaUrlPolicy.youtubeChannelUri(artist.youtubeUrl) != null)
+                                    IconButton(
+                                      tooltip: 'Open official YouTube channel',
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                                      onPressed: () => onOpenProviderUrl(artist.youtubeUrl!),
+                                      icon: const Icon(Icons.play_circle_outline, size: 17, color: HteColors.gold),
+                                    ),
+                                  if (HteMediaUrlPolicy.spotifyResourceUri(artist.spotifyUrl) != null)
+                                    IconButton(
+                                      tooltip: 'Open official Spotify profile',
+                                      visualDensity: VisualDensity.compact,
+                                      padding: EdgeInsets.zero,
+                                      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
+                                      onPressed: () => onOpenProviderUrl(artist.spotifyUrl!),
+                                      icon: const Icon(Icons.music_note_rounded, size: 17, color: HteColors.silver),
+                                    ),
+                                ],
+                              ),
                           ],
                         ),
                       ),
