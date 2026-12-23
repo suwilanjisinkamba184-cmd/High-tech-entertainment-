@@ -57,7 +57,7 @@ function safeYouTubeChannel(value?:string|null) {
   if (!safe) return '';
   try {
     const url = new URL(safe);
-    const host = url.hostname.toLowerCase().replace(/^www\\./,'');
+    const host = url.hostname.toLowerCase().replace(/^www\./,'');
     const parts = url.pathname.split('/').filter(Boolean);
     return ['youtube.com','m.youtube.com','music.youtube.com'].includes(host) &&
       parts.length > 0 &&
