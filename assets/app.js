@@ -42,7 +42,7 @@ function trackPlayer(x){
   }
   const embed=spotifyEmbed(raw),safe=safeHttpsUrl(raw);
   if(embed)return '<iframe title="Listen to '+esc(x.title)+' on Spotify" src="'+esc(embed)+'" width="100%" height="152" style="border:0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe><a class="btn gold" style="width:100%;margin-top:8px" target="_blank" rel="noopener noreferrer" data-track-open="'+esc(x.id)+'" href="'+esc(spotifyLink(raw))+'">Open in Spotify ↗</a>';
-  if(/spotify\.link|spotify\.com/i.test(raw))return '<a class="btn gold" style="width:100%;margin-top:8px" target="_blank" rel="noopener noreferrer" data-track-open="'+esc(x.id)+'" href="'+esc(spotifyLink(raw))+'">Listen on Spotify ↗</a>';
+  if(/spotify\.link|spotify\.com/i.test(raw))return '<a class="btn gold" style="width:100%;margin-top:8px" target="_blank" rel="noopener noreferrer" data-track-open="'+esc(x.id)+'" href="'+esc(spotifyLink(raw))+'">Open Spotify for offline options ↗</a>';
   if(safe){
     const url=new URL(safe),path=url.pathname.toLowerCase(),storage=path.includes('/storage/v1/object/'),direct=storage||/\.(mp3|mp4|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(path);
     if(direct){
@@ -58,7 +58,7 @@ function trackPlayer(x){
 function releasePlayer(x){
   const raw=String(x.spotify_url||'').trim();if(!raw)return '';
   const embed=spotifyEmbed(raw);
-  if(!embed)return '<a class="btn gold" target="_blank" rel="noopener noreferrer" href="'+esc(spotifyLink(raw))+'">Listen on Spotify ↗</a>';
+  if(!embed)return '<a class="btn gold" target="_blank" rel="noopener noreferrer" href="'+esc(spotifyLink(raw))+'">Open Spotify for offline options ↗</a>';
   const type=embed.includes('/album/')||embed.includes('/playlist/')?352:152;
   return '<iframe title="Listen to '+esc(x.title)+' on Spotify" src="'+esc(embed)+'" width="100%" height="'+type+'" style="border:0" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"></iframe><a class="btn gold" target="_blank" rel="noopener noreferrer" href="'+esc(spotifyLink(raw))+'">Open in Spotify ↗</a>';
 }
@@ -100,7 +100,7 @@ function renderPublic(){
    const branded=safeHttpsUrl(x.branded_audio_url),ready=x.download_allowed===true&&x.download_branding_status==='ready'&&!!branded;
    let action='';
    if(platform==='youtube'||youtubeVideoId(source))action='<a class="btn" href="'+esc(source)+'" target="_blank" rel="noopener noreferrer">Open on YouTube ↗</a>';
-   else if(platform==='spotify'||spotifyEmbed(source))action='<a class="btn" href="'+esc(spotifyLink(source))+'" target="_blank" rel="noopener noreferrer">Listen on Spotify ↗</a>';
+   else if(platform==='spotify'||spotifyEmbed(source))action='<a class="btn" href="'+esc(spotifyLink(source))+'" target="_blank" rel="noopener noreferrer">Open Spotify for offline options ↗</a>';
    else if(ready&&x.download_allowed===true&&x.rights_status==='owned_or_licensed')action='<a class="btn gold" href="'+esc(siteBasePath()+'download/?track='+encodeURIComponent(x.id))+'" data-track-download="'+esc(x.id)+'">Download audio ↓</a>';
    else if(storageAudio)action='<button class="btn" type="button" disabled>Download unavailable — rights review</button>';
    else action='<span class="muted small">Download is unavailable for this source</span>';
