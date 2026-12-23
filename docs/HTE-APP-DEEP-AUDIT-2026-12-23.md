@@ -7,9 +7,9 @@
 
 ## Executive result
 
-**Estimated overall product completion: 70%.** This is an evidence-weighted score across the 21 product areas in the completion register, not a count of source lines. Fourteen substantially implemented areas score 75% each, two CI-validated website/SEO areas score 85% each, and five partial areas score 50% each: `(14×0.75 + 2×0.85 + 5×0.50) ÷ 21 = 70%`.
+**Baseline estimated overall product completion before this follow-up pass: 70%.** This is an evidence-weighted score across the 21 product areas in the completion register, not a count of source lines. It has not been recalculated after the 23 December repairs.
 
-- Current PR-head automated checks: **all listed required checks passed**.
+- The checks listed below passed on the original audit baseline. The follow-up repair pass has a separate set of fresh CI runs; see the appended validation status.
 - Physical-device acceptance evidence recorded: **0%**.
 - Production release acceptance: **not complete**. PR #239 remains a draft.
 - PR #270 is a separate one-file scheduled-maintenance workflow change; it is not an Android app implementation and is not folded into PR #239.
@@ -29,7 +29,7 @@
 - Flutter is the sole Android UI/navigation layer; Kotlin is restricted to platform services and bridges.
 - Media3 is the single HTE audio playback authority. The integration suite covers local audio playback and continued playback when the Activity backgrounds.
 - YouTube playback uses the official embedded IFrame path; provider URLs are not treated as raw audio.
-- Offline Library now has an app-managed DownloadManager path: rights-checked temporary URL, stable media ID, progress, retry with a fresh authorised URL, removal and local playback by download ID. Video downloads are intentionally disabled.
+- Offline Library now has an app-managed DownloadManager path: rights-checked temporary URL, stable media ID, progress, retry with a fresh authorised URL, removal and local playback by download ID. Video downloads are now enabled only for explicit Founder-approved HTE-uploaded video files; YouTube and Spotify streams remain provider-only.
 - The Flutter shell references the approved HTE Universe logo asset and uses the approved motto.
 - Native voice-model extraction has path-safety/integrity checks; latest CodeQL checks pass. Assistant microphone capture is foreground-only.
 - Supabase identity and RLS configuration were not changed during this audit.
@@ -43,9 +43,10 @@ The Flutter download adapter previously accepted a null or non-positive Download
 1. **Physical-device acceptance:** test compact UI, touch targets, settings persistence, account/session behavior, audio/video provider flows, background playback, interruptions, voice models, microphone permission, Sonic performance and launcher masks on the listed target devices.
 2. **Offline download fixture:** the live catalogue currently has no eligible tracks. The owner must approve a dedicated HTE-owned, branded test recording in an approved test environment before end-to-end DownloadManager acceptance. Do not loosen rights checks or mark a third-party track as owned.
 3. **Founder Studio and account workflows:** verify owner and non-owner permissions against live authenticated accounts; CI cannot prove role-based workflows on a real account.
-4. **Supabase Auth hardening:** platform advisory reports Leaked Password Protection disabled. Enable it in Auth password-security settings before release sign-off. Tables with RLS enabled and no policies remain fail-closed; do not add public policies as a workaround.
+4. **Supabase Auth hardening:** Leaked Password Protection remains disabled by explicit user instruction while the Supabase billing/payment issue is unresolved. Do not enable it or change Auth settings without the user's approval. Revisit before release sign-off when billing access is available. Tables with RLS enabled and no policies remain fail-closed; do not add public policies as a workaround.
 5. **Production upgrade test:** candidate versionCode 55 only upgrades a lower installed versionCode. Use a spare device and in-place install; never uninstall or clear the existing production app. If the installed version is already 55 or higher, rebuild with a higher versionCode.
 6. **Release approval:** no merge, public deployment or release was performed. The production-signed candidate is a test artifact, not a public release.
+7. **Spotify catalogue automation:** Spotify releases are still added manually; automatic Spotify discovery/sync is not implemented and requires an approved Spotify Developer application and credentials.
 
 ## Actions deliberately not taken
 
