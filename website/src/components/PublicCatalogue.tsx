@@ -535,7 +535,8 @@ export default function PublicCatalogue({base='/',logoSrc = base + 'images/brand
         const placeholderArtist = !!spotify && (!track.artist?.trim() || /^(artist details pending|unknown artist|tba|to be announced)$/i.test(track.artist.trim()));
         const isStorageAudio = !!safeStorageDownload(source,['hte-audio','ht storage']);
         const isAudioFile = (platform === 'direct' || platform === 'upload') && !!source && (isStorageAudio || /\.(mp4|mp3|m4a|wav|aac|ogg|flac|opus|webm)$/i.test(new URL(source).pathname));
-        const canDownload = platform === 'direct' && isStorageAudio && track.download_allowed === true && track.rights_status === 'owned_or_licensed';
+        const brandedAudio = safeStorageDownload(track.branded_audio_url,['hte-audio','ht storage']);
+        const canDownload = platform === 'direct' && !!brandedAudio && track.download_allowed === true && track.rights_status === 'owned_or_licensed' && track.download_branding_status === 'ready';
         const downloadPage = (location.pathname.startsWith('/High-tech-entertainment-/') ? '/High-tech-entertainment-/' : '/') + 'download/?track=' + encodeURIComponent(track.id);
         const downloadUrl = canDownload ? downloadPage : '';
         const saved = savedIds.includes(track.id);
@@ -559,8 +560,11 @@ export default function PublicCatalogue({base='/',logoSrc = base + 'images/brand
     </section>
     <section className="catalogue-section" id="videos"><div className="section-heading"><div><span className="eyebrow">WATCH & EXPERIENCE</span><h2>Visual releases.</h2></div><span className="section-count">{data.videos.length} videos</span></div>
       {data.videos.length ? <div className="card-grid video-grid">{data.videos.map(video=>{
-        const downloadableVideo = safeStorageDownload(video.download_url || video.video_url,['hte-video','hte-videos']);
-        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} watermark={video.source_platform === 'upload'} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'}>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}><a className="catalogue-item-detail" href={base + 'videos/' + encodeURIComponent(video.id) + '-' + slugify(video.title,'video') + '/'}>{video.title}</a></h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
+        // A playback URL is never a download fallback. Only an explicit HTE upload download_url is eligible.
+        const downloadableVideo = video.source_platform === 'upload'
+          ? safeStorageDownload(video.download_url,['hte-video','hte-videos'])
+          : '';
+        return <article className="media-card" key={video.id}><VideoPlayer url={video.video_url} title={video.title} poster={video.thumbnail_url} logoSrc={logoSrc} watermark={video.source_platform === 'upload'} />{downloadableVideo && <a className="hte-player-download" href={downloadableVideo + (downloadableVideo.includes('?') ? '&' : '?') + 'download'} download>Download original video <span aria-hidden="true">↓</span></a>}<div className="card-copy"><h3 className="video-card-title" title={video.title}><a className="catalogue-item-detail" href={base + 'videos/' + encodeURIComponent(video.id) + '-' + slugify(video.title,'video') + '/'}>{video.title}</a></h3><p className="muted video-card-description">{[video.artist,video.description].filter(Boolean).join(' · ')}</p></div></article>;
       })}</div>:!loading && <p className="empty">{errors.includes('videos') ? 'Official videos could not be loaded. Retry above.' : 'Official videos will appear here soon.'}</p>}
     </section>
   </div>;
