@@ -81,6 +81,12 @@ jobs:
           ! grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
           ! grep -q 'HTE_DOWNLOAD_PROXY_SECRET' supabase/functions/hte-download-delivery/index.ts
           grep -q 'functions/v1/hte-download-delivery' assets/branded-download.js
+          grep -q 'download_branding_status' assets/branded-download.js
+          grep -q "download_branding_status==='ready'" assets/app.js
+          grep -q 'track.download_branding_status === "ready"' supabase/functions/hte-download-delivery/index.ts
+          ! grep -q 'const original = parseHteAudio' supabase/functions/hte-download-delivery/index.ts
+          grep -q "video.source_platform === 'upload'" website/src/components/PublicCatalogue.tsx
+          ! grep -q 'video.download_url || video.video_url' website/src/components/PublicCatalogue.tsx
           ! grep -q 'hte-download-gateway' assets/branded-download.js
           ! grep -q 'workers.dev' assets/branded-download.js
           grep -q 'request_nonce' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
