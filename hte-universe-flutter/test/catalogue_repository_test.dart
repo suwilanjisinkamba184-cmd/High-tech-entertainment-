@@ -80,6 +80,7 @@ void main() {
         'id': 'video-1',
         'title': 'Studio Session',
         'video_url': 'https://youtu.be/abcdefghijk',
+        'source_platform': 'upload',
         'youtube_id': 'abcdefghijk',
         'thumbnail_url': 'https://img.youtube.com/vi/abcdefghijk/hqdefault.jpg',
         'download_url':
@@ -98,6 +99,7 @@ void main() {
       final video = HteVideo.fromJson({
         'id': 'video-2',
         'title': 'Direct playback only',
+        'source_platform': 'upload',
         'video_url':
             'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/clip.mp4',
         'download_url': null,
