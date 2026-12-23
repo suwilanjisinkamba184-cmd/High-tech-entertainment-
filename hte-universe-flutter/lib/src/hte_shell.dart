@@ -2866,7 +2866,9 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                               );
                                         } on PlatformException {
                                           if (!context.mounted) return;
-                                          ScaffoldMessenger.of(context).showSnackBar(
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
                                             const SnackBar(
                                               content: Text(
                                                 'This video could not be opened.',
