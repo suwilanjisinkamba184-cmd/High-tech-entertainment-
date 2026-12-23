@@ -13,7 +13,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
     :root{color-scheme:dark;--gold:#d8b65c;--silver:#c4cad2;--panel:#15151b;--muted:#a5a5ad}
     *{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(70% 45% at 50% 0,rgba(216,182,92,.13),transparent 75%),#090909;color:#f7f7f7;font:16px/1.6 system-ui,sans-serif;display:grid;place-items:center;padding:24px}
     main{width:min(620px,100%);border:1px solid rgba(216,182,92,.25);border-radius:24px;background:var(--panel);padding:clamp(24px,6vw,42px);box-shadow:0 24px 90px #0008}
-    .brand{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+    .brand-logo{display:block;width:min(180px,60%);height:auto;object-fit:contain;margin-bottom:14px}.brand{color:var(--gold);font-size:12px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
     h1{font-size:clamp(27px,6vw,40px);line-height:1.12;margin:12px 0}
     p{color:var(--muted)}.track{margin:24px 0;padding:18px;border-radius:16px;background:#0d0d12;border:1px solid #ffffff12}
     .track strong{display:block;color:#fff;font-size:19px}.track span{color:var(--muted);font-size:14px}
@@ -24,19 +24,19 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
   </style>
   <script is:inline src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
   <script is:inline src={`${base}supabase-config.js`}></script>
-  <script is:inline src={`${base}assets/app.js?v=23`}></script>
-  <script is:inline src={`${base}assets/branded-download.js?v=3`} defer></script>
+  <script is:inline src={`${base}assets/app.js?v=24`}></script>
+  <script is:inline src={`${base}assets/branded-download.js?v=4`} defer></script>
 </head>
 <body>
   <main>
-    <div class="brand">High-Tech Entertainment</div>
+    <img class="brand-logo" src={`${base}images/brand/hte-universe-official-logo.webp`} alt="HTE Universe" width="180" height="auto"><div class="brand">HTE Universe</div>
     <h1>Your music.<br>Delivered securely.</h1>
     <p>HTE prepares a private temporary copy of authorised audio in Supabase, then streams it to your device through a short-lived download link. The temporary copy is automatically removed after its retention period.</p>
     <div class="track"><strong id="track-title">Loading track…</strong><span id="track-artist">Please wait</span></div>
     <button id="create-download" type="button" disabled>Prepare secure download</button>
     <div class="progress" aria-hidden="true"><span id="download-progress"></span></div>
     <p id="download-status" class="status" role="status" aria-live="polite">Checking track and download permissions…</p>
-    <p class="fine">Downloads are available only for HTE-owned or appropriately licensed audio. YouTube and Spotify links remain on their original platforms and are never copied or re-uploaded by HTE. <a href={`${base}privacy-policy.html`}>Privacy policy</a></p>
+    <p class="fine">Downloads are available only for HTE-owned or appropriately licensed media with an approved export. YouTube and Spotify links remain on their original platforms and are never copied or re-uploaded by HTE. On phones, the file opens through your browser download handler; if an iPhone or iPad previews it, use Share → Save to Files. <a href={`${base}privacy-policy.html`}>Privacy policy</a></p>
   </main>
 </body>
 </html>
