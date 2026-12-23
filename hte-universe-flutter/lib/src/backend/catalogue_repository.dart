@@ -146,8 +146,8 @@ class HteArtist {
 /// never become downloadable files.
 Uri? resolveHteVideoDownloadUri(HteVideo video) =>
     video.sourcePlatform == 'upload'
-        ? HteMediaUrlPolicy.approvedVideoDownloadUri(video.downloadUrl)
-        : null;
+    ? HteMediaUrlPolicy.approvedVideoDownloadUri(video.downloadUrl)
+    : null;
 
 bool canDownloadHteVideo(HteVideo video) =>
     video.id.isNotEmpty && resolveHteVideoDownloadUri(video) != null;
