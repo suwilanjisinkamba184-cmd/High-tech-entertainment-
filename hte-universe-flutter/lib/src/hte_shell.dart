@@ -293,8 +293,9 @@ class _HteShellState extends State<HteShell> {
         'hte.universe/media',
       ).invokeMethod<void>('openExternalUrl', {'url': uri.toString()});
     } on PlatformException {
-      if (mounted)
+      if (mounted) {
         _showLibraryMessage('The provider link could not be opened.');
+      }
     }
   }
 
@@ -2861,13 +2862,13 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                         try {
                                           await _downloads
                                               .openDownloadedVideoById(
-                                                (id as num).toInt(),
+                                                id.toInt(),
                                               );
                                         } on PlatformException {
-                                          if (mounted) {
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
+                                          if (!context.mounted) return;
+                                          ScaffoldMessenger.of(
+                                            context,
+                                          ).showSnackBar(
                                               const SnackBar(
                                                 content: Text(
                                                   'This video could not be opened.',
