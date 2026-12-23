@@ -2385,6 +2385,16 @@ class _CataloguePageState extends State<_CataloguePage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (HteMediaUrlPolicy.spotifyResourceUri(track.sourceUrl) != null ||
+                                  HteMediaUrlPolicy.spotifyResourceUri(track.audioUrl) != null)
+                                IconButton(
+                                  tooltip: 'Open Spotify to use its offline Download option',
+                                  onPressed: () => widget.onPlayTrack(track, tracks),
+                                  icon: const Icon(
+                                    Icons.open_in_new,
+                                    color: HteColors.silver,
+                                  ),
+                                ),
                               if (canRequestHteTrackDownload(track))
                                 IconButton(
                                   tooltip: 'Download ${track.title}',
