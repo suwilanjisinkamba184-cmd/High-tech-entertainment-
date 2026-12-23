@@ -132,6 +132,29 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     });
   }
 
+  /// Save an explicitly approved HTE-hosted upload video to the phone.
+  /// Provider video pages and streaming manifests are rejected by URL policy.
+  Future<int?> enqueueApprovedVideoDownload({
+    required String downloadUrl,
+    required String title,
+    required String mediaId,
+  }) async {
+    final uri = HteMediaUrlPolicy.approvedVideoDownloadUri(downloadUrl);
+    if (uri == null) {
+      throw ArgumentError.value(
+        downloadUrl,
+        'downloadUrl',
+        'Not an approved HTE video file URL',
+      );
+    }
+    return _enqueueDownload({
+      'sourceUrl': uri.toString(),
+      'title': title,
+      'mediaType': 'video',
+      'mediaId': mediaId,
+    });
+  }
+
   Future<List<Map<Object?, Object?>>> _list() async {
     final result = await _methods.invokeListMethod<Object?>('listDownloads');
     return (result ?? const <Object?>[])
