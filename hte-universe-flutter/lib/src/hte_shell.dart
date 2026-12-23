@@ -281,19 +281,20 @@ class _HteShellState extends State<HteShell> {
   }
 
   Future<void> _openProviderUrl(String value) async {
-    final uri = HteMediaUrlPolicy.spotifyResourceUri(value) ??
+    final uri =
+        HteMediaUrlPolicy.spotifyResourceUri(value) ??
         HteMediaUrlPolicy.youtubeChannelUri(value);
     if (uri == null) {
       _showLibraryMessage('This official artist link is not valid.');
       return;
     }
     try {
-      await const MethodChannel('hte.universe/media').invokeMethod<void>(
-        'openExternalUrl',
-        {'url': uri.toString()},
-      );
+      await const MethodChannel(
+        'hte.universe/media',
+      ).invokeMethod<void>('openExternalUrl', {'url': uri.toString()});
     } on PlatformException {
-      if (mounted) _showLibraryMessage('The provider link could not be opened.');
+      if (mounted)
+        _showLibraryMessage('The provider link could not be opened.');
     }
   }
 
@@ -1762,27 +1763,52 @@ class _HomePage extends StatelessWidget {
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
-                            if (artist.youtubeUrl != null || artist.spotifyUrl != null)
+                            if (artist.youtubeUrl != null ||
+                                artist.spotifyUrl != null)
                               Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  if (HteMediaUrlPolicy.youtubeChannelUri(artist.youtubeUrl) != null)
+                                  if (HteMediaUrlPolicy.youtubeChannelUri(
+                                        artist.youtubeUrl,
+                                      ) !=
+                                      null)
                                     IconButton(
                                       tooltip: 'Open official YouTube channel',
                                       visualDensity: VisualDensity.compact,
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-                                      onPressed: () => onOpenProviderUrl(artist.youtubeUrl!),
-                                      icon: const Icon(Icons.play_circle_outline, size: 17, color: HteColors.gold),
+                                      constraints:
+                                          const BoxConstraints.tightFor(
+                                            width: 28,
+                                            height: 28,
+                                          ),
+                                      onPressed: () =>
+                                          onOpenProviderUrl(artist.youtubeUrl!),
+                                      icon: const Icon(
+                                        Icons.play_circle_outline,
+                                        size: 17,
+                                        color: HteColors.gold,
+                                      ),
                                     ),
-                                  if (HteMediaUrlPolicy.spotifyResourceUri(artist.spotifyUrl) != null)
+                                  if (HteMediaUrlPolicy.spotifyResourceUri(
+                                        artist.spotifyUrl,
+                                      ) !=
+                                      null)
                                     IconButton(
                                       tooltip: 'Open official Spotify profile',
                                       visualDensity: VisualDensity.compact,
                                       padding: EdgeInsets.zero,
-                                      constraints: const BoxConstraints.tightFor(width: 28, height: 28),
-                                      onPressed: () => onOpenProviderUrl(artist.spotifyUrl!),
-                                      icon: const Icon(Icons.music_note_rounded, size: 17, color: HteColors.silver),
+                                      constraints:
+                                          const BoxConstraints.tightFor(
+                                            width: 28,
+                                            height: 28,
+                                          ),
+                                      onPressed: () =>
+                                          onOpenProviderUrl(artist.spotifyUrl!),
+                                      icon: const Icon(
+                                        Icons.music_note_rounded,
+                                        size: 17,
+                                        color: HteColors.silver,
+                                      ),
                                     ),
                                 ],
                               ),
@@ -2385,11 +2411,19 @@ class _CataloguePageState extends State<_CataloguePage> {
                           trailing: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              if (HteMediaUrlPolicy.spotifyResourceUri(track.sourceUrl) != null ||
-                                  HteMediaUrlPolicy.spotifyResourceUri(track.audioUrl) != null)
+                              if (HteMediaUrlPolicy.spotifyResourceUri(
+                                        track.sourceUrl,
+                                      ) !=
+                                      null ||
+                                  HteMediaUrlPolicy.spotifyResourceUri(
+                                        track.audioUrl,
+                                      ) !=
+                                      null)
                                 IconButton(
-                                  tooltip: 'Open Spotify to use its offline Download option',
-                                  onPressed: () => widget.onPlayTrack(track, tracks),
+                                  tooltip:
+                                      'Open Spotify to use its offline Download option',
+                                  onPressed: () =>
+                                      widget.onPlayTrack(track, tracks),
                                   icon: const Icon(
                                     Icons.open_in_new,
                                     color: HteColors.silver,
@@ -2825,16 +2859,28 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                       tooltip: 'Open downloaded video',
                                       onPressed: () async {
                                         try {
-                                          await _downloads.openDownloadedVideoById((id as num).toInt());
+                                          await _downloads
+                                              .openDownloadedVideoById(
+                                                (id as num).toInt(),
+                                              );
                                         } on PlatformException {
                                           if (mounted) {
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(content: Text('This video could not be opened.')),
+                                            ScaffoldMessenger.of(
+                                              context,
+                                            ).showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'This video could not be opened.',
+                                                ),
+                                              ),
                                             );
                                           }
                                         }
                                       },
-                                      icon: const Icon(Icons.open_in_new, color: HteColors.gold),
+                                      icon: const Icon(
+                                        Icons.open_in_new,
+                                        color: HteColors.gold,
+                                      ),
                                     ),
                                   if (canPlay)
                                     IconButton(
