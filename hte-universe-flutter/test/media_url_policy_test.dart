@@ -236,6 +236,42 @@ void main() {
       );
     });
 
+    test('canonicalises Spotify albums and artist profiles for provider handoff', () {
+      expect(
+        HteMediaUrlPolicy.spotifyResourceUri(
+          'https://open.spotify.com/intl-en/album/4uLU6hMCjMI75M1A2tKUQC?si=example',
+        ).toString(),
+        'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyResourceUri(
+          'spotify:artist:4uLU6hMCjMI75M1A2tKUQC',
+        ).toString(),
+        'https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC',
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyTrackUri(
+          'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
+        ),
+        isNull,
+      );
+    });
+
+    test('accepts official YouTube artist channel directory links only', () {
+      expect(
+        HteMediaUrlPolicy.youtubeChannelUri('https://www.youtube.com/@LJuniorZM'),
+        isNotNull,
+      );
+      expect(
+        HteMediaUrlPolicy.youtubeChannelUri('https://youtube.evil/@LJuniorZM'),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.youtubeChannelUri('https://youtu.be/abcdefghijk'),
+        isNull,
+      );
+    });
+
     test('rejects malformed track identifiers and credential-bearing URLs', () {
       expect(
         HteMediaUrlPolicy.spotifyTrackUri(
