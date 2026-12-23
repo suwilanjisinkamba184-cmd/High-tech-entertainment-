@@ -126,6 +126,22 @@ void main() {
       expect(resolveHteVideoDownloadUri(insecureVideo), isNull);
     });
 
+    test('artist rows include verified YouTube and Spotify directory links', () {
+      final artist = HteArtist.fromJson({
+        'id': 'artist-links',
+        'name': 'L Junior ZM',
+        'slug': 'l-junior-zm',
+        'youtube_url': 'https://www.youtube.com/@LJuniorZM',
+        'spotify_url': 'https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC',
+      });
+
+      expect(artist.youtubeUrl, 'https://www.youtube.com/@LJuniorZM');
+      expect(
+        artist.spotifyUrl,
+        'https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC',
+      );
+    });
+
     test('release and artist rows tolerate optional fields', () {
       final release = HteRelease.fromJson({
         'id': 'release-1',
