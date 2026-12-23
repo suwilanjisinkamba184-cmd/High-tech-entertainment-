@@ -88,8 +88,8 @@ class _HteFounderStudioEntryState extends State<HteFounderStudioEntry>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    final subscription = _authSubscription;
-    if (subscription != null) unawaited(subscription.cancel());
+    unawaited(_authSubscription?.cancel());
+    _authSubscription = null;
     super.dispose();
   }
 
