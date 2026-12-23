@@ -118,6 +118,8 @@ class HteArtist {
     required this.slug,
     this.bio,
     this.imageUrl,
+    this.youtubeUrl,
+    this.spotifyUrl,
   });
 
   final String id;
@@ -125,6 +127,8 @@ class HteArtist {
   final String slug;
   final String? bio;
   final String? imageUrl;
+  final String? youtubeUrl;
+  final String? spotifyUrl;
 
   factory HteArtist.fromJson(Map<String, dynamic> json) => HteArtist(
     id: json['id']?.toString() ?? '',
@@ -132,6 +136,8 @@ class HteArtist {
     slug: json['slug']?.toString() ?? '',
     bio: json['bio']?.toString(),
     imageUrl: json['image_url']?.toString(),
+    youtubeUrl: json['youtube_url']?.toString(),
+    spotifyUrl: json['spotify_url']?.toString(),
   );
 }
 
@@ -227,7 +233,7 @@ class HteCatalogueRepository {
         .eq('is_published', true);
     final artists = await _client
         .from('artists')
-        .select('id,name,slug,bio,image_url');
+        .select('id,name,slug,bio,image_url,youtube_url,spotify_url');
 
     return HteCatalogue(
       tracks: _mapRows(tracks, HteTrack.fromJson),
