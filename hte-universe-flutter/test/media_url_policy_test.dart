@@ -257,51 +257,59 @@ void main() {
       );
     });
 
-    test('canonicalises Spotify albums and artist profiles for provider handoff', () {
-      expect(
-        HteMediaUrlPolicy.spotifyResourceUri(
-          'https://open.spotify.com/intl-en/album/4uLU6hMCjMI75M1A2tKUQC?si=example',
-        ).toString(),
-        'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
-      );
-      expect(
-        HteMediaUrlPolicy.spotifyResourceUri(
-          'spotify:artist:4uLU6hMCjMI75M1A2tKUQC',
-        ).toString(),
-        'https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC',
-      );
-      expect(
-        HteMediaUrlPolicy.spotifyTrackUri(
+    test(
+      'canonicalises Spotify albums and artist profiles for provider handoff',
+      () {
+        expect(
+          HteMediaUrlPolicy.spotifyResourceUri(
+            'https://open.spotify.com/intl-en/album/4uLU6hMCjMI75M1A2tKUQC?si=example',
+          ).toString(),
           'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
-        ),
-        isNull,
-      );
-    });
+        );
+        expect(
+          HteMediaUrlPolicy.spotifyResourceUri(
+            'spotify:artist:4uLU6hMCjMI75M1A2tKUQC',
+          ).toString(),
+          'https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC',
+        );
+        expect(
+          HteMediaUrlPolicy.spotifyTrackUri(
+            'https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC',
+          ),
+          isNull,
+        );
+      },
+    );
 
-    test('rejects lookalike Spotify hosts and malformed provider resources', () {
-      expect(
-        HteMediaUrlPolicy.spotifyResourceUri(
-          'https://open.spotify.com.evil/album/4uLU6hMCjMI75M1A2tKUQC',
-        ),
-        isNull,
-      );
-      expect(
-        HteMediaUrlPolicy.spotifyResourceUri(
-          'https://open.spotify.com/album/not-a-valid-id',
-        ),
-        isNull,
-      );
-      expect(
-        HteMediaUrlPolicy.youtubeChannelUri(
-          'https://youtube.com.evil/@LJuniorZM',
-        ),
-        isNull,
-      );
-    });
+    test(
+      'rejects lookalike Spotify hosts and malformed provider resources',
+      () {
+        expect(
+          HteMediaUrlPolicy.spotifyResourceUri(
+            'https://open.spotify.com.evil/album/4uLU6hMCjMI75M1A2tKUQC',
+          ),
+          isNull,
+        );
+        expect(
+          HteMediaUrlPolicy.spotifyResourceUri(
+            'https://open.spotify.com/album/not-a-valid-id',
+          ),
+          isNull,
+        );
+        expect(
+          HteMediaUrlPolicy.youtubeChannelUri(
+            'https://youtube.com.evil/@LJuniorZM',
+          ),
+          isNull,
+        );
+      },
+    );
 
     test('accepts official YouTube artist channel directory links only', () {
       expect(
-        HteMediaUrlPolicy.youtubeChannelUri('https://www.youtube.com/@LJuniorZM'),
+        HteMediaUrlPolicy.youtubeChannelUri(
+          'https://www.youtube.com/@LJuniorZM',
+        ),
         isNotNull,
       );
       expect(
