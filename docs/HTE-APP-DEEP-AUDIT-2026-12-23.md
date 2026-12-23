@@ -56,3 +56,32 @@ The Flutter download adapter previously accepted a null or non-positive Download
 - No claim of physical-device testing without recorded device evidence.
 
 The 10 December product completion register remains a historical baseline. This audit and the updated release acceptance matrix are the current status references.
+
+## Follow-up repair pass — 23 December 2026
+
+The following source-level repairs were added to PR #239 after the audit above. They are not a production deployment and must not be counted as device-verified until the fresh checks and handset tests pass.
+
+### Download route and mobile support
+- Restored the Astro /download/ page in the integration branch and advanced its cache keys for the updated download script and site application script. The page uses the official HTE Universe logo and includes phone-specific Save to Files guidance.
+- Mobile browsers now navigate to the signed Supabase download URL so its server-provided attachment disposition can be honoured; desktop browsers retain the normal download-link path.
+- The temporary audio-delivery Edge Function now requires download_branding_status = ready and a valid branded HTE Storage export. It no longer falls back to copying an unbranded/raw master.
+- Website catalogue, account downloads, download-page preflight and Android app eligibility now consistently require the approved branded export and ownership/licensing flags.
+- Spotify and YouTube remain official provider handoffs. HTE does not extract, proxy, or re-host their streams. Offline downloads, where available, are managed by Spotify or YouTube in their own apps.
+
+### Uploaded video downloads
+- The public website shows a download action for HTE-uploaded videos only when the Founder supplied a valid download_url in an approved HTE video bucket; otherwise it shows a disabled pending-approval action.
+- Flutter now exposes Download for uploaded videos only when the explicit download URL resolves to an HTE Storage file (mp4, m4v, mov, or webm). YouTube links and HLS/DASH manifests are rejected.
+- The Android native bridge validates the HTE Supabase host, storage bucket, object route and file extension before queueing a video in DownloadManager. Completed video downloads can be opened with an installed media viewer.
+- The website no longer treats video_url as a fallback download target.
+
+### Provider directory links
+- Flutter catalogue artist records now load verified youtube_url and spotify_url fields.
+- The home artist carousel exposes official YouTube channel and Spotify profile actions. The public artist directory now displays those same verified links.
+- Spotify handoff now supports official track, album, playlist, artist, show and episode URLs/URIs, while continuing to reject Spotify pages as raw audio streams.
+
+### Validation status
+- Focused Flutter URL-policy, catalogue-model and native URL-policy tests were added for the new provider and video-download rules.
+- The temporary-download workflow passed on the immediately preceding source snapshot (run 1073). The website redesign, migration/security and CodeQL checks were still running or were superseded/cancelled as the branch advanced. The latest complete source head still requires a fresh green CI snapshot.
+- Physical Android/browser acceptance remains NOT RUN. In particular, test Android DownloadManager progress and opening a downloaded video, Chrome Android, Safari iPhone/iPad Save to Files, and a real rights-cleared branded audio fixture.
+- Production still has no published track currently eligible for HTE audio download. No rights flags were changed and no Spotify/YouTube downloads were enabled.
+- Supabase Auth leaked-password protection remains disabled as requested; no Auth settings, project identity, RLS policies, signing keys or production release state were changed in this repair pass.
