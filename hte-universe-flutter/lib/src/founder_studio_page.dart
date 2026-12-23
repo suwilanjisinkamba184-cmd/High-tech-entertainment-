@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'founder_access_policy.dart';
 import 'hte_theme.dart';
 import 'media/android_audio_playback_port.dart';
 import 'media/hosted_video_player.dart';
@@ -18,7 +21,8 @@ class HteFounderStudioPage extends StatefulWidget {
   State<HteFounderStudioPage> createState() => _HteFounderStudioPageState();
 }
 
-class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
+class _HteFounderStudioPageState extends State<HteFounderStudioPage>
+    with WidgetsBindingObserver {
   final SupabaseClient _client = Supabase.instance.client;
   static const MethodChannel _platformTools = MethodChannel(
     'hte.universe/platform_tools',
@@ -46,14 +50,95 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
   List<Map<String, dynamic>> _voices = [];
   Map<String, dynamic>? _downloadBranding;
   int _loadGeneration = 0;
+  StreamSubscription<AuthState>? _authSubscription;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    WidgetsBinding.instance.addObserver(this);
+    _authSubscription = _client.auth.onAuthStateChange.listen((_) {
+      unawaited(_refreshOwnerAccess());
+    });
+    unawaited(_refreshOwnerAccess());
   }
 
-  Future<void> _load() async {
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      unawaited(_refreshOwnerAccess());
+    }
+  }
+
+  Future<void> _refreshOwnerAccess() async {
+    final generation = ++_loadGeneration;
+    final requestedUserId = _client.auth.currentUser?.id;
+    _clearOwnerData();
+
+    if (requestedUserId == null) {
+      _denyOwnerAccess();
+      return;
+    }
+
+    try {
+      final role = await _client.rpc('hte_my_role');
+      if (!mounted || generation != _loadGeneration) return;
+      if (!hasFounderStudioAccess(
+        requestedUserId: requestedUserId,
+        currentUserId: _client.auth.currentUser?.id,
+        role: role?.toString(),
+      )) {
+        _denyOwnerAccess();
+        return;
+      }
+      await _load(verifiedUserId: requestedUserId);
+    } catch (_) {
+      if (!mounted || generation != _loadGeneration) return;
+      _denyOwnerAccess();
+    }
+  }
+
+  void _clearOwnerData() {
+    if (!mounted) return;
+    setState(() {
+      _rows = [];
+      _summary = {};
+      _socialConnections = [];
+      _voices = [];
+      _downloadBranding = null;
+      _busy = false;
+      _loading = true;
+      _error = null;
+    });
+  }
+
+  void _denyOwnerAccess() {
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) {
+      navigator.pop();
+      return;
+    }
+    setState(() {
+      _rows = [];
+      _summary = {};
+      _socialConnections = [];
+      _voices = [];
+      _downloadBranding = null;
+      _loading = false;
+      _error = 'Founder Studio is available only to the verified HTE owner.';
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    final subscription = _authSubscription;
+    if (subscription != null) unawaited(subscription.cancel());
+    _loadGeneration++;
+    super.dispose();
+  }
+
+  Future<void> _load({String? verifiedUserId}) async {
     final generation = ++_loadGeneration;
     final selectedSection = _sections[_selected];
     var summary = <String, dynamic>{};
@@ -69,11 +154,21 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
       if (user == null) {
         throw StateError('Sign in with the owner account to continue.');
       }
-      final role = (await _client.rpc('hte_my_role'))?.toString().toLowerCase();
-      if (role != 'owner') {
-        throw StateError(
-          'Founder Studio is available only to the HTE owner account.',
-        );
+      final requestedUserId = user.id;
+      if (verifiedUserId != null && verifiedUserId != requestedUserId) {
+        throw StateError('The signed-in account changed during verification.');
+      }
+      if (verifiedUserId == null) {
+        final role = await _client.rpc('hte_my_role');
+        if (!hasFounderStudioAccess(
+          requestedUserId: requestedUserId,
+          currentUserId: _client.auth.currentUser?.id,
+          role: role?.toString(),
+        )) {
+          throw StateError(
+            'Founder Studio is available only to the HTE owner account.',
+          );
+        }
       }
       dynamic result;
       switch (selectedSection) {
@@ -189,7 +284,11 @@ class _HteFounderStudioPageState extends State<HteFounderStudioPage> {
           result = <dynamic>[];
           break;
       }
-      if (!mounted || generation != _loadGeneration) return;
+      if (!mounted ||
+          generation != _loadGeneration ||
+          _client.auth.currentUser?.id != requestedUserId) {
+        return;
+      }
       setState(() {
         _summary = summary;
         _socialConnections = socialConnections;
