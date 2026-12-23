@@ -98,9 +98,7 @@ class _HteFounderStudioEntryState extends State<HteFounderStudioEntry>
     if (_checking || !_ownerAccess) return const SizedBox.shrink();
     return OutlinedButton.icon(
       onPressed: () => Navigator.of(context).push<void>(
-        MaterialPageRoute<void>(
-          builder: (_) => const HteFounderStudioPage(),
-        ),
+        MaterialPageRoute<void>(builder: (_) => const HteFounderStudioPage()),
       ),
       icon: const Icon(Icons.dashboard_customize_outlined),
       label: const Text('Founder Studio'),
