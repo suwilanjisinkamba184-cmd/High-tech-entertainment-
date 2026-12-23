@@ -131,6 +131,27 @@ void main() {
       );
     });
 
+    test('video downloads require an explicit HTE file, not a stream manifest', () {
+      expect(
+        HteMediaUrlPolicy.approvedVideoDownloadUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/approved.mp4',
+        ),
+        isNotNull,
+      );
+      expect(
+        HteMediaUrlPolicy.approvedVideoDownloadUri(
+          'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/public/hte-video/videos/live.m3u8',
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.approvedVideoDownloadUri(
+          'https://www.youtube.com/watch?v=abcdefghijk',
+        ),
+        isNull,
+      );
+    });
+
     test('extracts YouTube IDs and returns resilient poster candidates', () {
       const videoUrl = 'https://youtu.be/abcdefghijk';
       expect(HteMediaUrlPolicy.youtubeVideoId(videoUrl), 'abcdefghijk');
