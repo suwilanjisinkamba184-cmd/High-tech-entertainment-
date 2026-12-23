@@ -12,7 +12,7 @@ async function load(){
   if(result.error)throw result.error;track=result.data;
   title.textContent=track.title||'HTE track';artist.textContent=track.artist||'High-Tech Entertainment';
   if(track.source_platform!=='direct'||track.download_allowed!==true||track.rights_status!=='owned_or_licensed'||track.download_branding_status!=='ready'||!track.branded_audio_url)throw Error('Download is available only for HTE-owned or licensed audio with confirmed permissions and a completed HTE-branded export.');
-  if(!track.audio_url)throw Error('The original HTE audio file is not available.');
+  if(!track.branded_audio_url)throw Error('The completed HTE-branded audio export is not available.');
   button.disabled=false;
   message('Ready. Supabase will copy the authorised audio into private temporary storage and prepare your download.','success');
  }catch(error){message(error.message||'This download is not available.','error');button.disabled=true}
