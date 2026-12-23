@@ -2760,6 +2760,11 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                             mediaType.toLowerCase() == 'audio' &&
                             localUri.isNotEmpty &&
                             id is num;
+                        final canOpenVideo =
+                            downloaded &&
+                            mediaType.toLowerCase() == 'video' &&
+                            localUri.isNotEmpty &&
+                            id is num;
                         final progress = total > 0
                             ? (received / total).clamp(0.0, 1.0).toDouble()
                             : null;
@@ -2805,6 +2810,22 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                         color: HteColors.gold,
                                       ),
                                     ),
+                                  if (canOpenVideo)
+                                    IconButton(
+                                      tooltip: 'Open downloaded video',
+                                      onPressed: () async {
+                                        try {
+                                          await _downloads.openDownloadedVideoById(id.toInt());
+                                        } on PlatformException {
+                                          if (mounted) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(content: Text('This video could not be opened.')),
+                                            );
+                                          }
+                                        }
+                                      },
+                                      icon: const Icon(Icons.open_in_new, color: HteColors.gold),
+                                    ),
                                   if (canPlay)
                                     IconButton(
                                       tooltip: 'Play offline',
@@ -2826,17 +2847,6 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                             ),
                             if (progress != null && !downloaded)
                               LinearProgressIndicator(value: progress),
-                            if (mediaType.toLowerCase() == 'video')
-                              const Align(
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Approved HTE videos are saved on this device. Open them from your device media viewer.',
-                                  style: TextStyle(
-                                    color: HteColors.secondaryText,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ),
                           ],
                         );
                       },
