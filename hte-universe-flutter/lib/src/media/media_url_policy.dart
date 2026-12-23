@@ -109,6 +109,15 @@ abstract final class HteMediaUrlPolicy {
     return _videoExtensions.any(path.endsWith) ? uri : null;
   }
 
+  /// Download only explicit HTE-hosted video files. HLS/DASH manifests are
+  /// playback sources, not downloadable file assets.
+  static Uri? approvedVideoDownloadUri(String? value) {
+    final uri = directVideoUri(value);
+    if (uri == null) return null;
+    const extensions = {'.mp4', '.m4v', '.mov', '.webm'};
+    return extensions.any(uri.path.toLowerCase().endsWith) ? uri : null;
+  }
+
   static bool _isHteStorageUri(Uri uri) =>
       uri.host.toLowerCase() == _hteStorageHost && uri.port == 443;
 
