@@ -3,7 +3,7 @@ import { slugify } from '../lib/slugify';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 type Track = { id:string; title:string; artist?:string|null; genre?:string|null; audio_url?:string|null; source_url?:string|null; source_platform?:string|null; rights_status?:string|null; download_allowed?:boolean|null; branded_audio_url?:string|null; download_branding_status?:string|null; cover_url?:string|null; producer_credits?:string[]|null; composer_credits?:string[]|null; featured_artists?:string[]|null; record_label?:string|null; isrc?:string|null };
-type Artist = { id:string; name:string; bio?:string|null; image_url?:string|null };
+type Artist = { id:string; name:string; bio?:string|null; image_url?:string|null; youtube_url?:string|null; spotify_url?:string|null };
 type Release = { id:string; title:string; release_date?:string|null; cover_url?:string|null; spotify_url?:string|null };
 type Video = { id:string; title:string; artist?:string|null; description?:string|null; video_url:string; thumbnail_url?:string|null; download_url?:string|null; source_platform?:string|null };
 type Data = { tracks:Track[]; artists:Artist[]; releases:Release[]; videos:Video[] };
@@ -49,6 +49,34 @@ function safeStorageDownload(value?:string|null,allowedBuckets:string[]=['hte-au
     const match = path.match(/\/storage\/v1\/object\/(?:public|sign|authenticated)\/([^/]+)\/(.+)$/);
     if (!match) return '';
     return allowedBuckets.includes(decodeURIComponent(match[1])) ? safe : '';
+  } catch { return ''; }
+}
+
+function safeYouTubeChannel(value?:string|null) {
+  const safe = safeHttps(value);
+  if (!safe) return '';
+  try {
+    const url = new URL(safe);
+    const host = url.hostname.toLowerCase().replace(/^www\\./,'');
+    const parts = url.pathname.split('/').filter(Boolean);
+    return ['youtube.com','m.youtube.com','music.youtube.com'].includes(host) &&
+      parts.length > 0 &&
+      (parts[0].startsWith('@') || ['channel','c','user'].includes(parts[0].toLowerCase()))
+      ? safe : '';
+  } catch { return ''; }
+}
+
+function safeSpotifyArtist(value?:string|null) {
+  const safe = safeHttps(value);
+  if (!safe) return '';
+  try {
+    const url = new URL(safe);
+    if (url.hostname.toLowerCase() !== 'open.spotify.com') return '';
+    const parts = url.pathname.split('/').filter(Boolean).filter(part=>!/^intl-[a-z]{2}$/i.test(part));
+    const index = parts.indexOf('artist');
+    const id = parts[index + 1] || '';
+    return index >= 0 && /^[A-Za-z0-9]{22}$/.test(id)
+      ? 'https://open.spotify.com/artist/' + id : '';
   } catch { return ''; }
 }
 
@@ -360,7 +388,7 @@ export default function PublicCatalogue({base='/',logoSrc = base + 'images/brand
           : result);
       const requests = await Promise.allSettled([
         trackRequest,
-        withTimeout(db.from('artists').select('id,name,bio,image_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
+        withTimeout(db.from('artists').select('id,name,bio,image_url,youtube_url,spotify_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('releases').select('id,title,release_date,cover_url,spotify_url,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(60),12000),
         withTimeout(db.from('videos').select('id,title,artist,description,video_url,thumbnail_url,download_url,source_platform,created_at').eq('is_published',true).order('created_at',{ascending:false}).limit(40),12000)
       ]);
@@ -553,7 +581,12 @@ export default function PublicCatalogue({base='/',logoSrc = base + 'images/brand
       })}</div> : !loading && <p className="empty">{data.tracks.length ? 'No tracks match these filters.' : 'New music is on the way. Check back soon.'}</p>}
     </section>
     <section className="catalogue-section" id="artists"><div className="section-heading"><div><span className="eyebrow">THE ROSTER</span><h2>Meet the artists.</h2></div><span className="section-count">{data.artists.length} artists</span></div>
-      {data.artists.length ? <div className="card-grid artist-grid">{data.artists.map(artist=><article className="media-card artist-card" key={artist.id}><Cover src={artist.image_url} alt={artist.name + ' portrait'} /><div className="card-copy"><h3><a className="catalogue-item-detail" href={base + 'artists/' + encodeURIComponent(artist.id) + '-' + slugify(artist.name,'artist') + '/'}>{artist.name}</a></h3><p className="muted">{artist.bio||'Artist · HTE Universe'}</p><a className="text-link artist-profile-link" href={base + 'artists/' + encodeURIComponent(artist.id) + '-' + slugify(artist.name,'artist') + '/'}>View artist profile ↗</a></div></article>)}</div>:!loading && <p className="empty">{errors.includes('artists') ? 'Artist profiles could not be loaded. Retry above.' : 'Artist profiles will appear here soon.'}</p>}
+      {data.artists.length ? <div className="card-grid artist-grid">{data.artists.map(artist=>{
+        const youtubeLink = safeYouTubeChannel(artist.youtube_url);
+        const spotifyLink = safeSpotifyArtist(artist.spotify_url);
+        const profileLink = base + 'artists/' + encodeURIComponent(artist.id) + '-' + slugify(artist.name,'artist') + '/';
+        return <article className="media-card artist-card" key={artist.id}><Cover src={artist.image_url} alt={artist.name + ' portrait'} /><div className="card-copy"><h3><a className="catalogue-item-detail" href={profileLink}>{artist.name}</a></h3><p className="muted">{artist.bio||'Artist · HTE Universe'}</p><div className="artist-directory-links">{youtubeLink && <a className="text-link" href={youtubeLink} target="_blank" rel="noopener noreferrer">YouTube channel ↗</a>}{spotifyLink && <a className="text-link" href={spotifyLink} target="_blank" rel="noopener noreferrer">Spotify profile ↗</a>}<a className="text-link artist-profile-link" href={profileLink}>View artist profile ↗</a></div></div></article>;
+      })}</div>:!loading && <p className="empty">{errors.includes('artists') ? 'Artist profiles could not be loaded. Retry above.' : 'Artist profiles will appear here soon.'}</p>}
     </section>
     <section className="catalogue-section" id="releases"><div className="section-heading"><div><span className="eyebrow">OFFICIAL DROPS</span><h2>Projects & releases.</h2></div><span className="section-count">{data.releases.length} releases</span></div>
       {data.releases.length ? <div className="card-grid release-grid">{data.releases.map(release=><article className="media-card" key={release.id}><Cover src={release.cover_url} alt={release.title + ' cover'} /><div className="card-copy"><h3>{release.title}</h3><p className="muted">{release.release_date||'Official release'}</p>{release.spotify_url&&<Spotify url={release.spotify_url} title={release.title}/>}</div></article>)}</div>:!loading && <p className="empty">{errors.includes('releases') ? 'Official releases could not be loaded. Retry above.' : 'Official releases will appear here soon.'}</p>}
