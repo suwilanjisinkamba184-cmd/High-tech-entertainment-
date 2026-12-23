@@ -281,7 +281,7 @@ class HteFlutterMediaBridge(
                 val localUri = record?.localUri?.takeIf(String::isNotBlank)
                     ?.let(android.net.Uri::parse)
                 mainExecutor.execute {
-                    if (localUri == null || localUri.scheme !in setOf("content", "file")) {
+                    if (localUri == null || localUri.scheme?.lowercase() !in setOf("content", "file")) {
                         result.error(
                             "offline_video_unavailable",
                             "This completed video download is no longer available on this device.",
