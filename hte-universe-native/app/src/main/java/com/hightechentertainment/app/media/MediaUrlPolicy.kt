@@ -62,6 +62,27 @@ internal fun extractYouTubeVideoId(raw: String?): String? {
     return id?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{11}")) }
 }
 
+/**
+ * A video download must be an explicit HTE Storage object, never a YouTube URL,
+ * external CDN, HLS/DASH manifest, or arbitrary HTTPS address.
+ */
+internal fun isApprovedHteVideoDownloadUrl(value: String?): Boolean {
+    val uri = parseMediaUri(value) ?: return false
+    if (!uri.scheme.equals("https", ignoreCase = true) ||
+        uri.host?.lowercase() != "wqrxacjbsldbnoekbkbf.supabase.co" ||
+        uri.port !in listOf(-1, 443) ||
+        uri.userInfo != null
+    ) return false
+    val parts = uri.path.split('/').filter(String::isNotBlank)
+    if (parts.size < 6 ||
+        parts[0] != "storage" || parts[1] != "v1" || parts[2] != "object" ||
+        parts[3] !in setOf("public", "sign", "authenticated") ||
+        parts[4] !in setOf("hte-video", "hte-videos")
+    ) return false
+    val extension = parts.last().substringAfterLast('.', "").lowercase()
+    return extension in setOf("mp4", "m4v", "mov", "webm")
+}
+
 /** True for catalogue entries that must be opened in their source app/browser, not ExoPlayer. */
 internal fun isExternalStreamingSource(sourcePlatform: String?, url: String?): Boolean {
     val platform = sourcePlatform.orEmpty().trim().lowercase().replace('-', '_').replace(' ', '_')
