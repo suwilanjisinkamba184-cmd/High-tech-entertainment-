@@ -8,10 +8,10 @@ async function load(){
  if(!client){message('The secure catalogue connection is unavailable. Reload this page and try again.','error');return}
  if(!trackId){message('No track was selected. Return to the HTE catalogue and choose a song.','error');return}
  try{
-  const result=await client.from('tracks').select('id,title,artist,audio_url,source_platform,rights_status,download_allowed,is_published').eq('id',trackId).eq('is_published',true).single();
+  const result=await client.from('tracks').select('id,title,artist,audio_url,branded_audio_url,download_branding_status,source_platform,rights_status,download_allowed,is_published').eq('id',trackId).eq('is_published',true).single();
   if(result.error)throw result.error;track=result.data;
   title.textContent=track.title||'HTE track';artist.textContent=track.artist||'High-Tech Entertainment';
-  if(track.source_platform!=='direct'||track.download_allowed!==true||track.rights_status!=='owned_or_licensed')throw Error('Download is available only for HTE-owned or licensed audio with confirmed permissions.');
+  if(track.source_platform!=='direct'||track.download_allowed!==true||track.rights_status!=='owned_or_licensed'||track.download_branding_status!=='ready'||!track.branded_audio_url)throw Error('Download is available only for HTE-owned or licensed audio with confirmed permissions and a completed HTE-branded export.');
   if(!track.audio_url)throw Error('The original HTE audio file is not available.');
   button.disabled=false;
   message('Ready. Supabase will copy the authorised audio into private temporary storage and prepare your download.','success');
@@ -33,8 +33,11 @@ async function startDownload(){
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data?.success||!data?.downloadUrl)throw new Error(data?.error||'The secure download could not be prepared.');
   progress.style.width='100%';
-  const anchor=document.createElement('a');anchor.href=data.downloadUrl;anchor.download=data.fileName||'HTE-audio';anchor.rel='noopener';anchor.style.display='none';document.body.append(anchor);anchor.click();anchor.remove();
-  message('Your download is ready. The private Supabase copy is automatically removed after 30 minutes; this download link expires in 3 minutes.','success');
+  const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||window.matchMedia('(pointer: coarse)').matches;
+  message(mobile?'Your authorised file is opening. If your phone previews it instead, use the browser Share or menu option to save it.':'Your download is starting.','success');
+  if(mobile){window.location.assign(data.downloadUrl);}
+  else{const anchor=document.createElement('a');anchor.href=data.downloadUrl;anchor.download=data.fileName||'HTE-audio';anchor.rel='noopener';anchor.style.display='none';document.body.append(anchor);anchor.click();anchor.remove();}
+  if(!mobile)message('Your download is ready. The private Supabase copy is automatically removed after 30 minutes; this download link expires in 3 minutes.','success');
  }catch(error){message(error.message||'The HTE download could not be prepared. Please retry.','error')}
  finally{busy=false;button.disabled=false}
 }
