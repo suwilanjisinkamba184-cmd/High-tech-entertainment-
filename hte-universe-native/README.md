@@ -7,8 +7,9 @@ Flutter is the only user-facing UI and navigation system. Kotlin provides Androi
 - Android support: minimum SDK 34 (Android 14+); compile SDK 37 / target SDK 37; CI matrix API 34/35/36
 - Android build: AGP 9.3.1, native Gradle 9.7.0, Flutter AAR wrapper Gradle 9.6.0, JDK 17
 - Media: Android Media3 is the single playback authority
-- Brand: **HTE Universe — The Pride of Africa**
-- Supporting line: **Music. Creativity. Connection.**
+- Brand: **HTE Universe**
+- Motto: **Music. Beats. Production. Beyond.**
+- App branding uses the approved `assets/brand/hte-universe-official-logo.webp`; keep the artwork unchanged.
 
 ## Build
 
@@ -36,7 +37,7 @@ The production workflow also runs Android instrumentation on API 34, 35 and 36, 
 
 ## Android platform services
 
-- Media3 1.11.1 for the shared playback service, audio/video playback and platform player surface.
+- Media3 1.11.1 for the shared playback service/session, audio/video playback and platform player surface.
 - Supabase Kotlin 3.9.0 and Ktor 3.6.1 for native authentication, streamed owner media uploads and platform functions.
 - Sherpa-ONNX 2.0.4 and Apache Commons Compress 1.28.0 for offline speech models and on-device voice support.
 - AndroidX Core, Credentials, Lifecycle and SplashScreen APIs for platform integration.

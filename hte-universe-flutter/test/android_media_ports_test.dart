@@ -8,13 +8,15 @@ void main() {
 
   const channel = MethodChannel('hte.universe/media');
   final calls = <MethodCall>[];
+  Object? enqueueResult = 17;
 
   setUp(() {
     calls.clear();
+    enqueueResult = 17;
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(channel, (call) async {
           calls.add(call);
-          return call.method == 'enqueueDownload' ? 17 : true;
+          return call.method == 'enqueueDownload' ? enqueueResult : true;
         });
   });
 
@@ -59,12 +61,13 @@ void main() {
       const temporaryUrl =
           'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret';
 
-      await port.enqueueTemporaryDownload(
+      final downloadId = await port.enqueueTemporaryDownload(
         downloadUrl: temporaryUrl,
         title: 'Approved HTE track',
         mediaId: trackId,
       );
 
+      expect(downloadId, 17);
       expect(calls, hasLength(1));
       expect(calls.single.method, 'enqueueDownload');
       expect(calls.single.arguments, {
@@ -73,6 +76,56 @@ void main() {
         'mediaType': 'audio',
         'mediaId': trackId,
       });
+    },
+  );
+
+  test(
+    'temporary HTE audio download fails if Android returns no queue ID',
+    () async {
+      enqueueResult = null;
+      final port = HteAndroidOfflineMediaPort();
+
+      await expectLater(
+        port.enqueueTemporaryDownload(
+          downloadUrl:
+              'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
+          title: 'Approved HTE track',
+          mediaId: '123e4567-e89b-12d3-a456-426614174000',
+        ),
+        throwsA(
+          isA<PlatformException>().having(
+            (error) => error.code,
+            'error code',
+            'download_enqueue_failed',
+          ),
+        ),
+      );
+      expect(calls, hasLength(1));
+      expect(calls.single.method, 'enqueueDownload');
+    },
+  );
+
+  test(
+    'temporary HTE audio download rejects a non-positive queue ID',
+    () async {
+      enqueueResult = 0;
+      final port = HteAndroidOfflineMediaPort();
+
+      await expectLater(
+        port.enqueueTemporaryDownload(
+          downloadUrl:
+              'https://wqrxacjbsldbnoekbkbf.supabase.co/storage/v1/object/sign/hte-download-temp/requests/abc.mp3?token=secret',
+          title: 'Approved HTE track',
+          mediaId: '123e4567-e89b-12d3-a456-426614174000',
+        ),
+        throwsA(
+          isA<PlatformException>().having(
+            (error) => error.code,
+            'error code',
+            'download_enqueue_failed',
+          ),
+        ),
+      );
     },
   );
 

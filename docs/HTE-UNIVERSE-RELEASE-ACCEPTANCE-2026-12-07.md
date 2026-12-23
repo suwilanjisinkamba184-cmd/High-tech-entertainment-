@@ -1,88 +1,94 @@
-# HTE Universe — Release Acceptance Matrix (7 December 2026)
+# HTE Universe — Release Acceptance Matrix (updated 23 December 2026)
 
-This matrix separates source/CI evidence from checks that require a physical Android device or an authenticated backend account. A passing CI run is not physical-device acceptance.
-
-The compact-layout widget coverage includes 320×568 phones and 2× text scaling. The home hero uses text-scale-aware sizing and a wrapping eyebrow label. Eligible Flutter catalogue downloads hand off to the existing first-party HTE secure-delivery page; browser-delivered files remain separate from app-managed DownloadManager records. Native OfflineDownloadManager metadata was changed to retain stable media IDs rather than signed temporary URLs, while older metadata remains readable. Supabase project identity, schema, RLS policies, credentials and trusted delivery functions are not changed.
+This matrix replaces the stale 7 December download-flow description. It separates source/CI evidence from checks that require a physical Android device or an approved backend fixture. A passing CI run is not physical-device acceptance.
 
 ## Protected invariants
 
-- Application ID remains `com.hightechentertainment.app`.
+- Application ID remains `com.hightechentertainment.app`; production version currently defined in this branch is 4.3.1 (versionCode 55).
 - Existing release signing configuration and certificate identity must remain unchanged.
-- Supabase project identity, schema, RLS policies, credentials and secrets must not be changed for this work.
-- Flutter is the only user-facing Android application UI. Compose screens, dependencies and launcher activities are removed. Kotlin remains for Android platform services and embedded Media3 surfaces.
-- Physical-device acceptance and production-signed upgrade verification remain separate release gates; changing the launcher does not mark them passed.
-- Media3 handles HTE-owned audio and HTE-hosted video. YouTube-backed Music and Videos use the official embedded YouTube IFrame player inside Flutter; provider pages are never extracted into raw audio. YouTube IFrame playback is not promised as background audio.
-- HTE Sonic Engine remains opt-in and disabled by default until device acceptance passes.
-- Keep the official HTE logo artwork; only safe-zone insetting is allowed, not a redraw.
+- Preserve the existing Supabase project identity, schema, RLS policies, credentials, secrets and user data.
+- Flutter is the only user-facing Android UI. Kotlin remains for Android platform services and Media3 surfaces; do not restore Compose screens.
+- Keep the approved HTE logo artwork unchanged. The current Flutter shell references `assets/brand/hte-universe-official-logo.webp`.
+- Approved motto: **Music. Beats. Production. Beyond.**
+- Media3 handles HTE-owned audio and HTE-hosted video. YouTube uses its official embedded IFrame player; do not extract provider audio or bypass provider restrictions.
+- HTE Sonic remains opt-in and disabled by default until physical-device performance acceptance passes.
+- Do not merge, publish, change signing identity or modify production data without the owner's approval.
 
-## Prior automated evidence (historical PR head 920d37b)
+## Latest verified automated evidence
 
-The following GitHub Actions workflows passed on an earlier PR head. They are historical evidence only and do not validate the newer offline-library and secure-download changes. Re-run all required checks on the latest PR head before merge:
+PR #239 head: `9b0ab019afa91d471e85bc5fa87126048fa4454e`.
 
-- Android/Flutter validation workflow, including API 34, API 35 and API 36 emulator instrumentation, Flutter analysis/tests/AAR generation, Android lint and unsigned R8 validation.
-- HTE Sonic native C++ DSP tests.
-- CodeQL security analysis.
-- Website validation workflow. The PR includes limited website build/import configuration changes under website/ (Astro source alias and TypeScript path mapping). These must be validated as GitHub Pages build changes; no SEO content, sitemap policy, hosting provider or deployment destination is intended to change.
+- Android/Flutter workflow run `50912839856`: passed on API 34, 35 and 36, including Flutter analysis/tests, Android unit/instrumentation tests and lint.
+- HTE Sonic native DSP tests: passed in Debug and Release configurations.
+- CodeQL run `50912839820`: Android/Kotlin and JavaScript/TypeScript analyses both passed.
+- Website validation and Supabase migration/security checks passed on the same PR head.
+- Signed candidate artifact: `hte-universe-4.3.1-build55-signed-production-candidate` (artifact ID `17489973405`). APK SHA-256: `210b81183e4b19c30073d37e12e48093ae7f75115e8b96fa628450fc8750754f`.
+- The candidate has not been accepted on a physical device or published. The debug build uses the separate `.dev` applicationId suffix and cannot verify an in-place production upgrade.
 
-These are CI results, not proof of playback on a retail handset. The Android debug test APK is not signed with the production release key and must not be installed as an update over the existing production app. Do not publish build 55 or merge this draft as a production release.
+## Current app-managed offline download behavior
 
-## Current evidence and gaps
+The current catalogue path no longer sends app-managed downloads to a browser page. Flutter requests a short-lived URL from the HTE `hte-download-delivery` Edge Function, which checks publication, direct-source type, download permission and ownership/licensing flags before staging a temporary object. Flutter then enqueues that URL directly into Android DownloadManager. The app stores the stable media ID, not the temporary signed URL. Library supports progress, retry using a freshly authorised URL, removal and completed offline audio playback by DownloadManager ID. Video downloads remain disabled.
 
-| Area | Source/CI evidence | Acceptance status |
-|---|---|---|
-| Responsive Flutter shell | Widget coverage includes compact 320×568, standard phone and wide layouts, plus 2× text scaling and scrolling. | Automated checks pass; physical layout and touch testing remain. |
-| Expanded player | Uses viewport-aware artwork sizing and a vertical scroll view. | Source reviewed; compact-device interaction still required. |
-| Flutter settings/profile parity | Flutter Account owns profile, settings, offline-download maintenance, signed-update checks/download/install, temporary cache actions and diagnostics. Preferences use the existing `AppSettingsStore`; Android permissions and secure package installation stay native. | Revalidate on this change and test persisted preferences, notification permission and update installation on a physical device. |
-| Founder Studio | Flutter owner route exposes Overview, Music, Videos, Artists, Releases, Bookings, Inbox, Analytics, AI Ad Studio, Marketing and Download Branding. Flutter supports streamed draft uploads, metadata edits, confirmed deletion with managed-storage cleanup, publication controls, booking statuses, ad generation, campaign drafts and audio-ident uploads. Repository owner checks and Supabase RLS remain in force. | Fresh Android/Flutter CI and authenticated owner/non-owner account acceptance are required on this change; physical-device acceptance remains. |
-| YouTube and HTE video | YouTube-backed Music entries and Videos open the official embedded YouTube IFrame player inside HTE Universe. HTE-hosted direct video uses the native Media3 surface. HTE audio pauses before opening the provider player/video. No YouTube audio extraction or provider downloads are permitted. | URL-policy and player-surface tests exist; installed-app, browser fallback, actual rendering and return flow need device verification. |
-| Spotify | Canonical Spotify track URLs are validated and handed to Spotify/browser; Spotify pages are not passed to Media3 as raw audio. | Source and URL-policy coverage present; installed-app and browser-fallback paths need device verification. |
-| Offline library | Flutter Library exposes app-managed Android DownloadManager records, progress, retry, removal and completed offline audio playback without requiring sign-in. For eligible tracks, Flutter requests a short-lived URL from the rights-checking HTE download Edge Function and enqueues it directly into DownloadManager; the app persists the stable media ID, not the signed URL. The normal catalogue path stays inside HTE Universe and progress appears in Library. Video downloads remain disabled. | Source and Flutter/native regression coverage added. Production audit on 21 Dec 2026 found 934 published tracks and **zero currently download-eligible tracks** (all published rows have downloads disabled/not branding-ready). Keep this fail-closed. Physical-device acceptance needs a founder-approved HTE-owned direct-audio fixture with completed branding, then verify progress, offline playback, retry, removal and process restart. |
-| HTE Sonic Engine | C++ DSP unit tests and Android JNI instrumentation coverage are included. Host-side native DSP workflow passed; engine remains opt-in with native-unavailable fallback. | Host-side DSP tests passed; physical-device audio quality, latency, CPU, memory and battery acceptance remain. |
-| Launcher icon | Adaptive icon references the existing logo and an inset foreground asset. | Asset wiring reviewed; OEM mask appearance not device-verified. |
+### Safe download acceptance fixture
 
-## Physical-device matrix
+The live project currently contains 938 tracks, 934 published tracks and **zero download-eligible published tracks**. Current published rows have no download permission, no confirmed `owned_or_licensed` rights flag and no `ready` branding status. This is intentionally fail-closed; do not loosen the Edge Function or change track flags to make the test pass.
 
-Run the same test set on the available target devices: Infinix Smart 10, Infinix Hot 60i and iQOO F5. Include the older Android Go handset only if it remains in the supported device set. Record exact model, Android version, app build, ABI, date and operator for each run.
+Before running the Library acceptance gate, the owner must approve a dedicated HTE-owned test recording and its branded copy. Prepare it only in an approved test environment, or in production after explicit owner approval, through the normal owner-controlled workflow. The resulting test track must be published and direct-source, with `download_allowed = true`, `rights_status = 'owned_or_licensed'`, `download_branding_status = 'ready'`, and a valid `branded_audio_url` in the approved HTE audio bucket. Do not use an artist's track without documented rights, a YouTube/Spotify URL, or an unbranded third-party file.
 
-### Compact UI and scrolling
-- Check 320dp-wide and 360dp-wide viewports, portrait and landscape.
-- Check system font/display scaling at 1.0×, 1.3× and 2.0×.
-- Visit Home, Discover, Videos, Library, Account and every settings/profile/Founder Studio surface.
-- Scroll each long page to its beginning and end; confirm no clipped controls, inaccessible bottom actions, horizontal overflow or content hidden behind mini-player/navigation/system bars.
-- Expand Now Playing, scroll it, open/close the queue, and verify the mini-player remains reachable.
+With that fixture, verify:
+- Download starts from the HTE catalogue and appears in the app's Library queue.
+- Progress and completion are visible; duplicate requests are handled safely.
+- Force-stop/relaunch preserves the completed local record.
+- Airplane mode still permits local playback.
+- Retry requests a fresh authorised URL and does not reuse an expired signed URL.
+- Remove deletes the local DownloadManager record and the Library refreshes.
+- Video download remains unavailable.
 
-### Settings, profile and Founder Studio
-- Verify profile details, sign-in state, sign-out and session restoration.
-- Verify each settings value persists after force-stop/relaunch and does not reset unrelated settings.
-- Verify notifications permission handling on Android 13+.
-- Verify Founder Studio modules with an authorized role and confirm unauthorized accounts are denied by backend RLS. Never weaken RLS or use service-role credentials in the client.
+Until an approved fixture exists, mark these end-to-end download checks **BLOCKED — NO ELIGIBLE FIXTURE**, not passed.
 
-### Provider playback
-- YouTube: test a valid embeddable public video from both a Music track card and the Videos section. Verify the official IFrame loads inside HTE, controls work, Back returns to the catalogue, and unavailable/private/region-restricted or embedding-disabled videos show a safe unavailable state. Confirm no external app/browser handoff and do not expect background audio.
-- Spotify: test a valid track link with Spotify installed and unavailable; verify app handoff/browser fallback and return to HTE. Confirm Spotify URLs never enter the Media3 direct-audio queue.
-- HTE direct audio/video: verify Media3 playback, background controls, pause/resume, seek, queue navigation and interruption recovery.
+## Physical-device acceptance matrix
 
-### Offline library
-- Download only catalogue items whose server-side rights/branding checks authorize delivery.
-- Confirm progress and completion state, close/relaunch the app, enable airplane mode, and play the downloaded item from local storage.
-- Verify cancel, remove, duplicate request, insufficient storage, interrupted download and retry behavior.
-- Confirm no signed temporary download URL is persisted as a long-term local file reference.
+Run on Infinix Smart 10, Infinix Hot 60i and iQOO F5. Include the older Android Go handset only if it remains in the supported device set. Record exact model, Android version, ABI, build, date and operator.
 
-### Sonic Engine performance
-For each device, compare the same 10-minute audio sample and output route with Sonic OFF and ON. Repeat at least three times after a cool start. Record:
-- Added audio pipeline latency (target: no more than 20 ms over the Media3 baseline).
-- Median and peak app CPU use (target: no more than 10 percentage points of one logical core above baseline).
-- App memory/PSS delta (target: no more than 20 MB above baseline).
-- Battery delta over a controlled 30-minute playback interval (target: no more than 5 percentage points above baseline; note battery percentage granularity).
-- Dropouts, underruns, crackles, clipping, channel imbalance, thermal throttling and playback interruptions.
-- EQ bypass, mono/stereo input, sample-rate changes, Bluetooth/wired route changes, pause/resume and fallback when native processing is unavailable.
-- Keep Sonic disabled by default until all supported device classes pass.
+### Responsive UI and navigation
+- Check 320dp and 360dp widths, portrait/landscape, and 1.0×, 1.3× and 2.0× text scaling.
+- Visit Home, Discover, Videos, Library, Account, settings/profile and every Founder Studio destination.
+- Verify scroll boundaries, bottom actions, mini-player, expanded player, queue, back-stack and no horizontal overflow or clipped controls.
+
+### Account, settings and Founder Studio
+- Test sign-in, session restoration, sign-out, invalid/expired OAuth callbacks and force-stop/relaunch.
+- Verify settings persist without resetting unrelated values; test notification permission and signed-update install flow.
+- Test each Founder Studio module as owner and non-owner. Confirm backend owner checks and RLS deny unauthorised operations.
+
+### Audio and video
+- Test HTE audio playback, seek, queue, repeat/shuffle, background and lock-screen controls, audio focus, headset/Bluetooth routes and interruption recovery.
+- Test YouTube IFrame playback from Music and Videos, restricted/private/embed-disabled states, Back/return flow and no external provider handoff.
+- Test Spotify handoff with the app installed and unavailable; Spotify URLs must never enter the Media3 direct-audio queue.
+- Test HTE-hosted video rendering, buffering, seek, orientation and coordination with audio playback.
+
+### HTE Assistant and Sonic
+- Verify model download/integrity, microphone permission, ASR/TTS quality, offline operation, error recovery, memory and battery on supported devices.
+- Confirm “Hey HTE” is foreground-only and microphone capture stops when the app leaves the foreground. Background always-on listening is not promised.
+- Compare Sonic OFF/ON using the same 10-minute sample, repeated three times after a cool start. Target no more than 20 ms added latency, 10 percentage points of one logical CPU core, 20 MB PSS and 5 percentage points battery over a controlled 30-minute interval. Keep Sonic disabled by default until supported device classes pass.
 
 ### Launcher icon
-- Inspect launcher home screen, app drawer, recent-apps/task switcher, Settings > Apps and notification shade where the icon appears.
-- Verify round, squircle and OEM-specific masks do not clip the HTE mark; check monochrome/themed icon where supported.
-- Confirm the artwork remains the official HTE logo and the dark background is preserved.
+- Inspect home screen, app drawer, recent apps, Settings > Apps and notification surfaces.
+- Check round, squircle and OEM masks; confirm the approved HTE mark is not clipped or redrawn.
 
-## Completion rule
+## Safe production-package upgrade test
 
-A gate is complete only when its automated tests pass and corresponding manual evidence is attached (screenshots/video for visual checks, logs/measurements for performance). Mark device-only checks as **NOT RUN** until evidence exists. Do not publish a production APK or switch the production launcher based solely on host CI.
+The release candidate uses `com.hightechentertainment.app`; debug uses `com.hightechentertainment.app.dev`. Never uninstall the existing production app or clear its data to perform an upgrade test. Use a spare target device with an existing production install and a backup/recovery path. Check the installed versionCode first: candidate build 55 can only upgrade a lower versionCode. If the installed build is already 55 or higher, stop and create a higher versionCode candidate before testing. Install the production-signed candidate in place, then verify sign-in/session restoration, existing Library records, offline playback, settings and launcher behavior. The `.dev` APK cannot validate this scenario.
+
+## Backend security notes
+
+Supabase project `wqrxacjbsldbnoekbkbf` is active and healthy. Current platform issues include Leaked Password Protection disabled. RLS is enabled with no policies on `public.music_submission_upload_intents` and `private.music_submission_rate_limits`; these are fail-closed and should remain inaccessible to ordinary client roles. Do not add permissive policies to clear the advisory. Enable leaked-password protection in Supabase Auth password-security settings before production sign-off.
+
+## Completion scoring
+
+Current evidence-weighted product completion estimate: **70%** across the 21 product areas in the completion register. Scoring: 14 substantially implemented areas at 75% each, 2 website/SEO areas with current CI validation at 85% each, and 5 partial areas at 50% each: `(14×0.75 + 2×0.85 + 5×0.50) ÷ 21 = 70%`.
+
+- Current PR-head automated CI: **100% of the listed required checks passed**.
+- Physical-device acceptance evidence recorded in this matrix: **0%**.
+- Production release acceptance: **not complete**.
+
+A gate is complete only when automated checks pass and the corresponding manual evidence is recorded. Do not publish a production APK or merge the draft solely on the strength of host CI.

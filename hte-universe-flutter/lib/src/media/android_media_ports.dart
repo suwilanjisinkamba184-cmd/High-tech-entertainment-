@@ -74,9 +74,25 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
     );
   }
 
+  /// DownloadManager must return a positive ID before the UI can report success.
+  /// A null/zero result is treated as a failed enqueue, not a queued download.
+  Future<int?> _enqueueDownload(Map<String, Object?> arguments) async {
+    final downloadId = await _methods.invokeMethod<int>(
+      'enqueueDownload',
+      arguments,
+    );
+    if (downloadId == null || downloadId <= 0) {
+      throw PlatformException(
+        code: 'download_enqueue_failed',
+        message: 'Android did not return a valid download ID.',
+      );
+    }
+    return downloadId;
+  }
+
   @override
   Future<void> download(HteMediaItem item) async {
-    await _methods.invokeMethod<int>('enqueueDownload', {
+    await _enqueueDownload({
       'sourceUrl': item.sourceUrl,
       'title': item.title,
       'mediaType': item.sourcePlatform == 'video' ? 'video' : 'audio',
@@ -108,7 +124,7 @@ class HteAndroidOfflineMediaPort implements HteOfflineMediaPort {
         'Not an approved temporary HTE URL',
       );
     }
-    return _methods.invokeMethod<int>('enqueueDownload', {
+    return _enqueueDownload({
       'sourceUrl': uri.toString(),
       'title': title,
       'mediaType': 'audio',
