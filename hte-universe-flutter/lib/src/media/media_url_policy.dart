@@ -79,7 +79,12 @@ abstract final class HteMediaUrlPolicy {
         .toList(growable: false);
     final resourceIndex = segments.indexWhere(
       (segment) => const {
-        'track', 'album', 'playlist', 'artist', 'show', 'episode',
+        'track',
+        'album',
+        'playlist',
+        'artist',
+        'show',
+        'episode',
       }.contains(segment.toLowerCase()),
     );
     if (resourceIndex < 0 || resourceIndex + 1 >= segments.length) {
@@ -105,7 +110,8 @@ abstract final class HteMediaUrlPolicy {
     final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return null;
     final first = parts.first;
-    final valid = (first.startsWith('@') && first.length > 1) ||
+    final valid =
+        (first.startsWith('@') && first.length > 1) ||
         ({'channel', 'c', 'user'}.contains(first) && parts.length > 1);
     if (!valid) return null;
     return Uri.https('www.youtube.com', uri.path);
