@@ -278,6 +278,27 @@ void main() {
       );
     });
 
+    test('rejects lookalike Spotify hosts and malformed provider resources', () {
+      expect(
+        HteMediaUrlPolicy.spotifyResourceUri(
+          'https://open.spotify.com.evil/album/4uLU6hMCjMI75M1A2tKUQC',
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.spotifyResourceUri(
+          'https://open.spotify.com/album/not-a-valid-id',
+        ),
+        isNull,
+      );
+      expect(
+        HteMediaUrlPolicy.youtubeChannelUri(
+          'https://youtube.com.evil/@LJuniorZM',
+        ),
+        isNull,
+      );
+    });
+
     test('accepts official YouTube artist channel directory links only', () {
       expect(
         HteMediaUrlPolicy.youtubeChannelUri('https://www.youtube.com/@LJuniorZM'),
