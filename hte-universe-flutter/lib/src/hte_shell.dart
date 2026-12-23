@@ -2815,7 +2815,7 @@ class _OfflineDownloadsSheetState extends State<_OfflineDownloadsSheet> {
                                       tooltip: 'Open downloaded video',
                                       onPressed: () async {
                                         try {
-                                          await _downloads.openDownloadedVideoById(id.toInt());
+                                          await _downloads.openDownloadedVideoById((id as num).toInt());
                                         } on PlatformException {
                                           if (mounted) {
                                             ScaffoldMessenger.of(context).showSnackBar(
