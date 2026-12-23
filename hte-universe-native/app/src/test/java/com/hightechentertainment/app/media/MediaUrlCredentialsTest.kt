@@ -36,6 +36,15 @@ class MediaUrlCredentialsTest {
     }
 
     @Test
+    fun officialYouTubeAndSpotifyProviderLinksCanBeOpened() {
+        assertTrue(isApprovedExternalMediaUrl("https://www.youtube.com/@LJuniorZM"))
+        assertTrue(isApprovedExternalMediaUrl("https://music.youtube.com/@LJuniorZM"))
+        assertTrue(isApprovedExternalMediaUrl("https://open.spotify.com/artist/4uLU6hMCjMI75M1A2tKUQC"))
+        assertFalse(isApprovedExternalMediaUrl("https://youtube.com.evil/@LJuniorZM"))
+        assertFalse(isApprovedExternalMediaUrl("http://www.youtube.com/@LJuniorZM"))
+    }
+
+    @Test
     fun stillAcceptsPlainHttpsMedia() {
         assertTrue(isPlayableInAppAudioUrl("https://cdn.example.com/audio/song.mp3"))
         assertTrue(isPlayableVideoUrl("https://cdn.example.com/video/clip.mp4"))
