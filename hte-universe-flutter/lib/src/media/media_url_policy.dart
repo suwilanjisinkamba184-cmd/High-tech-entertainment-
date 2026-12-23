@@ -57,8 +57,8 @@ abstract final class HteMediaUrlPolicy {
     );
   }
 
-  /// Canonicalises official Spotify resources for app handoff. This is a
-  /// provider page only; it is never treated as a raw audio stream.
+  /// Canonicalises Spotify resource URLs for official provider handoff.
+  /// Spotify pages are never accepted as direct audio streams.
   static Uri? spotifyResourceUri(String? value) {
     final raw = value?.trim() ?? '';
     final spotifyUri = RegExp(
@@ -109,8 +109,8 @@ abstract final class HteMediaUrlPolicy {
     return _videoExtensions.any(path.endsWith) ? uri : null;
   }
 
-  /// Download only explicit HTE-hosted video files. HLS/DASH manifests are
-  /// playback sources, not downloadable file assets.
+  /// Only explicit, downloadable HTE-hosted video files qualify.
+  /// HLS/DASH manifests and external YouTube URLs are playback-only.
   static Uri? approvedVideoDownloadUri(String? value) {
     final uri = directVideoUri(value);
     if (uri == null) return null;
@@ -220,12 +220,12 @@ abstract final class HteMediaUrlPolicy {
     final resourceIndex = segments.indexWhere(
       (segment) => const {
         'track', 'album', 'playlist', 'artist', 'show', 'episode',
-      }.contains(segment),
+      }.contains(segment.toLowerCase()),
     );
     if (resourceIndex < 0 || resourceIndex + 1 >= segments.length) {
       return null;
     }
-    final type = segments[resourceIndex];
+    final type = segments[resourceIndex].toLowerCase();
     final id = segments[resourceIndex + 1];
     if (!RegExp(r'^[A-Za-z0-9]{22}
 
@@ -362,26 +362,24 @@ abstract final class HteMediaUrlPolicy {
     return Uri.https('open.spotify.com', '/$type/$id');
   }
 
-  /// Backwards-compatible track-only parser for call sites that need a track.
   static Uri? spotifyTrackUri(String? value) {
     final resource = spotifyResourceUri(value);
     return resource?.pathSegments.first == 'track' ? resource : null;
   }
 
-  /// Accepts only official YouTube channel/profile URLs for directory actions.
+  /// Accepts official YouTube channel/profile links for directory actions.
   static Uri? youtubeChannelUri(String? value) {
     final uri = parseSecureUri(value);
     if (uri == null) return null;
     final host = uri.host.toLowerCase().replaceFirst(RegExp(r'^www\.'), '');
-    if (!{'youtube.com', 'm.youtube.com', 'music.youtube.com'}.contains(host)) {
-      return null;
-    }
+    if (host != 'youtube.com' && host != 'm.youtube.com') return null;
     final parts = uri.pathSegments.where((part) => part.isNotEmpty).toList();
     if (parts.isEmpty) return null;
-    final first = parts.first.toLowerCase();
-    if (!(parts.first.startsWith('@') ||
-        {'channel', 'c', 'user'}.contains(first))) return null;
-    return uri;
+    final first = parts.first;
+    final valid = (first.startsWith('@') && first.length > 1) ||
+        ({'channel', 'c', 'user'}.contains(first) && parts.length > 1);
+    if (!valid) return null;
+    return Uri.https('www.youtube.com', uri.path);
   }
 
   static Uri? directAudioUri(String? value) {
