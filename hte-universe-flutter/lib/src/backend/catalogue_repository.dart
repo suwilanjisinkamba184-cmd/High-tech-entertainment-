@@ -145,7 +145,12 @@ class HteArtist {
 /// URL is intentionally not a fallback: provider pages and stream URLs must
 /// never become downloadable files.
 Uri? resolveHteVideoDownloadUri(HteVideo video) =>
-    HteMediaUrlPolicy.directVideoUri(video.downloadUrl);
+    video.sourcePlatform == 'upload'
+        ? HteMediaUrlPolicy.approvedVideoDownloadUri(video.downloadUrl)
+        : null;
+
+bool canDownloadHteVideo(HteVideo video) =>
+    video.id.isNotEmpty && resolveHteVideoDownloadUri(video) != null;
 
 /// Download eligibility is intentionally fail-closed in the UI. The server
 /// remains authoritative, but the client requires the published rights flag,
