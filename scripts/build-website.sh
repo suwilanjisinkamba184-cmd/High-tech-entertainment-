@@ -106,7 +106,7 @@ required_homepage_markers = (
     "Music, business &amp; digital experiences",
     "from Africa to the world.",
     "topbar",
-    "high-tech-logo.svg",
+    "images/brand/apple-touch-icon.png",
     "assets/app.js?v=",
     "One platform.",
     "Music &amp; Artists",
