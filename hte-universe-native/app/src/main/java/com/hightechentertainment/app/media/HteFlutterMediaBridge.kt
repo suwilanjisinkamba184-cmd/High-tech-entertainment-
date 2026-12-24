@@ -553,7 +553,7 @@ private const val HTE_STORAGE_HOST = "wqrxacjbsldbnoekbkbf.supabase.co"
 
 private val externalMediaHosts = setOf(
     "spotify.com", "spotify.link", "soundcloud.com",
-    "audiomack.com", "boomplay.com", "youtube.com", "youtu.be",
+    "audiomack.com", "boomplay.com",
 )
 
 internal fun isApprovedExternalMediaUrl(url: String): Boolean {
