@@ -552,6 +552,7 @@ class HteFlutterMediaBridge(
 private const val HTE_STORAGE_HOST = "wqrxacjbsldbnoekbkbf.supabase.co"
 
 private val externalMediaHosts = setOf(
+    "youtube.com", "youtube-nocookie.com", "youtu.be",
     "spotify.com", "spotify.link", "soundcloud.com",
     "audiomack.com", "boomplay.com",
 )
