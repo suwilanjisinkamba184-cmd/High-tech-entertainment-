@@ -599,7 +599,7 @@ private fun isHteStorageObjectUrl(url: String, allowedBuckets: Set<String>): Boo
 
 private fun isDirectAudioPlaybackUrl(url: String): Boolean =
     isHteStorageObjectUrl(url, setOf("hte-audio")) &&
-        isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "m3u8"))
+        isDirectMediaUrl(url, setOf("mp3", "m4a", "aac", "wav", "flac", "ogg", "opus", "webm", "m3u8"))
 
 /** Prefer a completed DownloadManager copy; otherwise allow only HTE-hosted audio URLs. */
 internal fun resolvePlayableAudioUri(sourceUrl: String?, downloadedLocalUri: String?): String? {
