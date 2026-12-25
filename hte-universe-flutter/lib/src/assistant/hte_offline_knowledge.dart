@@ -11,34 +11,24 @@ class HteOfflineKnowledge {
         .trim();
     if (query.isEmpty) return null;
 
-    if (query == 'help' ||
-        query == 'commands' ||
-        query == 'what can you do' ||
-        query == 'what can hte assistant do') {
+    if (query == 'help' || query == 'commands' ||
+        query == 'what can you do' || query == 'what can hte assistant do') {
       return 'I can pause, resume, stop, skip or replay music; play a published HTE track or video; and open Home, Discover, Videos, Library or Account. I can also answer a small set of HTE questions stored on this device.';
     }
-    if (query.contains('what is hte') ||
-        query.contains('what is hte universe') ||
-        query.contains('tell me about hte') ||
-        query == 'about hte') {
+    if (query.contains('what is hte') || query.contains('what is hte universe') ||
+        query.contains('tell me about hte') || query == 'about hte') {
       return 'HTE Universe is the public-facing platform for High-Tech Entertainment. It brings together music, beats, production, artist promotion, videos and bookings.';
     }
-    if (query.contains('find music') ||
-        query.contains('browse music') ||
-        query == 'where is music' ||
-        query == 'how do i find songs') {
+    if (query.contains('find music') || query.contains('browse music') ||
+        query == 'where is music' || query == 'how do i find songs') {
       return 'Open Discover to browse published music. You can also say “play music” or “play” followed by a track or artist name.';
     }
-    if (query.contains('find video') ||
-        query.contains('browse video') ||
-        query == 'where are videos' ||
-        query == 'how do i watch videos') {
+    if (query.contains('find video') || query.contains('browse video') ||
+        query == 'where are videos' || query == 'how do i watch videos') {
       return 'Open Videos to browse published HTE videos. You can also say “play video” followed by a title or artist name.';
     }
-    if (query.contains('offline') ||
-        query.contains('internet') ||
-        query.contains('privacy') ||
-        query.contains('microphone')) {
+    if (query.contains('offline') || query.contains('internet') ||
+        query.contains('privacy') || query.contains('microphone')) {
       return 'HTE voice recognition and speech output run on this device after the offline models are installed. The microphone is used only after you start an assistant session. This free assistant mode does not send prompts to a paid AI API. Published catalogue content may still require an internet connection.';
     }
     if (query.contains('install') && query.contains('voice')) {
