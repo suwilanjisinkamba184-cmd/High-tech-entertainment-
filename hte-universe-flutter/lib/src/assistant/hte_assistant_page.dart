@@ -387,7 +387,7 @@ class _HteAssistantPageState extends State<HteAssistantPage> {
                         ),
                         const SizedBox(height: 7),
                         Text(
-                          'Wake phrase detection, speech recognition and voice output run on this device. The microphone is active only during an assistant session. Knowledge questions use the approved HTE Assistant service.',
+                          'Wake phrase detection, speech recognition and voice output run on this device. The microphone is active only during an assistant session. Questions are answered from the HTE offline knowledge pack. No paid AI API is used.',
                           style: TextStyle(
                             color: Colors.grey.shade400,
                             fontSize: 12,

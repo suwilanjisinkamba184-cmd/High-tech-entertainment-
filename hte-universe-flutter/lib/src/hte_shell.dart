@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'assistant/hte_assistant_page.dart';
+import 'assistant/hte_offline_knowledge.dart';
 import 'backend/auth_repository.dart';
 import 'backend/catalogue_repository.dart';
 import 'backend/library_repository.dart';
@@ -245,31 +246,16 @@ class _HteShellState extends State<HteShell> {
       );
     }
 
-    if (!widget.backendConfigured) {
-      return HteAssistantReply(
-        text:
-            'The HTE knowledge service is unavailable in this build. Local playback controls are still available.',
-      );
+    // Free-only mode: never send assistant prompts to a metered model API.
+    // Known HTE FAQs are answered from the app-bundled offline knowledge set.
+    final offlineAnswer = HteOfflineKnowledge.answerFor(command);
+    if (offlineAnswer != null) {
+      return HteAssistantReply(text: offlineAnswer);
     }
-    if (HteAuthRepository.currentUser == null) {
-      return HteAssistantReply(
-        text:
-            'Sign in to HTE Universe to ask the HTE knowledge assistant. Local playback controls remain available.',
-      );
-    }
-
-    try {
-      final result = await Supabase.instance.client.functions.invoke(
-        'hte-assistant',
-        body: {'message': command},
-      );
-      return HteAssistantReply.fromPayload(result.data);
-    } catch (_) {
-      return HteAssistantReply(
-        text:
-            'The HTE knowledge service is unavailable right now. Local playback and navigation controls are still available.',
-      );
-    }
+    return HteAssistantReply(
+      text:
+          'HTE Assistant is running in free offline mode. I can control music, open app sections and answer the HTE questions included in this app. I do not have that information in the installed offline knowledge pack yet.',
+    );
   }
 
   Future<HteCatalogue?> _loadAssistantCatalogue() async {
