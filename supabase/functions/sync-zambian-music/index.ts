@@ -94,11 +94,32 @@ Deno.serve(async (req) => {
     for (const channel of approved) {
       channel.name = knownNames[channel.id.toLowerCase()] || channel.name;
       const slug = slugify(channel.name);
-      const { data: artistRow, error: upsertError } = await admin.from("artists").upsert({
-        name: channel.name, slug, bio: "Official artist profile on HTE Universe. Explore verified music and video releases.", is_published: true,
-      }, { onConflict: "slug" }).select("id").single();
-      if (upsertError) throw upsertError;
-      channel.artistId = artistRow.id;
+      const channelUrl = "https://www.youtube.com/channel/" + channel.id;
+      const { data: byChannel, error: channelLookupError } = await admin.from("artists").select("id,name,slug,youtube_url").eq("youtube_url", channelUrl).maybeSingle();
+      if (channelLookupError) throw channelLookupError;
+      const { data: bySlug, error: slugLookupError } = byChannel
+        ? { data: null, error: null }
+        : await admin.from("artists").select("id,name,slug,youtube_url").eq("slug", slug).maybeSingle();
+      if (slugLookupError) throw slugLookupError;
+      const existingArtist = byChannel || bySlug;
+      if (existingArtist) {
+        if (existingArtist.youtube_url && existingArtist.youtube_url !== channelUrl) {
+          console.warn("Skipping channel mapped to a different artist YouTube URL; founder review required", channel.id);
+          continue;
+        }
+        if (!existingArtist.youtube_url) {
+          const { error } = await admin.from("artists").update({ youtube_url: channelUrl }).eq("id", existingArtist.id);
+          if (error) throw error;
+        }
+        channel.name = existingArtist.name;
+        channel.artistId = existingArtist.id;
+      } else {
+        const { data: artistRow, error: insertError } = await admin.from("artists").insert({
+          name: channel.name, slug, bio: null, youtube_url: channelUrl, is_published: false,
+        }).select("id").single();
+        if (insertError) throw insertError;
+        channel.artistId = artistRow.id;
+      }
     }
     const playlistResults = await Promise.all(approved.map(async channel => {
       try {
@@ -151,10 +172,12 @@ Deno.serve(async (req) => {
       return {
         title: String(video.snippet?.title || "").slice(0, 240),
         artist: candidate.channelName,
+        artist_id: candidate.artistId,
+        youtube_channel_id: candidate.channelId,
         description: String(video.snippet?.description || "").slice(0, 5000),
         video_url: "https://www.youtube.com/watch?v=" + video.id,
         thumbnail_url: thumbnail,
-        is_published: true,
+        is_published: false,
         youtube_id: video.id,
         source_platform: "youtube",
         published_at: video.snippet?.publishedAt || candidate.publishedAt,
@@ -190,7 +213,7 @@ Deno.serve(async (req) => {
           cover_url: thumbnail,
           genre: "Music",
           duration_seconds: durationSeconds(video.contentDetails?.duration || ""),
-          is_published: true,
+          is_published: false,
           rights_status: "external_link",
           download_allowed: false,
           download_branding_status: "not_applicable",

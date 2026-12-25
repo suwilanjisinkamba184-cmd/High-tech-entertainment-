@@ -1,5 +1,9 @@
 package com.hightechentertainment.app.data
 
+import com.hightechentertainment.app.BuildConfig
+import com.hightechentertainment.app.trustedFounderStoragePath
+
+import com.hightechentertainment.app.validateFounderVideoUpload
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.functions.functions
 import io.github.jan.supabase.postgrest.from
@@ -156,6 +160,23 @@ data class FounderSocialConnectionDto(
 )
 
 @Serializable
+data class FounderAnalyticsDto(
+    @SerialName("total_plays") val totalPlays: Long = 0,
+    @SerialName("unique_listeners") val uniqueListeners: Long = 0,
+    @SerialName("ad_impressions") val adImpressions: Long = 0,
+    @SerialName("published_tracks") val publishedTracks: Long = 0,
+    @SerialName("total_tracks") val totalTracks: Long = 0,
+    @SerialName("top_track_title") val topTrackTitle: String? = null,
+    @SerialName("top_track_plays") val topTrackPlays: Long = 0,
+    @SerialName("page_views") val pageViews: Long = 0,
+    @SerialName("unique_viewers") val uniqueViewers: Long = 0,
+    @SerialName("registered_members") val registeredMembers: Long = 0,
+    @SerialName("artist_subscribers") val artistSubscribers: Long = 0,
+    @SerialName("track_downloads") val trackDownloads: Long = 0,
+    @SerialName("page_views_30d") val pageViews30d: Long = 0
+)
+
+@Serializable
 data class FounderVoiceDto(
     @SerialName("voice_id") val voiceId: String,
     val name: String,
@@ -297,11 +318,12 @@ class FounderStudioRepository {
         input: InputStream,
         size: Long,
         mimeType: String,
-        thumbnailUrl: String? = null
+        thumbnailUrl: String? = null,
+        rightsConfirmed: Boolean
     ) {
         requireOwner()
+        validateFounderVideoUpload(rightsConfirmed, mimeType, size)
         require(title.isNotBlank()) { "Enter a video title." }
-        require(size > 0L && size <= 500L * 1024L * 1024L) { "Video files must be between 1 byte and 500 MB." }
         val extension = extensionFor(mimeType, "mp4")
         val path = "videos/${UUID.randomUUID()}.$extension"
         val videoUrl = uploadStream("hte-videos", path, input, size, mimeType)
@@ -443,6 +465,29 @@ class FounderStudioRepository {
             .sortedByDescending { it.createdAt.orEmpty() }
     }
 
+    suspend fun getBookings(): List<BookingDto> {
+        requireOwner()
+        return client.from("bookings").select().decodeList<BookingDto>()
+            .sortedByDescending { it.createdAt.orEmpty() }
+    }
+
+    suspend fun setBookingStatus(bookingId: String, status: String) {
+        requireOwner()
+        require(status in setOf("pending", "confirmed", "declined", "completed", "cancelled")) {
+            "Choose a valid booking status."
+        }
+        client.from("bookings").update({ set("status", status) }) {
+            filter { eq("id", bookingId) }
+        }
+    }
+
+    suspend fun getAnalytics(): FounderAnalyticsDto {
+        requireOwner()
+        return client.postgrest.rpc("hte_admin_get_analytics")
+            .decodeList<FounderAnalyticsDto>()
+            .firstOrNull() ?: FounderAnalyticsDto()
+    }
+
     suspend fun getAudioAds(): List<FounderAudioAdDto> {
         requireOwner()
         return client.from("audio_ads").select().decodeList<FounderAudioAdDto>()
@@ -563,8 +608,10 @@ class FounderStudioRepository {
 
     private fun storagePath(url: String?, bucketId: String): String? {
         if (url.isNullOrBlank()) return null
-        val marker = "/object/public/$bucketId/"
-        return url.substringAfter(marker, "").takeIf { it.isNotBlank() }
+        return trustedFounderStoragePath(url, BuildConfig.SUPABASE_URL, bucketId)
+            ?: throw IllegalStateException(
+                "Cannot safely delete this content's storage object. The content record was kept for review."
+            )
     }
 
     private fun safeName(name: String): String = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "media" }

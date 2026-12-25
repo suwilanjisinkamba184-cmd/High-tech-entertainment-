@@ -18,8 +18,24 @@ class HtePlaybackService : MediaSessionService() {
 
     override fun onCreate() {
         super.onCreate()
-        val audioPlayer = ExoPlayer.Builder(this)
+        val settings = AppSettingsStore(this)
+        val sonicProcessor = if (settings.sonicEngineEnabled && HteSonicNative.isAvailable) {
+            HteSonicAudioProcessor(
+                equalizerDb = settings.equalizerBands().toIntArray(),
+                equalizerEnabled = settings.equalizerEnabled,
+                bassDb = settings.sonicBassBoostDb,
+                stereoWidth = settings.sonicStereoWidth,
+                compressorAmount = settings.sonicCompressorAmount,
+            )
+        } else {
+            null
+        }
+        isSonicEngineSelected = sonicProcessor != null
+        val renderersFactory = HteSonicRenderersFactory(this, sonicProcessor)
+        val audioPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            // Pause promptly when headphones or another external audio route disconnects.
+            .setHandleAudioBecomingNoisy(true)
             // Keep the CPU awake during foreground music playback when the screen is off.
             .setWakeMode(C.WAKE_MODE_LOCAL)
             .build()
@@ -43,6 +59,7 @@ class HtePlaybackService : MediaSessionService() {
     override fun onDestroy() {
         HteAudioEffects.release()
         activeAudioSessionId = 0
+        isSonicEngineSelected = false
         mediaSession?.release()
         mediaSession = null
         player?.release()
@@ -52,10 +69,14 @@ class HtePlaybackService : MediaSessionService() {
 
     private fun applySavedEqualizer(sessionId: Int) {
         val settings = AppSettingsStore(this)
-        if (settings.equalizerEnabled) HteAudioEffects.apply(sessionId, true, settings.equalizerBands())
+        if (!isSonicEngineSelected && settings.equalizerEnabled) {
+            HteAudioEffects.apply(sessionId, true, settings.equalizerBands())
+        }
     }
 
     companion object {
+        @Volatile var isSonicEngineSelected: Boolean = false
+            private set
         @Volatile var activeAudioSessionId: Int = 0
             private set
     }

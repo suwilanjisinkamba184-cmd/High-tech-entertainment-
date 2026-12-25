@@ -1,9 +1,9 @@
 {
-  "_comment": "Controls scripts/youtube_zambian_sync.py. Edit freely; no code changes needed.",
+  "_comment": "Controls scripts/youtube_zambian_sync.py. New imports remain unpublished until Founder approval.",
 
   "supabase_url": "https://wqrxacjbsldbnoekbkbf.supabase.co",
 
-  "publish_immediately": true,
+  "publish_immediately": false,
   "max_posts_per_run": 8,
   "lookback_days": 21,
   "region_code": "ZM",

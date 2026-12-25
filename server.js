@@ -36,6 +36,27 @@ function writeJsonAtomic(file, value) {
 function readTracks(){ return readJson(DB); }
 function writeTracks(list){ writeJsonAtomic(DB, list); }
 function cleanName(name){ return String(name || 'audio').replace(/[^a-zA-Z0-9._-]/g,'_').slice(0,100); }
+function resolveStoredUploadPath(file) {
+  const filename = typeof file?.filename === 'string' ? file.filename : '';
+  const extension = path.extname(filename).toLowerCase();
+  const stem = path.basename(filename, extension);
+  if (!ALLOWED_EXT.has(extension) || !/^\d+-[a-f0-9]{16}$/.test(stem)) return null;
+  try {
+    const uploadRoot = path.resolve(UPLOADS);
+    const candidate = path.resolve(uploadRoot, filename);
+    const relative = path.relative(uploadRoot, candidate);
+    if (!relative || relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return null;
+    const realRoot = fs.realpathSync(uploadRoot);
+    const realCandidate = fs.realpathSync(candidate);
+    const realRelative = path.relative(realRoot, realCandidate);
+    if (!realRelative || realRelative === '..' || realRelative.startsWith(`..${path.sep}`) || path.isAbsolute(realRelative)) return null;
+    const stat = fs.lstatSync(candidate);
+    if (!stat.isFile() || stat.isSymbolicLink()) return null;
+    return realCandidate;
+  } catch {
+    return null;
+  }
+}
 function slug(s){ return String(s||'track').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60) || 'track'; }
 function rateLimit(store, max, windowMs) {
   return (req, res, next) => {
@@ -106,22 +127,24 @@ app.get('/api/tracks', (_req,res) => {
 
 app.post('/api/upload', rateLimit(uploadHits, 10, 15 * 60 * 1000), requireAdmin, upload.single('audio'), (req,res) => {
   if (!req.file) return res.status(400).json({ok:false,error:'Choose a supported audio file.'});
+  const uploadPath = resolveStoredUploadPath(req.file);
+  if (!uploadPath) return res.status(400).json({ok:false,error:'The uploaded file could not be safely resolved.'});
   const ext = path.extname(req.file.originalname).toLowerCase();
-  if (!hasValidAudioSignature(req.file.path, ext)) {
-    fs.rmSync(req.file.path, {force:true});
+  if (!hasValidAudioSignature(uploadPath, ext)) {
+    fs.rmSync(uploadPath, {force:true});
     return res.status(400).json({ok:false,error:'The file content does not match a supported audio format.'});
   }
   try {
     const uploader = String(req.body.uploader || '').trim().slice(0,80);
     const title = String(req.body.title || path.parse(req.file.originalname).name).trim().slice(0,140);
     const artist = String(req.body.artist || 'Unknown artist').trim().slice(0,180) || 'Unknown artist';
-    if (!uploader || !title) { fs.rmSync(req.file.path, {force:true}); return res.status(400).json({ok:false,error:'Uploader name and track title are required.'}); }
+    if (!uploader || !title) { fs.rmSync(uploadPath, {force:true}); return res.status(400).json({ok:false,error:'Uploader name and track title are required.'}); }
     const id = `${slug(title)}-${Date.now().toString(36)}`;
     const track = {id,title,artist,filename:req.file.filename,mime:req.file.mimetype,duration:null,uploader,uploadedAt:new Date().toISOString(),brand:'High Tech Entertainment'};
     const tracks = readTracks(); tracks.unshift(track); writeTracks(tracks);
     res.status(201).json({ok:true,track:{...track,url:`/uploads/${encodeURIComponent(track.filename)}`}});
   } catch (err) {
-    fs.rmSync(req.file.path, {force:true});
+    fs.rmSync(uploadPath, {force:true});
     console.error('Upload save failed:', err.message);
     res.status(500).json({ok:false,error:'Could not save the uploaded track. Please try again.'});
   }

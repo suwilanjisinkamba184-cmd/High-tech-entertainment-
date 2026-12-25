@@ -1,9 +1,18 @@
 name: Validate Supabase migrations and security SQL
 
 on:
+  push:
+    branches: [integration/hte-universe-ui-recovery-2026-12-07]
+    paths:
+      - "supabase/migrations/**"
+      - "supabase/functions/**"
+      - "supabase/tests/**"
+      - "supabase/config.toml"
+      - ".github/workflows/validate-supabase-migrations.yml"
   pull_request:
     paths:
       - "supabase/migrations/**"
+      - "supabase/functions/**"
       - "supabase/tests/**"
       - "supabase/config.toml"
       - ".github/workflows/validate-supabase-migrations.yml"
@@ -13,14 +22,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: supabase-migration-validation-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  # Every run gets an isolated hosted runner and local database stack. Do not
+  # cancel an in-flight migration replay when push and pull_request events overlap.
+  group: supabase-migration-validation-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   replay-and-test:
     name: Clean local migration replay and database tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    # GitHub-hosted runners may already have PostgreSQL bound to Supabase's default 54322.
+    # Override only the local CI stack port; supabase status supplies the resulting DB_URL.
+    env:
+      SUPABASE_DB_PORT: 55432
     steps:
       - name: Check out PR source
         uses: actions/checkout@v7
@@ -30,9 +45,35 @@ jobs:
         with:
           version: 2.122.1
 
+      - name: Assign isolated local database ports
+        shell: bash
+        run: |
+          set -euo pipefail
+          # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
+          # Override only this ephemeral CI checkout; production/project settings remain unchanged.
+          printf '\n[db]\nport = 55432\nshadow_port = 55430\n\n[inbucket]\nport = 55424\n' >> supabase/config.toml
+
+      - name: Set up Deno for Edge Function type checks
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.6.0
+
+      - name: Type-check and test HTE Assistant, private music and Founder Studio Edge Functions
+        run: |
+          set -euo pipefail
+          deno check supabase/functions/create-music-upload-intent/index.ts
+          deno check supabase/functions/submit-music/index.ts
+          deno check supabase/functions/appeal-music-submission/index.ts
+          deno check supabase/functions/request-music-promotion/index.ts
+          deno check supabase/functions/review-music-submission/index.ts
+          deno check supabase/functions/quarantine-orphan-media/index.ts
+          deno check supabase/functions/hte-assistant/index.ts
+          deno test supabase/functions/hte-assistant/knowledge-policy_test.ts
+
       - name: Start isolated local Supabase services
         run: supabase start
 
+      # Re-run the isolated migration/RLS checks on the current correction head; this never deploys to production.
       - name: Replay every migration against a clean local database
         run: supabase db reset --local
 
@@ -62,5 +103,8 @@ jobs:
           set -euo pipefail
           latest="$(psql --no-psqlrc --tuples-only --no-align "$DB_URL" \
             --command "select version from supabase_migrations.schema_migrations order by version desc limit 1")"
-          test "$latest" = "20261121230000"
-          echo "Clean replay reached migration $latest."
+          latest_file="$(find supabase/migrations -maxdepth 1 -type f -name '*.sql' -printf '%f\n' | sort | tail -n 1)"
+          expected="${latest_file%%_*}"
+          test -n "$expected"
+          test "$latest" = "$expected"
+          echo "Clean replay reached the latest checked-in migration $latest."

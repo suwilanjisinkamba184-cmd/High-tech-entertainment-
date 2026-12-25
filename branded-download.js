@@ -25,7 +25,9 @@ async function startDownload(){
   const accessToken=sessionResult?.data?.session?.access_token;
   const headers={'Content-Type':'application/json','apikey':config.publishableKey};
   if(accessToken)headers.Authorization='Bearer '+accessToken;
-  const response=await fetch('https://hte-download-gateway.suwilanjisinkamba184-d77.workers.dev',{
+  if(!config.url)throw new Error('The secure download service is not configured.');
+  const endpoint=String(config.url).replace(/\/+$/,'')+'/functions/v1/hte-download-delivery';
+  const response=await fetch(endpoint,{
    method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id})
   });
   const data=await response.json().catch(()=>({}));

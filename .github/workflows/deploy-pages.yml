@@ -23,13 +23,16 @@ jobs:
       - name: Validate Astro website and retained platform routes
         run: |
           set -euo pipefail
+          set -x
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
-          test -s hte-universe-logo.jpg
-          test -s website/public/images/brand/high-tech-wordmark.svg
-          grep -q 'images/brand/high-tech-wordmark.svg' website/src/pages/index.astro
-          grep -q 'HTE UNIVERSE' high-tech-logo.svg
+          test -s hte-universe-flutter/assets/brand/hte-universe-official-logo.webp
+          grep -q 'cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp' scripts/build-website.sh
+          grep -q 'images/brand/hte-universe-official-logo.webp' website/src/pages/index.astro
+          ! grep -q 'high-tech-wordmark.svg' website/src/pages/index.astro
+          ! grep -q 'high-tech-logo.svg' admin/index.html
+          grep -q 'apple-touch-icon.png' website/src/layouts/SiteLayout.astro
           grep -q 'images/brand/hte-social-preview.png' website/src/layouts/SiteLayout.astro
           grep -q 'apple-touch-icon' website/src/layouts/SiteLayout.astro
           test -s website/public/images/brand/hte-social-preview.png
@@ -95,6 +98,28 @@ jobs:
           grep -q 'className="required-label"' website/src/components/PublicBookingForm.tsx
           grep -q 'class="required-label"' website/src/pages/index.astro
           grep -q '.required-label' website/src/styles/global.css
+          test -s website/src/pages/submit-music/index.astro
+          test -s assets/music-submission.js
+          test -s assets/founder-music-submissions.js
+          test -s assets/founder-music-submissions.css
+          test -s assets/founder-command-centre.js
+          test -s assets/founder-command-centre.css
+          grep -q 'founder-command-centre.js' admin/index.html
+          grep -q 'founder-command-centre.css' admin/index.html
+          test -s supabase/functions/create-music-upload-intent/index.ts
+          test -s supabase/functions/submit-music/index.ts
+          test -s supabase/functions/appeal-music-submission/index.ts
+          test -s supabase/functions/request-music-promotion/index.ts
+          test -s supabase/functions/review-music-submission/index.ts
+          test -s supabase/functions/quarantine-orphan-media/index.ts
+          test -s supabase/migrations/20261221051309_hte_founder_studio_operations.sql
+          test -s supabase/migrations/20261221051316_hte_private_music_submissions.sql
+          test -s scripts/validate-music-submission-contracts.mjs
+          node scripts/validate-music-submission-contracts.mjs
+          node --check assets/music-submission.js
+          node --check assets/founder-music-submissions.js
+          grep -q 'submit-music/' website/src/components/PublicPageNav.astro
+          grep -q 'Submit music' website/src/pages/index.astro
           test -s website/src/pages/videos/index.astro
           test -s website/src/pages/videos/'[id]-[slug].astro'
           grep -q "videos: await fetchPublic('videos'" scripts/generate-public-seo-data.mjs
@@ -140,7 +165,7 @@ jobs:
           grep -q 'id="password-update-form"' account/index.html
           grep -Eq 'assets/app.js\?v=[0-9]+' account/index.html
           grep -q 'onAuthStateChange' assets/app.js
-          grep -q "rpc('hte_is_admin')" assets/app.js
+          grep -q "rpc('hte_my_role')" assets/app.js
           grep -q 'HTE_SUPABASE_CLIENT' assets/app.js
           grep -q 'window.HTE_SUPABASE_CLIENT' assets/admin-upload.js
           grep -q "client.rpc('hte_is_admin')" assets/admin-upload.js
@@ -173,7 +198,16 @@ jobs:
           test -s admin/index.html
           grep -q 'id="artists"' website/src/components/PublicCatalogue.tsx
           grep -q "from('artists')" website/src/components/PublicCatalogue.tsx
-          grep -Fq "target[0]!=='artists'" assets/app.js
+          grep -Fq "targets.map(target=>rows(target[0],target[2],true))" assets/app.js
+          grep -Fq "String(video.artist_id||'')===String(artist.id)" 'website/src/pages/artists/[id]-[slug].astro'
+          test -s assets/founder-artist-links.js
+          test -s assets/founder-video-artist-links.js
+          test -s assets/founder-catalogue-artist-selects.js
+          test -s scripts/validate-artist-publishing-contracts.mjs
+          test -s supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql
+          grep -q 'youtube_url,spotify_url' scripts/generate-public-seo-data.mjs
+          grep -q 'artist_id: artist.id' supabase/functions/sync-artist-catalogue/index.ts
+          grep -q 'BACKFILL_SHARED_SECRET' supabase/functions/backfill-will-scott/index.ts
           grep -q "from('tracks')" website/src/components/PublicCatalogue.tsx
           grep -q "from('releases')" website/src/components/PublicCatalogue.tsx
           grep -q "from('videos')" website/src/components/PublicCatalogue.tsx
@@ -207,6 +241,10 @@ jobs:
           PY
       - name: Check legacy JavaScript syntax
         run: find assets admin account -type f -name '*.js' -print0 | xargs -0 -r -n1 node --check
+      - name: Validate Founder Studio reliability contracts
+        run: python scripts/validate-founder-studio-contracts.py
+      - name: Validate artist, Supabase and publishing contracts
+        run: node scripts/validate-artist-publishing-contracts.mjs
       - name: Validate sitemap XML
         run: |
           python -c "import xml.etree.ElementTree as ET; ET.parse('sitemap.xml'); print('Sitemap XML is valid')"
