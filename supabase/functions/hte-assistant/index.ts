@@ -110,20 +110,12 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = (Deno.env.get("SUPABASE_URL") ?? "").trim();
   const publishableKey = getPublishableKey();
-  const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
-  const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
-  const allowedFileIds = parseAllowedFileIds(Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS"));
-  const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "").trim();
-
   if (!supabaseUrl || !publishableKey) {
     console.error("HTE Assistant is missing Supabase server configuration.");
     return respond({ error: "HTE Assistant is not configured yet." }, 503, origin);
   }
-  if (!hasAssistantRuntimeConfig({ openAiKey, vectorStoreId, allowedFileIds, model })) {
-    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, HTE_KNOWLEDGE_ALLOWED_FILE_IDS, and an explicitly selected HTE_ASSISTANT_MODEL.");
-    return respond({ error: "HTE Assistant is being prepared. Its approved knowledge service is not active yet." }, 503, origin);
-  }
 
+  // Authenticate before exposing assistant configuration state or applying rate limits.
   const supabase = createClient(supabaseUrl, publishableKey, {
     global: { headers: { Authorization: `Bearer ${accessToken}` } },
     auth: { persistSession: false, autoRefreshToken: false },
@@ -134,6 +126,15 @@ Deno.serve(async (req) => {
   }
   if (!allowAssistantRequest(data.user.id)) {
     return respond({ error: "HTE Assistant is receiving requests too quickly. Please wait one minute and try again." }, 429, origin);
+  }
+
+  const openAiKey = (Deno.env.get("OPENAI_API_KEY") ?? "").trim();
+  const vectorStoreId = (Deno.env.get("HTE_KNOWLEDGE_VECTOR_STORE_ID") ?? "").trim();
+  const allowedFileIds = parseAllowedFileIds(Deno.env.get("HTE_KNOWLEDGE_ALLOWED_FILE_IDS"));
+  const model = (Deno.env.get("HTE_ASSISTANT_MODEL") ?? "").trim();
+  if (!hasAssistantRuntimeConfig({ openAiKey, vectorStoreId, allowedFileIds, model })) {
+    console.error("HTE Assistant requires OPENAI_API_KEY, HTE_KNOWLEDGE_VECTOR_STORE_ID, HTE_KNOWLEDGE_ALLOWED_FILE_IDS, and an explicitly selected HTE_ASSISTANT_MODEL.");
+    return respond({ error: "HTE Assistant is being prepared. Its approved knowledge service is not active yet." }, 503, origin);
   }
 
   const instructions = [
