@@ -32,10 +32,10 @@ jobs:
     name: Clean local migration replay and database tests
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    # GitHub-hosted runners may already have PostgreSQL bound to Supabase's default 54322.
-    # Override only the local CI stack port; supabase status supplies the resulting DB_URL.
+    # Use a high, isolated port range to avoid collisions with runner services.
+    # Override only this ephemeral CI checkout; production/project settings remain unchanged.
     env:
-      SUPABASE_DB_PORT: 55432
+      SUPABASE_DB_PORT: 64322
     steps:
       - name: Check out PR source
         uses: actions/checkout@v7
@@ -51,7 +51,7 @@ jobs:
           set -euo pipefail
           # GitHub-hosted runners may already have a service bound to Supabase's default 54322.
           # Override only this ephemeral CI checkout; production/project settings remain unchanged.
-          printf '\n[db]\nport = 55432\nshadow_port = 55430\n\n[inbucket]\nport = 55424\n' >> supabase/config.toml
+          printf '\n[db]\nport = 64322\nshadow_port = 64320\n\n[inbucket]\nport = 55424\n' >> supabase/config.toml
 
       - name: Set up Deno for Edge Function type checks
         uses: denoland/setup-deno@v2
