@@ -14,16 +14,25 @@ This matrix replaces the stale 7 December download-flow description. It separate
 - HTE Sonic remains opt-in and disabled by default until physical-device performance acceptance passes.
 - Do not merge, publish, change signing identity or modify production data without the owner's approval.
 
-## Latest verified automated evidence
+## Latest verified automated evidence — refreshed 26 December 2026
 
-PR #239 head: `9b0ab019afa91d471e85bc5fa87126048fa4454e`.
+Current PR #239 head: `7d85be0e9a50f60b21a55556e237a12425790a7b` (`integration/hte-universe-ui-recovery-2026-12-07`). The earlier commit and artifact details in the initial 23 December evidence snapshot are historical and must not be used as current release evidence.
 
-- Android/Flutter workflow run `50912839856`: passed on API 34, 35 and 36, including Flutter analysis/tests, Android unit/instrumentation tests and lint.
-- HTE Sonic native DSP tests: passed in Debug and Release configurations.
-- CodeQL run `50912839820`: Android/Kotlin and JavaScript/TypeScript analyses both passed.
-- Website validation and Supabase migration/security checks passed on the same PR head.
-- Signed candidate artifact: `hte-universe-4.3.1-build55-signed-production-candidate` (artifact ID `17489973405`). APK SHA-256: `210b81183e4b19c30073d37e12e48093ae7f75115e8b96fa628450fc8750754f`.
-- The candidate has not been accepted on a physical device or published. The debug build uses the separate `.dev` applicationId suffix and cannot verify an in-place production upgrade.
+- Android production-candidate workflow run `51983454633` completed successfully on 26 December 2026.
+- Current head check-run summary: 19 total; 15 successful, 3 skipped, 1 neutral. Android validation API 34/35/36, Flutter format/analysis/tests, native Sonic DSP tests, Java/Kotlin and JavaScript/TypeScript CodeQL, website validation, Supabase migration/database tests, Edge Function type-check and HTE Assistant gateway validation passed.
+- The `GitGuardian Security Checks` result is **neutral**, not a pass. Three skipped jobs are not successful execution evidence.
+- The workflow artifact is `hte-universe-4.3.1-build55-signed-production-candidate.zip` (artifact ID `17927179916`, approximately 74.9 MB; expiry 2 January 2027). It is a ZIP bundle, not a directly installable APK. Its contents, APK signature and certificate continuity have not yet been independently verified. No current APK SHA-256 is approved for release.
+- PR #239 remains open, draft and unmerged. No public release is published. Physical-device acceptance and same-package production upgrade acceptance remain NOT RUN.
+- The current branch remains version 4.3.1 / versionCode 55. Do not assume this is a release-approved candidate until the archive is inspected and production signing continuity is proven.
+
+## Current backend security verification — 26 December 2026
+
+- Supabase project `wqrxacjbsldbnoekbkbf`: all eight platform services report healthy; 66 migrations are applied and 19 Edge Functions are deployed.
+- Database SSL enforcement is currently disabled (`database: false`).
+- Supabase Auth leaked-password protection is currently disabled (`password_hibp_enabled: false`); minimum password length is 6. TOTP MFA enrolment and verification are enabled.
+- Seven deployed Edge Functions report `verify_jwt = false`. This setting is not, by itself, proof of an unauthenticated vulnerability; each handler's own authorization, webhook-secret and rate-limit checks must be reviewed before release.
+- Do not change SSL, leaked-password protection, password policy, MFA or function JWT settings as part of this documentation update. Assess compatibility and obtain owner approval before changing production authentication or database connection policy.
+- GitHub CodeQL checks passed on the current head, but the GitGuardian result is neutral and a fresh independent Copilot review could not be requested because the connected GitHub actor is not eligible for Copilot code review. Treat these as outstanding security-review limitations, not clean bills of health.
 
 ## Current app-managed offline download behavior
 
