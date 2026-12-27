@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return respond({ error: "Method not allowed." }, 405, origin);
 
   const authorization = req.headers.get("Authorization") ?? "";
-  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!accessToken) return respond({ error: "A signed-in session is required." }, 401, origin);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
