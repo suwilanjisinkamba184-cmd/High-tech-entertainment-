@@ -19,6 +19,7 @@
   let searchTimer;
   let activeSearch = '';
   let ownerEmail = '';
+  let readOnlyPreviewEnabled = false;
 
   const escapeHtml = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -97,7 +98,7 @@
           '<td><span class="sa-state">Not tracked</span></td>' +
           '<td><span class="sa-state ' + (isBlocked ? 'blocked' : '') + '">' + (isBlocked ? 'Blocked' : 'Active') + '</span><small>' + escapeHtml(u.role || 'user') + '</small></td>' +
           '<td><div class="sa-row-actions">' +
-          '<button class="sa-button sa-quiet" type="button" data-preview="' + id + '">View</button>' +
+          '<button class="sa-button sa-quiet" type="button" data-preview="' + id + '"' + (readOnlyPreviewEnabled ? '' : ' disabled title="Enable read-only preview in Feature controls"') + '>View</button>' +
           '<button class="sa-button sa-quiet" type="button" data-reset="' + id + '" data-email="' + email + '">Reset</button>' +
           '<button class="sa-button sa-quiet" type="button" data-block="' + id + '" data-blocked="' + String(isBlocked) + '">' + (isBlocked ? 'Unblock' : 'Block') + '</button>' +
           '</div></td></tr>';
@@ -116,7 +117,8 @@
       const result = await invoke('list_feature_flags');
       const flags = Array.isArray(result.flags) ? result.flags : [];
       const controlsEnabled = flags.some((flag) => flag.flag_key === 'founder_feature_controls' && flag.enabled === true);
-      host.innerHTML = flags.length ? flags.map((flag) => {
+      readOnlyPreviewEnabled = flags.some((flag) => flag.flag_key === 'founder_read_only_preview' && flag.enabled === true);
+      host.innerHTML = flags.length ? flags.filter((flag) => flag.flag_key !== 'founder_session_tools').map((flag) => {
         const locked = !controlsEnabled && flag.flag_key !== 'founder_feature_controls';
         return '<label class="sa-feature-row"><span><strong>' + escapeHtml(flag.flag_key) + '</strong><p>' + escapeHtml(flag.description || '') + '</p></span>' +
           '<input type="checkbox" data-flag="' + escapeHtml(flag.flag_key) + '" ' + (flag.enabled ? 'checked' : '') + (locked ? ' disabled' : '') + ' aria-label="Enable ' + escapeHtml(flag.flag_key) + '"></label>';
