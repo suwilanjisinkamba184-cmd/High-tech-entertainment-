@@ -1,6 +1,6 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
-import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.mjs";
+import { normalizeTrustedClientIp, verifyDownloadProxySignature } from "../_shared/download-proxy-auth.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -122,11 +122,19 @@ Deno.serve(async (req) => {
   }
   if (body?.action !== "prepare") return reply({ error: "Unknown download action." }, 400);
 
-  // Hosted Supabase Edge Functions receive CF-Connecting-IP from the platform
-  // edge. Do not fall back to X-Forwarded-For: callers can prepend spoofed IPs.
-  // Fail closed if the trusted platform header is absent or malformed.
-  const clientIp = normalizeTrustedClientIp(req.headers.get("cf-connecting-ip") || "");
-  if (!clientIp) return reply({ error: "The download service could not verify this connection." }, 503);
+  // The Cloudflare gateway signs the visitor IP, request timestamp, nonce and
+  // exact request body. Verify the HMAC before using the IP for quota accounting.
+  // Never trust a caller-supplied forwarding header or unsigned client IP.
+  const proxySecret = Deno.env.get("HTE_DOWNLOAD_PROXY_SECRET") || "";
+  const clientIp = normalizeTrustedClientIp(req.headers.get("x-hte-client-ip") || "");
+  const proxyTimestamp = req.headers.get("x-hte-proxy-timestamp") || "";
+  const proxyNonce = req.headers.get("x-hte-proxy-nonce") || "";
+  const proxySignature = req.headers.get("x-hte-proxy-signature") || "";
+  if (!proxySecret || !clientIp || !await verifyDownloadProxySignature(
+    proxySecret, req.method, proxyTimestamp, proxyNonce, clientIp, rawBody, proxySignature
+  )) {
+    return reply({ error: "The download request could not be authenticated by the secure gateway." }, 401);
+  }
 
   const trackId = String(body.trackId || "");
   if (!/^[0-9a-f-]{36}$/i.test(trackId)) return reply({ error: "Select a valid track." }, 400);
