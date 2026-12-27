@@ -24,6 +24,7 @@ npm --prefix website run build
 rm -rf dist
 mkdir -p dist
 cp -R website/dist/. dist/
+test -s dist/404.html || { echo "Astro must publish the GitHub Pages 404 fallback." >&2; exit 1; }
 cp -R assets admin account dist/
 
 # Convert the repository's source AAC into the normalized MP3 served by the website.
