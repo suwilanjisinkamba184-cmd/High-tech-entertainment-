@@ -6,6 +6,18 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
+// Firebase remains completely opt-in. Builds without the private project config stay unchanged.
+val firebaseConfigFile = file("google-services.json")
+if (firebaseConfigFile.isFile) {
+    apply(plugin = "com.google.gms.google-services")
+    apply(plugin = "com.google.firebase.crashlytics")
+    dependencies {
+        implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+        implementation("com.google.firebase:firebase-messaging")
+        implementation("com.google.firebase:firebase-crashlytics")
+    }
+}
+
 val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse(providers.environmentVariable("SUPABASE_URL")).orElse("")
 val supabasePublishableKey = providers.gradleProperty("SUPABASE_PUBLISHABLE_KEY").orElse(providers.environmentVariable("SUPABASE_PUBLISHABLE_KEY")).orElse("")
 val googleWebClientId = providers.gradleProperty("GOOGLE_WEB_CLIENT_ID").orElse(providers.environmentVariable("GOOGLE_WEB_CLIENT_ID")).orElse("")
