@@ -1,5 +1,15 @@
 # Supabase migration reconciliation inventory
 
+## Latest production verification (2026-12-27)
+
+This section supersedes the 2026-12-02 note below that described the download nonce unique index as missing.
+
+- Read-only production inspection confirms `public.hte_download_jobs_request_nonce_key` exists as a **unique partial index** on `request_nonce` where the nonce is not null.
+- The live `public.hte_download_jobs` table currently has zero rows, zero null nonces and zero duplicate nonce rows.
+- No production migration is required for this index, and no DDL was applied during this verification.
+- The live migration ledger contains the later December 2026 artist-link, founder-owner, Founder Studio operations, private music-submission and foreign-key-index migration versions. Keep those exact ledger versions aligned with their source files.
+- The production download Edge Function is currently version 9. Its live source uses the platform IP header directly and does not verify the HMAC signature that the Cloudflare gateway sends. The isolated backend PR restores verification of the signed method, timestamp, nonce, visitor IP and exact request body. Do not deploy the source update until the shared `HTE_DOWNLOAD_PROXY_SECRET` is confirmed present in both the gateway and Supabase function environments.
+
 **Project:** `wqrxacjbsldbnoekbkbf`  
 **Audit date:** 2026-12-02  
 **Live migration ledger:** 57 records  
