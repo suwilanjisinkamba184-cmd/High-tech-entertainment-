@@ -1,0 +1,50 @@
+---
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : import.meta.env.BASE_URL + '/';
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex,follow" />
+<meta name="theme-color" content="#08090b" />
+<title>Page not found | HTE Universe</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#08090b;color:#f5f3ee}
+*{box-sizing:border-box}body{min-height:100vh;margin:0;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0%,#332818 0,transparent 48%),#08090b}
+main{width:min(620px,100%);padding:clamp(26px,6vw,48px);border:1px solid #c5a45a55;border-radius:22px;background:#111214;text-align:center;box-shadow:0 24px 90px #0009}
+img{width:min(230px,65%);height:auto;object-fit:contain;margin:0 auto 24px}
+.eyebrow{color:#c5a45a;font-size:.72rem;font-weight:800;letter-spacing:.18em}
+h1{font-size:clamp(2rem,7vw,3.2rem);line-height:1.05;margin:12px 0}
+p{color:#b9b8b3;line-height:1.7}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:28px}
+a{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 18px;border:1px solid #c5a45a88;border-radius:999px;color:#f4d99b;text-decoration:none;font-weight:700}
+a.primary{background:#c5a45a;color:#111;border-color:#c5a45a}
+</style>
+</head>
+<body>
+<main>
+<img src={base + 'images/brand/hte-universe-official-logo.webp'} alt="HTE Universe" />
+<p class="eyebrow">HTE UNIVERSE · THE PRIDE OF AFRICA</p>
+<h1>This page isn't here.</h1>
+<p>The item may have been added after the latest website build. Your uploaded music and videos are stored separately from GitHub Pages, so open the live catalogue to find the current entry.</p>
+<nav>
+<a class="primary" href={base + 'music/'}>Explore music</a>
+<a href={base + 'videos/'}>Watch videos</a>
+<a href={base}>Home</a>
+</nav>
+<p>Taking you to the matching catalogue when this is a newly uploaded item…</p>
+</main>
+<script is:inline define:vars={{ base }}>
+(() => {
+  const relativePath = window.location.pathname.startsWith(base) ? window.location.pathname.slice(base.length) : '';
+  const match = relativePath.match(/^(tracks|videos|artists)\/([0-9a-f-]{36})-[^/]+\/?$/i);
+  if (!match) return;
+  const kind = match[1].toLowerCase();
+  const destination = kind === 'videos' ? 'videos/' : 'music/';
+  const anchor = kind === 'videos' ? 'video-' : kind === 'artists' ? 'artist-' : 'track-';
+  window.location.replace(base + destination + '#' + anchor + encodeURIComponent(match[2]));
+})();
+</script>
+</body>
+</html>
