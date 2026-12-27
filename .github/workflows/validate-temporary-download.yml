@@ -60,6 +60,16 @@ jobs:
       - name: Type-check download delivery function
         run: deno check --config supabase/functions/hte-download-delivery/deno.json supabase/functions/hte-download-delivery/index.ts
 
+      - name: Type-check authenticated music upload functions
+        run: |
+          deno check supabase/functions/create-music-upload-intent/index.ts
+          deno check supabase/functions/submit-music/index.ts
+
+      - name: Verify no missing proxy-IP helper or proxy-header dependency remains
+        run: |
+          ! grep -R -n --include='*.ts' --include='*.js' --include='*.mjs' 'trusted-client-ip.mjs' supabase/functions
+          ! grep -R -n --include='*.ts' --include='*.js' --include='*.mjs' 'cf-connecting-ip' supabase/functions
+
       - name: Type-check native-compatible AI Ad Studio function
         run: deno check --config supabase/functions/elevenlabs-ad-studio/deno.json supabase/functions/elevenlabs-ad-studio/index.ts
 
