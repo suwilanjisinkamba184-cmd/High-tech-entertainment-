@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
-import { normalizeTrustedClientIp, verifyDownloadProxySignature } from "../_shared/download-proxy-auth.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -13,7 +12,7 @@ const GITHUB_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const GITHUB_OIDC_AUDIENCE = "hte-download-cleanup";
 const GITHUB_OIDC_KEYS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://suwilanjisinkamba184-cmd.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -122,20 +121,19 @@ Deno.serve(async (req) => {
   }
   if (body?.action !== "prepare") return reply({ error: "Unknown download action." }, 400);
 
-  // The Cloudflare gateway signs the visitor IP, request timestamp, nonce and
-  // exact request body. Verify the HMAC before using the IP for quota accounting.
-  // Never trust a caller-supplied forwarding header or unsigned client IP.
-  const proxySecret = Deno.env.get("HTE_DOWNLOAD_PROXY_SECRET") || "";
-  const clientIp = normalizeTrustedClientIp(req.headers.get("x-hte-client-ip") || "");
-  const proxyTimestamp = req.headers.get("x-hte-proxy-timestamp") || "";
-  const proxyNonce = req.headers.get("x-hte-proxy-nonce") || "";
-  const proxySignature = req.headers.get("x-hte-proxy-signature") || "";
-  if (!proxySecret || !clientIp || !await verifyDownloadProxySignature(
-    proxySecret, req.method, proxyTimestamp, proxyNonce, clientIp, rawBody, proxySignature
-  )) {
-    return reply({ error: "The download request could not be authenticated by the secure gateway." }, 401);
-  }
+  // Require a verified Supabase user session; a publishable API key is not identity.
+  // Never trust caller-supplied forwarding headers or client IP addresses.
+  const authorization = req.headers.get("authorization") || "";
+  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+  if (!accessToken) return reply({ error: "Sign in to prepare a download." }, 401);
+  const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+  const user = authData?.user;
+  if (authError || !user) return reply({ error: "Your session is invalid or expired. Sign in again." }, 401);
 
+  const requestNonce = String(body.requestNonce || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestNonce)) {
+    return reply({ error: "A valid one-time request nonce is required." }, 400);
+  }
   const trackId = String(body.trackId || "");
   if (!/^[0-9a-f-]{36}$/i.test(trackId)) return reply({ error: "Select a valid track." }, 400);
   const { data: track, error: trackError } = await admin.from("tracks")
@@ -155,7 +153,7 @@ Deno.serve(async (req) => {
   const extension = extForPath(source.path);
   if (!extension) return reply({ error: "This audio format is not supported for temporary delivery." }, 415);
 
-  const ipHash = await sha256(serviceKey + ":" + clientIp);
+  const ipHash = await sha256(serviceKey + ":user:" + user.id);
 
   const id = crypto.randomUUID();
   const fileName = safeFileName(String(track.title || "HTE-audio")) + "-HTE." + extension;
@@ -163,7 +161,7 @@ Deno.serve(async (req) => {
   const expiresAt = new Date(Date.now() + JOB_TTL_MS).toISOString();
   const { data: jobCreated, error: insertError } = await admin.rpc("hte_create_download_job", {
     p_id: id,
-    p_request_nonce: crypto.randomUUID(),
+    p_request_nonce: requestNonce,
     p_track_id: track.id,
     p_object_path: objectPath,
     p_file_name: fileName,
@@ -177,7 +175,7 @@ Deno.serve(async (req) => {
     return reply({ error: "Download service is temporarily unavailable. Please retry." }, 503);
   }
   if (jobCreated !== true) {
-    return reply({ error: "Too many downloads from this connection. Please try again later." }, 429);
+    return reply({ error: "You have reached the download limit for this hour. Please try again later." }, 429);
   }
 
   // Run opportunistic cleanup only after the atomic quota reservation succeeds.
