@@ -4,6 +4,8 @@ on:
   pull_request:
     paths:
       - 'supabase/functions/hte-download-delivery/**'
+      - 'supabase/functions/create-music-upload-intent/**'
+      - 'supabase/functions/submit-music/**'
       - 'supabase/functions/_shared/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
