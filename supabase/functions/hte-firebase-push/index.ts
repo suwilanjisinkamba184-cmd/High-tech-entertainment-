@@ -148,6 +148,9 @@ Deno.serve(async (req) => {
     if (!serviceAccount.project_id || !serviceAccount.client_email || !serviceAccount.private_key) {
       return json({ error: "Firebase service-account configuration is invalid." }, 503);
     }
+    if (serviceAccount.project_id !== "high-tech-a88c7") {
+      return json({ error: "Firebase service account does not belong to the configured HTE project." }, 503);
+    }
     const { data: tokenRows, error: tokenError } = await admin
       .from("hte_device_tokens")
       .select("id,token")
