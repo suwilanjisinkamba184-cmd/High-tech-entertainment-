@@ -7,9 +7,8 @@ cd "$ROOT"
 # Astro is the single source of truth for the public homepage. Shared account,
 # Founder Studio, and legacy Supabase modules are copied alongside it.
 mkdir -p website/public/images/brand
-OFFICIAL_Hte_LOGO="hte-universe-flutter/assets/brand/hte-universe-official-logo.webp"
+OFFICIAL_Hte_LOGO="website/public/images/brand/hte-universe-official-logo.webp"
 test -s "$OFFICIAL_Hte_LOGO" || { echo "The official HTE Universe logo asset is missing." >&2; exit 1; }
-cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp
 rm -f website/public/hte-universe-logo.jpg website/public/images/brand/hte-universe-official-logo.jpg website/public/high-tech-logo.svg
 cp supabase-config.js website/public/supabase-config.js
 
