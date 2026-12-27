@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.mjs";
 const origins=new Set(["https://suwilanjisinkamba184-cmd.github.io","http://localhost:4321","http://127.0.0.1:4321"]);
 const cors=(origin:string|null)=>({"Access-Control-Allow-Origin":origin&&origins.has(origin)?origin:"https://suwilanjisinkamba184-cmd.github.io","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Access-Control-Allow-Methods":"POST, OPTIONS","Vary":"Origin"});
 const reply=(body:unknown,status=200,origin:string|null=null)=>new Response(JSON.stringify(body),{status,headers:{...cors(origin),"Content-Type":"application/json","Cache-Control":"no-store"}});
@@ -31,12 +30,11 @@ Deno.serve(async(req)=>{
  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(submissionId))return reply({error:"Invalid submission identifier"},400,origin);
 
  if(action==="create"){
-  const clientIp=normalizeTrustedClientIp(req.headers.get("cf-connecting-ip")||"")||((origin==="http://localhost:4321"||origin==="http://127.0.0.1:4321")?"127.0.0.1":null);
-  if(!clientIp)return reply({error:"The upload service could not verify this connection."},503,origin);
-  const ipHash=await sha256Text(service+":"+clientIp);
-  const {data:ipAllowed,error:ipLimitError}=await admin.rpc("hte_consume_music_submission_rate_limit",{_action:"upload_intent",_ip_hash:ipHash,_max_requests:10,_window_seconds:86400});
-  if(ipLimitError){console.error("HTE upload IP rate-limit check failed",ipLimitError);return reply({error:"Upload protection is temporarily unavailable. Please retry."},503,origin);}
-  if(ipAllowed!==true)return reply({error:"Too many music upload attempts from this connection. Please try again tomorrow."},429,origin);
+  // Rate-limit by the authenticated account, not proxy-supplied IP headers.
+  const accountRateKey=await sha256Text(service+":user:"+user.id);
+  const {data:ipAllowed,error:ipLimitError}=await admin.rpc("hte_consume_music_submission_rate_limit",{_action:"upload_intent",_ip_hash:accountRateKey,_max_requests:10,_window_seconds:86400});
+  if(ipLimitError){console.error("HTE upload account rate-limit check failed",ipLimitError);return reply({error:"Upload protection is temporarily unavailable. Please retry."},503,origin);}
+  if(ipAllowed!==true)return reply({error:"Too many music upload attempts for this account. Please try again tomorrow."},429,origin);
  }
 
  if(action==="cancel"){
