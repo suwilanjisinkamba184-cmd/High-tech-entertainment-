@@ -8,6 +8,7 @@ on:
       - 'supabase/functions/submit-music/**'
       - 'supabase/functions/public-booking-request/**'
       - 'supabase/functions/booking-notification/**'
+      - 'supabase/functions/elevenlabs-voice-token/**'
       - 'supabase/functions/_shared/**'
       - 'supabase/migrations/**'
       - 'supabase/tests/**'
@@ -18,6 +19,7 @@ on:
       - 'supabase/functions/submit-music/**'
       - 'supabase/functions/public-booking-request/**'
       - 'supabase/functions/booking-notification/**'
+      - 'supabase/functions/elevenlabs-voice-token/**'
       - 'supabase/migrations/20261121170000_hte_atomic_download_quota.sql'
       - 'supabase/migrations/20261121173000_hte_revoke_excess_client_table_privileges.sql'
       - 'database/changes/20261121_01_secure_temporary_downloads.sql'
@@ -74,6 +76,7 @@ jobs:
           deno check supabase/functions/submit-music/index.ts
           deno check supabase/functions/public-booking-request/index.ts
           deno check supabase/functions/booking-notification/index.ts
+          deno check supabase/functions/elevenlabs-voice-token/index.ts
 
       - name: Verify no missing proxy-IP helper or proxy-header dependency remains
         run: |
