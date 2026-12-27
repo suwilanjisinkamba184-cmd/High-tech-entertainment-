@@ -6,9 +6,14 @@ plugins {
     id("org.jetbrains.kotlin.plugin.serialization")
 }
 
-// Firebase remains completely opt-in. Builds without the private project config stay unchanged.
+// Firebase is opt-in for release builds. Debug uses the .dev applicationIdSuffix,
+// which intentionally has no Firebase app registration in the production config.
+// Keep CI/debug builds independent from Firebase while preserving release integration.
 val firebaseConfigFile = file("google-services.json")
-if (firebaseConfigFile.isFile) {
+val firebaseReleaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
+    taskName.contains("Release", ignoreCase = true)
+}
+if (firebaseConfigFile.isFile && firebaseReleaseBuildRequested) {
     apply(plugin = "com.google.gms.google-services")
     apply(plugin = "com.google.firebase.crashlytics")
     dependencies {
