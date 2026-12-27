@@ -115,10 +115,13 @@
     try {
       const result = await invoke('list_feature_flags');
       const flags = Array.isArray(result.flags) ? result.flags : [];
-      host.innerHTML = flags.length ? flags.map((flag) =>
-        '<label class="sa-feature-row"><span><strong>' + escapeHtml(flag.flag_key) + '</strong><p>' + escapeHtml(flag.description || '') + '</p></span>' +
-        '<input type="checkbox" data-flag="' + escapeHtml(flag.flag_key) + '" ' + (flag.enabled ? 'checked' : '') + ' aria-label="Enable ' + escapeHtml(flag.flag_key) + '"></label>'
-      ).join('') : '<p class="sa-empty">No feature flags are registered.</p>';
+      const controlsEnabled = flags.some((flag) => flag.flag_key === 'founder_feature_controls' && flag.enabled === true);
+      host.innerHTML = flags.length ? flags.map((flag) => {
+        const locked = !controlsEnabled && flag.flag_key !== 'founder_feature_controls';
+        return '<label class="sa-feature-row"><span><strong>' + escapeHtml(flag.flag_key) + '</strong><p>' + escapeHtml(flag.description || '') + '</p></span>' +
+          '<input type="checkbox" data-flag="' + escapeHtml(flag.flag_key) + '" ' + (flag.enabled ? 'checked' : '') + (locked ? ' disabled' : '') + ' aria-label="Enable ' + escapeHtml(flag.flag_key) + '"></label>';
+      }).join('') : '<p class="sa-empty">No feature flags are registered.</p>';
+      if (!controlsEnabled) host.insertAdjacentHTML('afterbegin', '<p class="sa-footnote">Feature controls are off. Enable this switch first; all other admin capabilities remain off until individually enabled.</p>');
     } catch (error) {
       host.innerHTML = '<p class="sa-empty">Feature controls unavailable: ' + escapeHtml(error.message) + '</p>';
     }
@@ -142,6 +145,7 @@
     host.innerHTML = '<p class="sa-empty">Loading error events…</p>';
     try {
       const result = await invoke('list_errors');
+      if (result.disabled) { host.innerHTML = '<p class="sa-empty">Error monitoring is off. Enable founder_error_monitoring in Feature controls to collect and view sanitised events.</p>'; return; }
       const events = Array.isArray(result.errors) ? result.errors : [];
       host.innerHTML = events.length ? events.map((event) =>
         '<article class="sa-event"><div class="sa-event-meta">' + escapeHtml(formatDate(event.created_at)) + ' · ' + escapeHtml(event.source) + ' · ' + escapeHtml(event.route) + '</div>' +
@@ -260,7 +264,7 @@
     try {
       await invoke('set_feature_flag', { flag_key: toggle.dataset.flag, enabled: toggle.checked, reason: reason.trim() });
       setStatus('Feature flag updated and audit event recorded.', 'success');
-      await loadAudit();
+      await Promise.all([loadAudit(), loadFeatures()]);
     } catch (error) {
       toggle.checked = previous;
       setStatus('Feature flag was not changed: ' + error.message, 'error');
