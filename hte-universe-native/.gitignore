@@ -4,3 +4,5 @@ local.properties
 *.jks
 *.keystore
 secrets.properties
+# Firebase app configuration is supplied privately per environment.
+app/google-services.json
