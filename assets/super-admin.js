@@ -179,7 +179,7 @@
 
   async function resetPassword(userId, email) {
     if (!email || !window.confirm('Send a password-reset email to ' + email + '?')) return;
-    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/account/' });
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname.replace(/\/admin\/super-admin\.html$/, '') + '/account/' });
     if (error) { setStatus('Password-reset email was not sent: ' + error.message, 'error'); return; }
     try {
       await invoke('record_password_reset', { user_id: userId });
