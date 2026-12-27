@@ -8,7 +8,7 @@ This section supersedes the 2026-12-02 note below that described the download no
 - The live `public.hte_download_jobs` table currently has zero rows, zero null nonces and zero duplicate nonce rows.
 - No production migration is required for this index, and no DDL was applied during this verification.
 - The live migration ledger contains the later December 2026 artist-link, founder-owner, Founder Studio operations, private music-submission and foreign-key-index migration versions. Keep those exact ledger versions aligned with their source files.
-- The production download Edge Function is currently version 9. Its live source uses the platform IP header directly and does not verify the HMAC signature that the Cloudflare gateway sends. The isolated backend PR restores verification of the signed method, timestamp, nonce, visitor IP and exact request body. Do not deploy the source update until the shared `HTE_DOWNLOAD_PROXY_SECRET` is confirmed present in both the gateway and Supabase function environments.
+- The production download Edge Function is currently version 9; no production deployment was made during this work. The revised branch uses Supabase Auth to verify a member's access token, requires a caller-generated one-time request nonce, and applies the rolling-hour quota to a server-side hash of the authenticated user ID. It does not trust client-supplied IP headers or require an external proxy secret. The website caller update is isolated in PR #278 and must be reviewed alongside this backend contract before release. Cleanup remains restricted to the trusted GitHub OIDC workflow.
 
 **Project:** `wqrxacjbsldbnoekbkbf`  
 **Audit date:** 2026-12-02  
