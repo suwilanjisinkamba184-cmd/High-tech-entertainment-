@@ -27,7 +27,7 @@ async function startDownload(){
   if(!window.crypto?.randomUUID)throw new Error('This browser cannot create a secure one-time download request. Update your browser and try again.');
   const headers={'Content-Type':'application/json','apikey':config.publishableKey,'Authorization':'Bearer '+accessToken};
   const requestNonce=window.crypto.randomUUID();
-  const endpoint=config.url.replace(/\\/$/,'')+'/functions/v1/hte-download-delivery';
+  const endpoint=new URL('/functions/v1/hte-download-delivery',config.url).toString();
   const response=await fetch(endpoint,{
    method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id,requestNonce})
   });
