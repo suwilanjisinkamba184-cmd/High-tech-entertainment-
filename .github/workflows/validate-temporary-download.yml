@@ -65,8 +65,10 @@ jobs:
       - name: Type-check native-compatible AI Ad Studio function
         run: deno check --config supabase/functions/elevenlabs-ad-studio/deno.json supabase/functions/elevenlabs-ad-studio/index.ts
 
-      - name: Test trusted client IP normalization
-        run: node --test supabase/functions/_shared/trusted-client-ip.test.mjs
+      - name: Test signed download proxy and trusted client IP helpers
+        run: |
+          deno test supabase/functions/_shared/download-proxy-auth_test.ts
+          node --test supabase/functions/_shared/trusted-client-ip.test.mjs
 
       - name: Validate Cloudflare Worker syntax and ingress tests
         run: |
@@ -83,9 +85,11 @@ jobs:
           grep -q 'createRemoteJWKSet' supabase/functions/hte-download-delivery/index.ts
           grep -q 'TRUSTED_CLEANUP_WORKFLOW' supabase/functions/hte-download-delivery/index.ts
           grep -q 'hte_create_download_job' supabase/functions/hte-download-delivery/index.ts
-          grep -q 'req.headers.get("cf-connecting-ip")' supabase/functions/hte-download-delivery/index.ts
-          grep -q 'normalizeTrustedClientIp' supabase/functions/hte-download-delivery/index.ts
-          grep -q 'if (!clientIp)' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'HTE_DOWNLOAD_PROXY_SECRET' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'x-hte-client-ip' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'x-hte-proxy-signature' supabase/functions/hte-download-delivery/index.ts
+          ! grep -q 'req.headers.get("cf-connecting-ip")' supabase/functions/hte-download-delivery/index.ts
           grep -q 'request_nonce' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'request.cf?.connectingIP' cloudflare/workers/hte-download-gateway/src/index.js
           ! grep -q 'cf-connecting-ip' cloudflare/workers/hte-download-gateway/src/index.js
