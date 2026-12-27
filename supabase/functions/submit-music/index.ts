@@ -1,5 +1,4 @@
 import { createClient } from "npm:@supabase/supabase-js@2.119.0";
-import { normalizeTrustedClientIp } from "../_shared/trusted-client-ip.mjs";
 
 const allowedOrigins = new Set([
   "https://suwilanjisinkamba184-cmd.github.io",
@@ -132,14 +131,14 @@ Deno.serve(async (req) => {
     return reply({error:"The submitted files do not match the secure upload session."},409,origin);
   }
 
-  const clientIp=normalizeTrustedClientIp(req.headers.get("cf-connecting-ip")||"")||((origin==="http://localhost:4321"||origin==="http://127.0.0.1:4321")?"127.0.0.1":null);
-  if(!clientIp)return reply({error:"The submission service could not verify this connection."},503,origin);
-  const ipHash=await sha256(new TextEncoder().encode(serviceKey+":"+clientIp));
+  // Rate-limit by the authenticated account, not proxy-supplied IP headers.
+  const accountRateDigest=await sha256(new TextEncoder().encode(serviceKey+":user:"+userId));
+  const accountRateKey=[...new Uint8Array(accountRateDigest)].map((v)=>v.toString(16).padStart(2,"0")).join("");
   const {data:ipAllowed,error:ipLimitError}=await admin.rpc("hte_consume_music_submission_rate_limit",{
-    _action:"submit",_ip_hash:ipHash,_max_requests:10,_window_seconds:86400
+    _action:"submit",_ip_hash:accountRateKey,_max_requests:10,_window_seconds:86400
   });
-  if(ipLimitError){console.error("HTE submission IP rate-limit check failed",ipLimitError);return reply({error:"Submission protection is temporarily unavailable. Please retry."},503,origin);}
-  if(ipAllowed!==true)return reply({error:"Too many music submissions from this connection. Please try again tomorrow."},429,origin);
+  if(ipLimitError){console.error("HTE submission account rate-limit check failed",ipLimitError);return reply({error:"Submission protection is temporarily unavailable. Please retry."},503,origin);}
+  if(ipAllowed!==true)return reply({error:"Too many music submissions for this account. Please try again tomorrow."},429,origin);
 
   const {count:dailyCount,error:countError} = await admin.from("music_submissions")
     .select("id",{count:"exact",head:true})
