@@ -38,7 +38,11 @@ Do not enable analytics until the site's privacy notice / consent experience is 
 
 ## Required Firebase project setup
 
-The repository does not currently contain a Firebase project ID or app registration. A project owner must create or select a Firebase project, register the Android app and website, and supply the matching public app configuration. No Firebase project has been created or connected by this PR.
+The connected Firebase project is `high-tech-a88c7`, and its Android app registration uses the exact package ID `com.hightechentertainment.app`. The matching `google-services.json` is present in this opt-in integration branch for release builds. The Firebase Android API key inside that file is public client configuration, not a server credential; Firebase SDK initialization requires client configuration to be present in the app. Do not copy it into the APK as if it were a private secret or rely on backend storage to hide it.
+
+Restrict the Firebase API key in Google Cloud Console: apply Android application restrictions for `com.hightechentertainment.app` using the production signing certificate SHA-1/SHA-256 fingerprints, and limit allowed APIs to only those required by the Firebase SDKs in use. Verify restrictions against the production signing identity before release. The current Composio Firebase connection does not have permission to inspect or change Google Cloud API-key restrictions, so that verification remains an external console task.
+
+All private server credentials—including Firebase Admin service-account credentials if/when FCM sending is enabled, Supabase service-role credentials, and other privileged API secrets—must remain in Supabase Edge Function secrets or GitHub Actions secrets. Never commit them, expose them to browser code, or package them in the APK. This PR does not provision a Firebase Admin service account or enable server-side FCM sending.
 
 Firebase setup references:
 - Android setup: https://firebase.google.com/docs/android/setup
