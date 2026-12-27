@@ -132,8 +132,7 @@ Deno.serve(async (req) => {
   }
 
   // Rate-limit by the authenticated account, not proxy-supplied IP headers.
-  const accountRateDigest=await sha256(new TextEncoder().encode(serviceKey+":user:"+userId));
-  const accountRateKey=[...new Uint8Array(accountRateDigest)].map((v)=>v.toString(16).padStart(2,"0")).join("");
+  const accountRateKey=await sha256(new TextEncoder().encode(serviceKey+":user:"+userId));
   const {data:ipAllowed,error:ipLimitError}=await admin.rpc("hte_consume_music_submission_rate_limit",{
     _action:"submit",_ip_hash:accountRateKey,_max_requests:10,_window_seconds:86400
   });
