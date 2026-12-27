@@ -124,7 +124,7 @@ Deno.serve(async (req) => {
   // Require a verified Supabase user session; a publishable API key is not identity.
   // Never trust caller-supplied forwarding headers or client IP addresses.
   const authorization = req.headers.get("authorization") || "";
-  const accessToken = authorization.match(/^Bearer\\s+(.+)$/i)?.[1] || "";
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
   if (!accessToken) return reply({ error: "Sign in to prepare a download." }, 401);
   const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
   const user = authData?.user;
