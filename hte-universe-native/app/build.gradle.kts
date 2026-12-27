@@ -8,7 +8,8 @@ plugins {
 
 // Firebase is opt-in for release builds. Debug uses the .dev applicationIdSuffix,
 // which intentionally has no Firebase app registration in the production config.
-// Keep CI/debug builds independent from Firebase while preserving release integration.
+// Messaging classes remain on the compile classpath so debug builds compile; Firebase
+// initialization and token retrieval safely no-op when the default app is absent.
 val firebaseConfigFile = file("google-services.json")
 val firebaseReleaseBuildRequested = gradle.startParameter.taskNames.any { taskName ->
     taskName.contains("Release", ignoreCase = true)
@@ -18,7 +19,6 @@ if (firebaseConfigFile.isFile && firebaseReleaseBuildRequested) {
     apply(plugin = "com.google.firebase.crashlytics")
     dependencies {
         implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
-        implementation("com.google.firebase:firebase-messaging")
         implementation("com.google.firebase:firebase-crashlytics")
     }
 }
@@ -81,6 +81,8 @@ kotlin {
 }
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
+    implementation("com.google.firebase:firebase-messaging")
     implementation("io.elevenlabs:elevenlabs-android:0.13.1")
     implementation("androidx.credentials:credentials:1.6.0")
     implementation("androidx.credentials:credentials-play-services-auth:1.6.0")
