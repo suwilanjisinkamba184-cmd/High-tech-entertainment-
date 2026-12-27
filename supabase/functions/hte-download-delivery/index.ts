@@ -1,6 +1,5 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@6.1.0";
-import { normalizeTrustedClientIp, verifyDownloadProxySignature } from "../_shared/download-proxy-auth.ts";
 
 const BUCKET = "hte-download-temp";
 const MAX_BYTES = 100 * 1024 * 1024;
@@ -13,7 +12,7 @@ const GITHUB_OIDC_ISSUER = "https://token.actions.githubusercontent.com";
 const GITHUB_OIDC_AUDIENCE = "hte-download-cleanup";
 const GITHUB_OIDC_KEYS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
 const cors = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://suwilanjisinkamba184-cmd.github.io",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
@@ -122,23 +121,19 @@ Deno.serve(async (req) => {
   }
   if (body?.action !== "prepare") return reply({ error: "Unknown download action." }, 400);
 
-  // Prepare requests must be signed by the dedicated Cloudflare Worker. The
-  // function URL is public, so browser-supplied IP headers are never trusted.
-  // The signature binds method, timestamp, one-time nonce, edge-observed IP
-  // and the exact raw request body. Direct calls cannot manufacture this proof.
-  const proxySecret = Deno.env.get("HTE_DOWNLOAD_PROXY_SECRET") || "";
-  if (!proxySecret) return reply({ error: "Secure download delivery is not configured." }, 503);
-  const proxyTimestamp = req.headers.get("x-hte-proxy-timestamp") || "";
-  const proxyNonce = req.headers.get("x-hte-proxy-nonce") || "";
-  const proxySignature = req.headers.get("x-hte-proxy-signature") || "";
-  const rawClientIp = req.headers.get("x-hte-client-ip") || "";
-  const clientIp = normalizeTrustedClientIp(rawClientIp);
-  if (!clientIp || !await verifyDownloadProxySignature(
-    proxySecret, req.method, proxyTimestamp, proxyNonce, clientIp, rawBody, proxySignature
-  )) {
-    return reply({ error: "This download request did not come through the trusted HTE download gateway." }, 401);
-  }
+  // Require a verified Supabase user session; a publishable API key is not identity.
+  // Never trust caller-supplied forwarding headers or client IP addresses.
+  const authorization = req.headers.get("authorization") || "";
+  const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1] || "";
+  if (!accessToken) return reply({ error: "Sign in to prepare a download." }, 401);
+  const { data: authData, error: authError } = await admin.auth.getUser(accessToken);
+  const user = authData?.user;
+  if (authError || !user) return reply({ error: "Your session is invalid or expired. Sign in again." }, 401);
 
+  const requestNonce = String(body.requestNonce || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestNonce)) {
+    return reply({ error: "A valid one-time request nonce is required." }, 400);
+  }
   const trackId = String(body.trackId || "");
   if (!/^[0-9a-f-]{36}$/i.test(trackId)) return reply({ error: "Select a valid track." }, 400);
   const { data: track, error: trackError } = await admin.from("tracks")
@@ -149,14 +144,16 @@ Deno.serve(async (req) => {
     return reply({ error: "Download is available only for HTE-owned or licensed audio with confirmed permissions." }, 403);
   }
 
-  const branded = track.download_branding_status === "ready" ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl) : null;
-  const original = parseHteAudio(String(track.audio_url || ""), projectUrl);
-  const source = branded || original;
-  if (!source) return reply({ error: "The original audio is not stored in an approved HTE audio bucket." }, 422);
+  // Downloads are released only from the completed branded export. Never fall
+  // back to the raw source master, even when the rights flag is enabled.
+  const source = track.download_branding_status === "ready"
+    ? parseHteAudio(String(track.branded_audio_url || ""), projectUrl)
+    : null;
+  if (!source) return reply({ error: "A completed HTE-branded export is required before this track can be downloaded." }, 422);
   const extension = extForPath(source.path);
   if (!extension) return reply({ error: "This audio format is not supported for temporary delivery." }, 415);
 
-  const ipHash = await sha256(serviceKey + ":" + clientIp);
+  const ipHash = await sha256(serviceKey + ":user:" + user.id);
 
   const id = crypto.randomUUID();
   const fileName = safeFileName(String(track.title || "HTE-audio")) + "-HTE." + extension;
@@ -164,7 +161,7 @@ Deno.serve(async (req) => {
   const expiresAt = new Date(Date.now() + JOB_TTL_MS).toISOString();
   const { data: jobCreated, error: insertError } = await admin.rpc("hte_create_download_job", {
     p_id: id,
-    p_request_nonce: proxyNonce,
+    p_request_nonce: requestNonce,
     p_track_id: track.id,
     p_object_path: objectPath,
     p_file_name: fileName,
@@ -178,7 +175,7 @@ Deno.serve(async (req) => {
     return reply({ error: "Download service is temporarily unavailable. Please retry." }, 503);
   }
   if (jobCreated !== true) {
-    return reply({ error: "Too many downloads from this connection. Please try again later." }, 429);
+    return reply({ error: "You have reached the download limit for this hour. Please try again later." }, 429);
   }
 
   // Run opportunistic cleanup only after the atomic quota reservation succeeds.

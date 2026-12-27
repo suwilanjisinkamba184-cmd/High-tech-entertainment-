@@ -65,19 +65,6 @@ Deno.serve(async (req: Request) => {
       if (!authError && authData.user) authenticatedUserId = authData.user.id;
     }
 
-    // Rate-limit notifications by a one-way hash of the gateway-provided client IP.
-    const clientIp = req.headers.get("cf-connecting-ip") ||
-      req.headers.get("x-real-ip") ||
-      (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-    if (!clientIp) return response({ error: "Unable to verify the request source. Please retry later." }, 503, origin);
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp));
-    const ipHash = Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
-    const { data: withinLimit, error: rateError } = await admin.rpc("hte_consume_booking_notification_limit", {
-      _ip_hash: ipHash, _max_requests: 5, _window_seconds: 900,
-    });
-    if (rateError) throw rateError;
-    if (withinLimit !== true) return response({ error: "Too many booking notifications from this network. Please wait and try again." }, 429, origin);
-
     const { data: booking, error: bookingError } = await admin
       .from("contact_messages")
       .select("id,user_id,name,email,subject,message,created_at")
@@ -94,6 +81,18 @@ Deno.serve(async (req: Request) => {
     } else if (!origin || !isAllowedOrigin(origin)) {
       return response({ error: "Guest booking notifications are only accepted from the official website." }, 403, origin);
     }
+
+    // Rate-limit by the authenticated member or guest email, not proxy-supplied IP headers.
+    const rateIdentity = booking.user_id
+      ? "user:" + booking.user_id
+      : "email:" + String(booking.email || "").trim().toLowerCase();
+    const rateDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serviceKey + ":" + rateIdentity));
+    const rateKeyHash = Array.from(new Uint8Array(rateDigest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const { data: withinLimit, error: rateError } = await admin.rpc("hte_consume_booking_notification_limit", {
+      _ip_hash: rateKeyHash, _max_requests: 5, _window_seconds: 900,
+    });
+    if (rateError) throw rateError;
+    if (withinLimit !== true) return response({ error: "Too many booking notifications for this account. Please wait and try again." }, 429, origin);
     const createdAt = Date.parse(String(booking.created_at || ""));
     if (!Number.isFinite(createdAt) || Date.now() - createdAt > 30 * 60 * 1000 || createdAt > Date.now() + 60 * 1000) {
       return response({ error: "This booking notification request has expired." }, 410, origin);

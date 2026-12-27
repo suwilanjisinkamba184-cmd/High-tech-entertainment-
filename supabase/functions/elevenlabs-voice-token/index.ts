@@ -68,8 +68,8 @@ Deno.serve(async (req) => {
     { headers: { "xi-api-key": elevenLabsKey } },
   );
   if (!tokenResponse.ok) {
-    const detail = await tokenResponse.text();
-    console.error("ElevenLabs conversation token request failed:", tokenResponse.status, detail.slice(0, 300));
+    // Log the status only; the upstream body can contain account details.
+    console.error("ElevenLabs conversation token request failed:", tokenResponse.status);
     return respond({ error: tokenResponse.status === 401 || tokenResponse.status === 403
       ? "Voice service credentials need to be corrected by the project owner."
       : "Could not start a voice session. Please try again." }, 502, origin);

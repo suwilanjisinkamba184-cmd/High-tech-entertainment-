@@ -62,5 +62,5 @@ jobs:
           set -euo pipefail
           latest="$(psql --no-psqlrc --tuples-only --no-align "$DB_URL" \
             --command "select version from supabase_migrations.schema_migrations order by version desc limit 1")"
-          test "$latest" = "20261121230000"
+          test "$latest" = "20261221051504"
           echo "Clean replay reached migration $latest."
