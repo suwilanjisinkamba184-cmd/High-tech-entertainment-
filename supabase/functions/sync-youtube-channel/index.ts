@@ -144,7 +144,7 @@ Deno.serve(async (request: Request) => {
           source_platform: "youtube",
           download_url: null,
           published_at: snippet.publishedAt || null,
-          is_published: true,
+          is_published: false,
         });
       }
     }
