@@ -30,7 +30,7 @@
 <body><main>
 <p class="brand">High-Tech Entertainment</p>
 <h1>Privacy Policy</h1>
-<p class="updated">Effective date: 13 December 2026</p>
+<p class="updated">Effective date: 17 December 2026</p>
 <div class="panel"><strong>In brief:</strong> High-Tech Entertainment provides account access, music and video discovery, streaming, downloads, bookings and Founder Studio administration. Depending on the features enabled in a release, the service may process account details, user-submitted content, booking information, playback activity and advertising-delivery data. Audio promotions may be delivered as part of the listening experience.</div>
 
 <h2>1. Who operates the app</h2>
@@ -42,11 +42,16 @@
 <li><strong>Authentication information:</strong> Your password is submitted to Supabase Authentication for secure authentication. HTE does not receive or store your password in plain text.</li>
 <li><strong>Service and security data:</strong> Our backend provider may process technical request information, such as connection and security logs, to operate and protect the service.</li>
 <li><strong>Public catalogue information:</strong> The app retrieves published artist profiles, release information, track details, artwork and video links from the HTE catalogue. This is content displayed by the service, not information collected from your phone.</li>
+<li><strong>Music submissions:</strong> If you submit a single or album, HTE processes the release title and type, artist and featured-artist names, track titles and audio files, artwork, producer/composer/label credits, rights declarations, file-integrity hashes, review flags, moderation decisions and any appeal you submit.</li>
+<li><strong>Submission security information:</strong> Private upload paths, file type and size, exact-file SHA-256 hashes, duplicate metadata indicators, submission timestamps and limited abuse-prevention signals are processed to protect the submission process and help reviewers investigate suspicious or repeated uploads.</li>
 </ul>
 
 <h2>3. Why information is used</h2>
 <p>We use account information to register users, authenticate sign-ins, maintain account sessions, protect the service and respond to account-related requests. Catalogue information is used to display artists, music, releases and videos.</p>
 
+<h2>3A. Artist submissions and moderation</h2>
+<p>Music and artwork uploaded for review are stored in private Supabase Storage buckets. The submitter can access their own submission, and authorized HTE reviewers can access it for moderation. Pending audio and artwork are not served from the public catalogue. If the founder approves a release, the approved files and release metadata are copied to the public catalogue so visitors can stream or view the published material. Rejected submissions may be appealed through the account submission page.</p>
+<p>HTE uses automated file-integrity and exact-duplicate checks, metadata similarity flags and rate limits to help detect repeated uploads and spam. These checks do not identify every copyrighted work and do not determine legal ownership or infringement. Audio is not sent to an external AI copyright-recognition provider as part of this submission workflow.</p>
 <h2>4. Service providers and sharing</h2>
 <p>The app uses Supabase as its backend and authentication service provider. Account and service data are processed by Supabase to provide the app's database and authentication functions. We do not sell personal information. When you open an external video link, that content is handled by the external website or app and its own privacy policy applies.</p>
 <p>Supabase privacy information: <a href="https://supabase.com/privacy" rel="noopener noreferrer">supabase.com/privacy</a>.</p>
@@ -61,6 +66,8 @@
 <h2>7. Data security and retention</h2>
 <p>Network connections to the backend use HTTPS. Supabase provides the infrastructure used for authentication and data storage. We retain account information while an account remains active and for as long as reasonably necessary to operate the service, meet legal obligations, resolve disputes and protect the service. No internet service can guarantee absolute security.</p>
 
+<h2>7A. Music submission retention</h2>
+<p>Pending and rejected submission files and their review records are retained for as long as reasonably necessary to administer the submission, handle appeals, investigate rights complaints, prevent repeat abuse and meet legal obligations. Approved files may remain in the public catalogue under the applicable publishing or distribution permission. You may contact HTE to request access or deletion, subject to rights disputes, legal retention requirements and any separate agreement governing an approved release.</p>
 <h2>8. Account deletion and your choices</h2>
 <p>You can request deletion of your High-Tech Entertainment app account and associated personal information. Open the <a href="./account-deletion.html">Account Deletion page</a> and follow the instructions. You can also reach the website contact form at <a href="https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/#contact" rel="noopener noreferrer">High-Tech Entertainment official website</a>. We may ask you to verify that you control the account before processing a request. Some information may be retained where the law requires it or where it is necessary for legitimate security or legal purposes.</p>
 <p>Do not send your password when requesting deletion.</p>

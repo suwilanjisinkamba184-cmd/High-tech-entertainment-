@@ -64,7 +64,7 @@ const metaSeed='Watch '+video.title+(video.artist?' by '+video.artist:'')+' on H
 const metaDescription=metaSeed.length>140?metaSeed.slice(0,137).replace(/\s+\S*$/,'').trim()+'…':metaSeed;
 const seoTitle=(video.title.length>37?video.title.slice(0,34).trimEnd()+'…':video.title)+' | HTE Video';
 const sourceLabel=isYoutube?'YouTube':directVideo?'HTE-hosted video':String(video.source_platform||'External source');
-const schema=videoThumbnail&&publishedDate&&(embedUrl||directVideo)?{'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':fullDescription||metaDescription,'thumbnailUrl':[videoThumbnail],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'hte-universe-logo.jpg'}}}:null;
+const schema=videoThumbnail&&publishedDate&&(embedUrl||directVideo)?{'@context':'https://schema.org','@type':'VideoObject','name':video.title,'description':fullDescription||metaDescription,'thumbnailUrl':[videoThumbnail],'uploadDate':publishedDate,'embedUrl':embedUrl||undefined,'contentUrl':directVideo?source:undefined,'url':canonical,'publisher':{'@type':'Organization','name':'High-Tech Entertainment','logo':{'@type':'ImageObject','url':site+'images/brand/hte-universe-official-logo.webp'}}}:null;
 const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/>/g,'\\u003e').replace(/&/g,'\\u0026'):'';
 ---
 <SiteLayout title={seoTitle} description={metaDescription} canonical={canonical} image={image} imageAlt={video.title+' video thumbnail'} loadFonts={true}>
@@ -74,7 +74,7 @@ const schemaJson=schema?JSON.stringify(schema).replace(/</g,'\\u003c').replace(/
     <section class="hero">
       <div class="player-column">
         {embedUrl?<div class="youtube-player-shell"><div id="hte-youtube-player" class="video-player" data-video-id={youtubeId} data-video-title={video.title} aria-label={'YouTube player: '+video.title}></div><p class="youtube-player-status" id="hte-youtube-player-status" role="status" aria-live="polite">Loading YouTube player…</p></div>
-        :directVideo?<><div class="hte-video-frame"><video class="video-player" controls playsinline preload="metadata" poster={image}><source src={source} type={videoMimeType||undefined}/>Your browser does not support HTML video.</video>{video.source_platform==='upload'&&<img class="hte-video-watermark" src={base+'hte-universe-logo.jpg'} alt="" aria-hidden="true"/>}</div><a class="video-source-link" href={source} target="_blank" rel="noopener noreferrer">Open original video ↗</a></>
+        :directVideo?<><div class="hte-video-frame"><video class="video-player" controls playsinline preload="metadata" poster={image}><source src={source} type={videoMimeType||undefined}/>Your browser does not support HTML video.</video>{video.source_platform==='upload'&&<img class="hte-video-watermark" src={base+'images/brand/hte-universe-official-logo.webp'} alt="" aria-hidden="true"/>}</div><a class="video-source-link" href={source} target="_blank" rel="noopener noreferrer">Open original video ↗</a></>
         :<div class="video-unavailable"><p>This video is not currently playable here.</p>{source&&<a href={source} target="_blank" rel="noopener noreferrer">Open the original source ↗</a>}<a href={base+'videos/'}>Browse the video library ↗</a></div>}
       </div>
       <div class="video-copy">

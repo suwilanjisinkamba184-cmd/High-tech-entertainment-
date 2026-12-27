@@ -1,4 +1,4 @@
-name: Sync complete artist catalogues
+name: Queue artist channel uploads for Founder review
 
 on:
   workflow_dispatch:

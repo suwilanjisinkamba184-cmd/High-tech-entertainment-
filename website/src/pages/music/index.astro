@@ -1,13 +1,13 @@
 ---
 import SiteLayout from '../../layouts/SiteLayout.astro';
-import PublicCatalogue from '~/components/PublicCatalogue';
+import PublicCatalogue from '@/components/PublicCatalogue';
 import PublicPageNav from '../../components/PublicPageNav.astro';
 import rawSeo from '../../data/public-seo.json';
 import { slugify } from '../../lib/slugify';
 type ArtistRecord={id:string;name:string;bio?:string};
 type ReleaseRecord={id:string;title:string;release_date?:string};
 type TrackRecord={id:string;artist_id?:string;title:string;artist?:string;genre?:string};
-type VideoRecord={id:string;title:string;artist?:string};
+type VideoRecord={id:string;artist_id?:string;title:string;artist?:string};
 const catalogue=rawSeo as unknown as {artists:ArtistRecord[];releases:ReleaseRecord[];tracks:TrackRecord[];videos:VideoRecord[]};
 const normalizeArtistName=(value:string|undefined)=>String(value||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const creditedArtistNames=(value:string|undefined)=>String(value||'').split(/\s*(?:,|&|\+|\bft\.?|\bfeat\.?|\bfeaturing\b)\s*/i).map(normalizeArtistName).filter(Boolean);
@@ -16,7 +16,7 @@ const artistHasPublicContent=(artist:ArtistRecord)=>{
   const bio=String(artist.bio||'').trim();
   const meaningfulBio=bio.length>=80&&!/^(?:official )?artist profile on HTE Universe\b/i.test(bio)&&!/^discover .+ on HTE Universe\. Explore published music and official updates from High-Tech Entertainment\.?$/i.test(bio);
   const hasTrack=(catalogue.tracks||[]).some(track=>String(track.artist_id||'')===String(artist.id)||normalizeArtistName(track.artist)===name||creditedArtistNames(track.artist).includes(name));
-  const hasVideo=(catalogue.videos||[]).some(video=>normalizeArtistName(video.artist)===name||creditedArtistNames(video.artist).includes(name));
+  const hasVideo=(catalogue.videos||[]).some(video=>String(video.artist_id||'')===String(artist.id)||(!video.artist_id&&(normalizeArtistName(video.artist)===name||creditedArtistNames(video.artist).includes(name))));
   return meaningfulBio||hasTrack||hasVideo;
 };
 const featuredArtists=(catalogue.artists||[]).filter(artistHasPublicContent).slice(0,8);
@@ -39,7 +39,7 @@ const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertai
       <div class="discovery-group"><p class="eyebrow">LATEST RELEASES</p><h2>Browse official releases</h2><ul>{featuredReleases.map(release=><li><a href={base+'releases/'+encodeURIComponent(String(release.id))+'-'+slugify(release.title,'release')+'/'}>{release.title}</a>{release.release_date?' · '+release.release_date:''}</li>)}</ul></div>
       <div class="discovery-group"><p class="eyebrow">TRACK CATALOGUE</p><h2>Find individual tracks</h2><ul>{featuredTracks.map(track=><li><a href={base+'tracks/'+encodeURIComponent(String(track.id))+'-'+slugify(track.title,'track')+'/'}>{track.title}</a>{track.artist?' · '+track.artist:''}{track.genre?' · '+track.genre:''}</li>)}</ul></div>
     </section>
-    <PublicCatalogue client:load base={base} logoSrc={base + "hte-universe-logo.jpg"} />
+    <PublicCatalogue client:load base={base} logoSrc={base + "images/brand/hte-universe-official-logo.webp"} />
   </main>
 </SiteLayout>
 <style>

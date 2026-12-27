@@ -1,7 +1,7 @@
 {
   "_comment": "Controls scripts/youtube_zambian_sync.py. Edit freely; no code changes needed.",
   "supabase_url": "https://wqrxacjbsldbnoekbkbf.supabase.co",
-  "publish_immediately": true,
+  "publish_immediately": false,
   "max_posts_per_run": 20,
   "lookback_days": 45,
   "region_code": "ZM",
@@ -36,6 +36,6 @@
     "Zed music new release",
     "Zambian artist official music video"
   ],
-  "catalogue_sync": "Each configured YouTube channel is synced into a published artist profile, tracks, and videos.",
+  "catalogue_sync": "New artist profiles, tracks, and videos are imported as unpublished drafts for Founder review. Existing publication states are preserved.",
   "catalogue_sync_revision": 7
 }

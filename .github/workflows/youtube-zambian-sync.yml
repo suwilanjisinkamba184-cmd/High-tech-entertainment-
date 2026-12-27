@@ -1,4 +1,4 @@
-name: Sync official HTE YouTube uploads
+name: Queue official HTE YouTube uploads for Founder review
 
 on:
   schedule:

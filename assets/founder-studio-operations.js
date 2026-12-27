@@ -11,10 +11,10 @@ function init(tableBody){
  table.dataset.hteTools='ready';
  const wrap=table.closest('.admin-table-wrap')||table.parentElement;
  const toolbar=document.createElement('div');toolbar.className='hte-table-tools';
- const search=document.createElement('input');search.type='search';search.className='hte-table-search';search.placeholder='Search '+tableBody.dataset.hteLabel.toLowerCase()+'…';search.setAttribute('aria-label','Search '+tableBody.dataset.hteLabel);
+ let search=document.querySelector('[data-table-search=\"'+tableBody.id+'\"]');if(!search){search=document.createElement('input');search.type='search';search.className='hte-table-search';search.placeholder='Search '+tableBody.dataset.hteLabel.toLowerCase()+'…';search.setAttribute('aria-label','Search '+tableBody.dataset.hteLabel);toolbar.append(search);}
  const count=document.createElement('span');count.className='hte-table-count';count.setAttribute('aria-live','polite');
  const exportButton=document.createElement('button');exportButton.type='button';exportButton.className='btn hte-table-export';exportButton.textContent='Export CSV';
- toolbar.append(search,count,exportButton);wrap.parentElement.insertBefore(toolbar,wrap);
+ toolbar.append(count,exportButton);wrap.parentElement.insertBefore(toolbar,wrap);
  const rows=()=>[...tableBody.querySelectorAll('tr')].filter(row=>row.querySelector('td')&&!row.querySelector('td[colspan]'));
  const headers=[...table.querySelectorAll('thead th')].map(th=>th.innerText.trim());const dataCols=headers.length&&/actions/i.test(headers[headers.length-1])?headers.length-1:headers.length;
  const rowText=row=>[...row.querySelectorAll('td')].slice(0,dataCols).map(cell=>cell.innerText).join(' ').toLocaleLowerCase();

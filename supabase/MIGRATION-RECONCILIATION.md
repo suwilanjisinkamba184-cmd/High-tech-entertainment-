@@ -1,16 +1,18 @@
 # Supabase migration reconciliation inventory
 
 **Project:** `wqrxacjbsldbnoekbkbf`  
-**Audit date:** 2026-11-21  
-**Live migration ledger:** 53 records  
-**Repository formal migrations:** 62 files  
-**Live version coverage:** 53/53 versions represented
+**Audit date:** 2026-12-02  
+**Live migration ledger:** 57 records  
+**Repository formal migrations:** 62 numbered files (+ one non-standard SQL file)  
+**Live version coverage:** 53/57 exact-version matches; four live-only versions map to source equivalents under alternate timestamps
 
 ## Status
 
-All 53 live migration versions now have a corresponding source file in `supabase/migrations/`. However, this is **source coverage, not yet a clean-replay certification**. Several early migrations were reconstructed from live catalog metadata, and several related migrations are intentionally consolidated into one source file with no-op version markers. Those files must be tested in chronological order against a clean temporary Supabase database before this is considered fully reproducible.
+The repository contains 62 numbered migration files. The live Supabase ledger contains 57 versions: 53 match source filenames exactly, while four live-only version IDs correspond to source migrations recorded under different timestamps. This is **version reconciliation, not yet a clean-replay certification**. Several early migrations were reconstructed from live catalog metadata, and several related migrations are intentionally consolidated into one source file with no-op version markers.
 
-Do not reset or replay the production database. The production project already records all 53 versions, so matching files should be skipped by version. The live project also contains an empty legacy `public.public` table with RLS enabled and no application-code references; it is intentionally excluded from the clean application schema baseline. The nine additional files comprise two deprecated no-op version markers and seven pending migrations/hardening changes.
+The 2026-12-02 read-only audit verified the resulting live objects for the four alternate-version migrations: the client privilege grants match the source, the contact rate-limit function has the expected empty search path, and the Founder-only content policies are present. The atomic download quota function and request_nonce column are present, but the unique request_nonce index expected by the source migration is missing. The live download-jobs table currently has zero rows and no duplicate nonces, so that index can be added safely after clean-replay validation.
+
+Do not reset or replay the production database. The live project also contains an empty legacy `public.public` table with RLS enabled and no application-code references; it is intentionally excluded from the clean application schema baseline. The additional source files are classified below as already-applied effects, alternate-version equivalents, no-op markers, or the one remaining index action. No production migration was applied during this audit.
 
 | Live version | Live migration name | Source file | Recovery method |
 |---|---|---|---|
@@ -68,24 +70,42 @@ Do not reset or replay the production database. The production project already r
 | `20261121161222` | `hte_download_jobs_track_idx_and_contact_select_policy_20261121` | `supabase/migrations/20261121161222_hte_download_jobs_track_idx_and_contact_policy_20261121.sql` | Copied from supplemental SQL |
 | `20261121162206` | `hte_download_jobs_service_role_policy_20261121` | `supabase/migrations/20261121162206_hte_download_jobs_service_role_policy_20261121.sql` | Copied from supplemental SQL |
 
-## Additional source files not in the live 53-version ledger
+## Current source-only and alternate-version reconciliation (2026-12-02)
 
-- `20261109090000_hte_ai_marketing_agent.sql` and `20261109093000_hte_marketing_created_by_idx.sql` are deprecated no-op markers. Their DDL is represented by the exact live-version files `20261108230111` and `20261108230316`.
-- The following seven migrations are pending and must be validated before production application:
-  - `supabase/migrations/20261107090000_founder_only_content_writes.sql` (recovered manual DDL already active in production; safe to replay to record it formally)
-  - `supabase/migrations/20261120103000_shared_video_catalogue_sources.sql`
-  - `supabase/migrations/20261120_member_booking_history.sql`
-  - `supabase/migrations/20261121140000_backfill_native_video_download_urls.sql`
-  - `supabase/migrations/20261121170000_hte_atomic_download_quota.sql`
-  - `supabase/migrations/20261121173000_hte_revoke_excess_client_table_privileges.sql`
-  - `supabase/migrations/20261121204500_hte_contact_rate_limit_search_path.sql`
+The exact comparison found nine source-only numbered files, four live-only version IDs, and one non-standardly named SQL file. The following live checks were read-only; no migration was executed.
+
+| Repository file | Live version/effect | Verification | Current action |
+|---|---|---|---|
+| `20261107090000_founder_only_content_writes.sql` | Founder-only content write policies | The expected Founder/admin policy set is present on `artists`, `releases`, `tracks` and `videos`; the source file documents recovered manual DDL. | Effect already present; do not replay merely to repair the ledger. |
+| `20261109090000_hte_ai_marketing_agent.sql` | No-op marker | Its DDL is represented by live version `20261108230111`. | Deprecated marker; do not apply as a second DDL migration. |
+| `20261109093000_hte_marketing_created_by_idx.sql` | No-op marker | Its DDL is represented by live version `20261108230316`. | Deprecated marker; do not apply as a second DDL migration. |
+| `20261120103000_shared_video_catalogue_sources.sql` | Shared video source metadata | The live `videos` table has `youtube_id`, `youtube_channel_id`, `source_platform`, `download_url` and `published_at`; `videos_youtube_id_key` and `videos_published_created_at_idx` exist. | Resulting schema effect is present; no missing column/index action identified. |
+| `20261121140000_backfill_native_video_download_urls.sql` | Native video download URL backfill | The live query found zero eligible native uploads with a missing `download_url`. | No-op on the current data set; no production backfill needed now. |
+| `20261121170000_hte_atomic_download_quota.sql` | Live version `20261122104533` | The `request_nonce` column, status constraint, expiry index and quota function are present. The expected unique index `hte_download_jobs_request_nonce_key` is absent; only a non-unique request-nonce index exists. The table has zero rows and zero duplicate nonce groups. | **Outstanding database action:** add the unique request-nonce index through the existing migration after clean-replay validation and explicit production approval. The Edge Function already maps duplicate-key error `23505` to HTTP 409. |
+| `20261121173000_hte_revoke_excess_client_table_privileges.sql` | Live version `20261122104538` | Effective `anon` and `authenticated` table privileges match the intended least-privilege grants/revokes for the audited tables. | Equivalent live-only version; no additional privilege change identified. |
+| `20261121204500_hte_contact_rate_limit_search_path.sql` | Live version `20261122104543` | `public.hte_contact_rate_limit` has the expected empty `search_path` configuration. | Equivalent live-only version; no additional function change identified. |
+| `20261121230000_hte_founder_only_content_writes.sql` | Live version `20261122104548` | The Founder-only write policy set is present in the live catalogue tables. | Equivalent live-only version; no additional policy change identified. |
+
+### Live-only version IDs
+
+| Live ledger version | Corresponding repository source file | Reconciliation result |
+|---|---|---|
+| `20261122104533` | `20261121170000_hte_atomic_download_quota.sql` | Function/table effects match apart from the missing unique nonce index. |
+| `20261122104538` | `20261121173000_hte_revoke_excess_client_table_privileges.sql` | Effective table privileges verified. |
+| `20261122104543` | `20261121204500_hte_contact_rate_limit_search_path.sql` | Function search-path configuration verified. |
+| `20261122104548` | `20261121230000_hte_founder_only_content_writes.sql` | Founder-only policy effects verified. |
+
+### Non-standard migration file
+
+`20261120_member_booking_history.sql` does not use the 14-digit migration version format. Its intended member booking-history read policy is already present on `contact_messages`. Keep this file out of automated migration replay until it is either normalized into a properly versioned migration or retired as an already-applied manual change.
 
 ## Required validation before sign-off
 
 1. Create a clean temporary Supabase branch/database.
-2. Apply all 62 formal migration files in numeric-version order, including the two deprecated no-op markers and the recovered Founder policy migration.
-3. Compare tables, columns, constraints, indexes, functions, triggers, policies, grants, storage buckets and realtime publication against the live project.
-4. Run the SQL assertions in `supabase/tests/htesecurity_privilege_tests.sql` and `supabase/tests/htedownloadquota_tests.sql`.
-5. Verify all seven pending migrations on the temporary branch before applying any to production.
+2. Replay the 62 numbered migration files in numeric order and resolve the non-standard booking-history file before treating the directory as fully reproducible.
+3. Verify that `20261121170000_hte_atomic_download_quota.sql` creates `hte_download_jobs_request_nonce_key`; confirm the duplicate-nonce preflight remains clear.
+4. Compare tables, columns, constraints, indexes, functions, triggers, policies, grants, storage buckets and realtime publication against the live project.
+5. Run the SQL assertions in `supabase/tests/htesecurity_privilege_tests.sql` and `supabase/tests/htedownloadquota_tests.sql`.
+6. Only after the clean replay and review pass, request explicit approval before applying the missing unique index migration to production.
 
-The inventory must not be treated as proof that the consolidated/reconstructed SQL is identical to the original manual migration statements.
+The inventory must not be treated as proof that the consolidated/reconstructed SQL is byte-for-byte identical to the original manual migration statements.
