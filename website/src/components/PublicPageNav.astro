@@ -1,0 +1,20 @@
+---
+const { base = '/', active = 'home' } = Astro.props;
+const links = [
+  { label: 'Home', href: base, key: 'home' },
+  { label: 'Music', href: base + 'music/', key: 'music' },
+  { label: 'Videos', href: base + 'videos/', key: 'videos' },
+  { label: 'Artists', href: base + 'music/#artists', key: 'artists' },
+  { label: 'Bookings', href: base + 'bookings/', key: 'bookings' },
+];
+---
+<header class="hte-media-nav">
+  <a class="hte-media-brand" href={base} aria-label="HTE Universe home">
+    <img src={base + 'hte-universe-logo.jpg'} alt="HTE Universe" width="42" height="42" />
+    <span><strong>HTE UNIVERSE</strong><small>HIGH-TECH ENTERTAINMENT</small></span>
+  </a>
+  <nav class="hte-media-links" aria-label="Main navigation">
+    {links.map(link => <a href={link.href} class:list={{ active: active === link.key }} aria-current={active === link.key ? 'page' : undefined}>{link.label}</a>)}
+  </nav>
+  <a class="hte-media-cta" href={base + 'bookings/'}>Book a session <span aria-hidden="true">↗</span></a>
+</header>

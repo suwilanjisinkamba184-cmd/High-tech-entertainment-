@@ -1,0 +1,102 @@
+name: Backfill Will Scott ZM YouTube catalogue
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/functions/backfill-will-scott/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/backfill-will-scott.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/functions/backfill-will-scott/**'
+      - 'supabase/config.toml'
+      - '.github/workflows/backfill-will-scott.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hte-will-scott-zm-backfill
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    if: ${{ github.event_name == 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Validate Edge Function
+        run: deno check --config supabase/functions/backfill-will-scott/deno.json supabase/functions/backfill-will-scott/index.ts
+
+  deploy-and-backfill:
+    if: ${{ github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_ID: wqrxacjbsldbnoekbkbf
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Deploy artist-specific Edge Function
+        run: supabase functions deploy backfill-will-scott --project-ref "$SUPABASE_PROJECT_ID" --no-verify-jwt
+      - name: Backfill all eligible public music uploads
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          const config = readFileSync('supabase-config.js', 'utf8');
+          const url = config.match(/url:\s*'([^']+)'/)?.[1];
+          const key = config.match(/publishableKey:\s*'([^']+)'/)?.[1];
+          if (!url || !key) throw new Error('Supabase public client configuration is missing.');
+          if (!process.env.SUPABASE_ACCESS_TOKEN) throw new Error('SUPABASE_ACCESS_TOKEN secret is not configured.');
+          const endpoint = url.replace(/\/$/, '') + '/functions/v1/backfill-will-scott';
+          let pageToken = '';
+          let page = 0;
+          let importedVideos = 0;
+          let importedTracks = 0;
+          let scanned = 0;
+          while (page < 100) {
+            const response = await fetch(endpoint, {
+              method: 'POST',
+              headers: {
+                apikey: key,
+                Authorization: 'Bearer ' + key,
+                'x-supabase-access-token': process.env.SUPABASE_ACCESS_TOKEN,
+                'Content-Type': 'application/json'
+              },
+              body: JSON.stringify({ action: 'backfill', page_token: pageToken || undefined })
+            });
+            const result = await response.json();
+            if (!response.ok || result.success !== true) {
+              throw new Error(result.error || 'Backfill failed with HTTP ' + response.status);
+            }
+            page += 1;
+            importedVideos += Number(result.importedVideos || 0);
+            importedTracks += Number(result.importedTracks || 0);
+            scanned += Number(result.scanned || 0);
+            console.log(JSON.stringify({
+              page,
+              scanned: result.scanned,
+              eligible: result.eligible,
+              importedVideos: result.importedVideos,
+              importedTracks: result.importedTracks,
+              done: result.done
+            }));
+            if (result.done) {
+              console.log(JSON.stringify({ complete: true, pages: page, scanned, importedVideos, importedTracks }));
+              process.exit(0);
+            }
+            pageToken = result.nextPageToken;
+            if (!pageToken) throw new Error('YouTube returned no continuation token before completion.');
+          }
+          throw new Error('Safety stop: reached 100 pages. Re-run the workflow to continue from a future cursor if needed.');
+          NODE
