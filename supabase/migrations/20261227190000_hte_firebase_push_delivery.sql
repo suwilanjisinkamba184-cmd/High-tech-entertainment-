@@ -13,6 +13,23 @@ CREATE TABLE IF NOT EXISTS public.hte_device_tokens (
   last_seen_at timestamptz NOT NULL DEFAULT now()
 );
 
+CREATE TABLE IF NOT EXISTS public.hte_notification_delivery_audit (
+  id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  actor_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  target_user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  target_type text NOT NULL CHECK (target_type IN ('user','broadcast')),
+  category text NOT NULL CHECK (category IN ('release','account','announcement')),
+  push_sent integer NOT NULL DEFAULT 0 CHECK (push_sent >= 0),
+  push_failed integer NOT NULL DEFAULT 0 CHECK (push_failed >= 0),
+  status text NOT NULL CHECK (status IN ('sent','not_configured','failed')),
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS hte_notification_delivery_audit_created_idx
+  ON public.hte_notification_delivery_audit(created_at DESC);
+ALTER TABLE public.hte_notification_delivery_audit ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.hte_notification_delivery_audit FROM PUBLIC, anon, authenticated;
+GRANT INSERT, SELECT ON public.hte_notification_delivery_audit TO service_role;
+
 CREATE INDEX IF NOT EXISTS hte_device_tokens_user_idx
   ON public.hte_device_tokens(user_id) WHERE char_length(token) > 0;
 

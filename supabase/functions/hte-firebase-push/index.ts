@@ -133,6 +133,13 @@ Deno.serve(async (req) => {
 
   const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT_JSON") || "";
   if (!serviceAccountJson) {
+    await admin.from("hte_notification_delivery_audit").insert({
+      actor_user_id: userData.user.id,
+      target_user_id: targetUserId,
+      target_type: targetUserId ? "user" : "broadcast",
+      category,
+      status: "not_configured",
+    });
     return json({ success: true, in_app_saved: true, push_sent: 0, push_status: "firebase_admin_not_configured" }, 202);
   }
 
@@ -179,18 +186,26 @@ Deno.serve(async (req) => {
       }
     }
 
-    await admin.schema("private").from("hte_admin_audit_log").insert({
+    await admin.from("hte_notification_delivery_audit").insert({
       actor_user_id: userData.user.id,
-      action: "notification.send",
-      target_type: "push",
-      target_id: targetUserId || "broadcast",
-      outcome: failed > 0 ? "failed" : "success",
-      metadata: { sent, failed, category },
+      target_user_id: targetUserId,
+      target_type: targetUserId ? "user" : "broadcast",
+      category,
+      push_sent: sent,
+      push_failed: failed,
+      status: failed > 0 ? "failed" : "sent",
     });
 
     return json({ success: true, in_app_saved: true, push_sent: sent, push_failed: failed });
   } catch (error) {
     console.error("HTE Firebase push delivery failed", error);
+    await admin.from("hte_notification_delivery_audit").insert({
+      actor_user_id: userData.user.id,
+      target_user_id: targetUserId,
+      target_type: targetUserId ? "user" : "broadcast",
+      category,
+      status: "failed",
+    });
     return json({ success: true, in_app_saved: true, push_sent: 0, push_status: "delivery_failed" }, 202);
   }
 });
