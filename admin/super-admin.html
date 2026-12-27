@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#08090c">
+  <meta name="robots" content="noindex,nofollow,noarchive">
+  <title>HTE Universe · Super Admin Centre</title>
+  <link rel="icon" type="image/jpeg" href="../hte-universe-logo.jpg">
+  <link rel="stylesheet" href="../assets/super-admin.css?v=20261227-1">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body class="super-admin-page">
+  <header class="sa-topbar">
+    <a class="sa-brand" href="../" aria-label="HTE Universe home">
+      <img src="../hte-universe-logo.jpg" alt="HTE Universe">
+      <span><strong>HTE UNIVERSE</strong><small>SUPER ADMIN CENTRE</small></span>
+    </a>
+    <div class="sa-top-actions">
+      <span class="sa-private"><i></i> PRIVATE · OWNER ONLY</span>
+      <a href="./" class="sa-link">Founder Studio</a>
+      <button id="sa-signout" class="sa-button sa-quiet" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main class="sa-shell">
+    <section id="sa-login" class="sa-login">
+      <p class="sa-kicker">HTE UNIVERSE / CONTROL ROOM</p>
+      <h1>Super Admin Centre</h1>
+      <p class="sa-muted">A separate owner-only control surface. Sign in with the authorised owner account.</p>
+      <form id="sa-login-form" class="sa-login-form">
+        <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button class="sa-button sa-primary" type="submit">Verify owner access</button>
+        <p id="sa-login-status" class="sa-status" role="status" aria-live="polite"></p>
+      </form>
+      <p class="sa-security-note">UI visibility is not the security boundary. The owner role is checked by Supabase and again by every privileged server operation.</p>
+    </section>
+
+    <section id="sa-denied" class="sa-denied" hidden>
+      <p class="sa-kicker">ACCESS RESTRICTED</p>
+      <h1>Owner access required</h1>
+      <p id="sa-denied-message">This console is available only to the designated HTE owner.</p>
+      <a href="./" class="sa-button sa-quiet">Return to Founder Studio</a>
+    </section>
+
+    <section id="sa-console" hidden>
+      <div class="sa-heading">
+        <div><p class="sa-kicker">OWNER WORKSPACE</p><h1>Platform control</h1><p class="sa-muted">Manage accounts and platform controls without impersonating users or exposing credentials.</p></div>
+        <div class="sa-owner-chip"><span class="sa-owner-dot"></span><span><strong>OWNER VERIFIED</strong><small id="sa-owner-email">Authenticated session</small></span></div>
+      </div>
+      <div id="sa-global-status" class="sa-status sa-global-status" role="status" aria-live="polite"></div>
+
+      <nav class="sa-tabs" aria-label="Super Admin sections">
+        <button class="active" data-sa-tab="users" type="button">Users</button>
+        <button data-sa-tab="features" type="button">Feature controls</button>
+        <button data-sa-tab="errors" type="button">Errors</button>
+        <button data-sa-tab="audit" type="button">Audit log</button>
+        <button data-sa-tab="payments" type="button">Payments</button>
+      </nav>
+
+      <section class="sa-panel" data-sa-view="users">
+        <div class="sa-section-head"><div><p class="sa-kicker">01 / USER DIRECTORY</p><h2>All platform users</h2><p class="sa-muted">Search by email or display name. Results are paginated.</p></div><button id="sa-refresh-users" class="sa-button sa-quiet" type="button">Refresh</button></div>
+        <div class="sa-toolbar"><input id="sa-user-search" type="search" placeholder="Search users by email or name" aria-label="Search users"><span id="sa-user-count" class="sa-muted">Loading users…</span></div>
+        <div class="sa-table-wrap"><table class="sa-table"><thead><tr><th>User</th><th>Signed up</th><th>Last login</th><th>Plan</th><th>Access</th><th>Actions</th></tr></thead><tbody id="sa-users"><tr><td colspan="6" class="sa-empty">Loading the secure user directory…</td></tr></tbody></table></div>
+        <div class="sa-pagination"><button id="sa-prev" class="sa-button sa-quiet" type="button" disabled>Previous</button><span id="sa-page-label" class="sa-muted">Page 1</span><button id="sa-next" class="sa-button sa-quiet" type="button" disabled>Next</button></div>
+        <aside id="sa-preview" class="sa-preview" hidden aria-live="polite"></aside>
+      </section>
+
+      <section class="sa-panel" data-sa-view="features" hidden>
+        <div class="sa-section-head"><div><p class="sa-kicker">02 / PLATFORM SWITCHES</p><h2>Feature controls</h2><p class="sa-muted">Changes require a reason and are written to the protected audit log.</p></div><button id="sa-refresh-features" class="sa-button sa-quiet" type="button">Refresh</button></div>
+        <div id="sa-features" class="sa-feature-list"><p class="sa-empty">Loading feature flags…</p></div>
+      </section>
+
+      <section class="sa-panel" data-sa-view="errors" hidden>
+        <div class="sa-section-head"><div><p class="sa-kicker">03 / DIAGNOSTICS</p><h2>Errors and affected users</h2><p class="sa-muted">Only sanitised error reports are shown. No passwords, tokens or stack traces are collected.</p></div><button id="sa-refresh-errors" class="sa-button sa-quiet" type="button">Refresh</button></div>
+        <div id="sa-errors" class="sa-event-list"><p class="sa-empty">Loading error events…</p></div>
+        <p class="sa-footnote">This panel will remain empty until application clients are wired to submit error events to the protected reporting endpoint.</p>
+      </section>
+
+      <section class="sa-panel" data-sa-view="audit" hidden>
+        <div class="sa-section-head"><div><p class="sa-kicker">04 / ACCOUNTABILITY</p><h2>Administrative change log</h2><p class="sa-muted">A chronological record of owner actions.</p></div><button id="sa-refresh-audit" class="sa-button sa-quiet" type="button">Refresh</button></div>
+        <div id="sa-audit" class="sa-event-list"><p class="sa-empty">Loading audit events…</p></div>
+      </section>
+
+      <section class="sa-panel" data-sa-view="payments" hidden>
+        <div class="sa-section-head"><div><p class="sa-kicker">05 / PAYMENTS</p><h2>Refund controls</h2><p class="sa-muted">Payment operations are intentionally unavailable until a real provider and transaction source are verified.</p></div></div>
+        <div class="sa-unavailable"><strong>Refund integration not connected</strong><p>No payment/refund transaction table or verified payment-provider API was found in the current HTE backend. No simulated refund button is provided. This section can be enabled after the provider, transaction lookup, refund permissions and idempotency rules are confirmed.</p></div>
+      </section>
+      <p class="sa-footer-note">Read-only user preview only · No session impersonation · No production database reset · Every privileged server action checks owner access.</p>
+    </section>
+  </main>
+
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0"></script>
+  <script defer src="../supabase-config.js"></script>
+  <script defer src="../assets/super-admin.js?v=20261227-1"></script>
+</body>
+</html>
