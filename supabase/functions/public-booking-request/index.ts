@@ -86,24 +86,20 @@ Deno.serve(async (req: Request) => {
   const secretKeysRaw = Deno.env.get("SUPABASE_SECRET_KEYS");
   if (!supabaseUrl || !secretKeysRaw) return response({ error: "Booking service is not configured." }, 503, origin);
 
-  const clientIp = req.headers.get("cf-connecting-ip") ||
-    req.headers.get("x-real-ip") ||
-    (req.headers.get("x-forwarded-for") || "").split(",")[0].trim();
-  if (!clientIp) return response({ error: "Unable to verify the request source. Please retry later." }, 503, origin);
-
   try {
     const secretKeys = JSON.parse(secretKeysRaw);
     const serviceKey = secretKeys.default;
     if (!serviceKey) return response({ error: "Booking service is not configured." }, 503, origin);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp));
-    const ipHash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
+    // Hash the validated contact email with the server secret; never trust proxy IP headers.
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(serviceKey + ":email:" + email));
+    const rateKeyHash = Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, "0")).join("");
     const { data: withinLimit, error: rateError } = await admin.rpc("hte_consume_booking_notification_limit", {
-      _ip_hash: ipHash, _max_requests: 5, _window_seconds: 900,
+      _ip_hash: rateKeyHash, _max_requests: 5, _window_seconds: 900,
     });
     if (rateError) throw rateError;
-    if (withinLimit !== true) return response({ error: "Too many booking requests from this network. Please wait 15 minutes and try again." }, 429, origin);
+    if (withinLimit !== true) return response({ error: "Too many booking requests from this email address. Please wait 15 minutes and try again." }, 429, origin);
 
     const subject = "Booking request — " + service;
     const message = [
