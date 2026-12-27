@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "759129713478",
+    "project_id": "high-tech-a88c7",
+    "storage_bucket": "high-tech-a88c7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:759129713478:android:48a9b7e57991a81b429347",
+        "android_client_info": {
+          "package_name": "com.hightechentertainment.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyA-a4g8UpxcDjSeCbVa-C3H2tbx2-0pNag"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
