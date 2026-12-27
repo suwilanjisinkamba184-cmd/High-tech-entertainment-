@@ -83,7 +83,9 @@ jobs:
           grep -q 'createRemoteJWKSet' supabase/functions/hte-download-delivery/index.ts
           grep -q 'TRUSTED_CLEANUP_WORKFLOW' supabase/functions/hte-download-delivery/index.ts
           grep -q 'hte_create_download_job' supabase/functions/hte-download-delivery/index.ts
-          grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'req.headers.get("cf-connecting-ip")' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'normalizeTrustedClientIp' supabase/functions/hte-download-delivery/index.ts
+          grep -q 'if (!clientIp)' supabase/functions/hte-download-delivery/index.ts
           grep -q 'request_nonce' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'request.cf?.connectingIP' cloudflare/workers/hte-download-gateway/src/index.js
           ! grep -q 'cf-connecting-ip' cloudflare/workers/hte-download-gateway/src/index.js
