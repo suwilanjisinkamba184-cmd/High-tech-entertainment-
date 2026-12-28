@@ -422,7 +422,7 @@ def main() -> int:
         raise SystemExit("SUPABASE_SERVICE_ROLE_KEY is not set. See docs/YOUTUBE-AUTOMATION.md.")
 
     max_posts = args.limit if args.limit is not None else int(config.get("max_posts_per_run", 8))
-    publish = bool(config.get("publish_immediately", True)) and not args.draft
+    publish = bool(config.get("publish_immediately", False)) and not args.draft
     min_seconds = int(config.get("min_duration_seconds", 60))
     max_seconds = int(config.get("max_duration_seconds", 900))
     lookback_days = int(config.get("lookback_days", 21))

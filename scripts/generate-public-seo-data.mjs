@@ -45,7 +45,7 @@ async function fetchPublic(table, select, filters = {}) {
   }
   return allRows.map(row => {
     const clean = {};
-    for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at','created_at']) {
+    for (const field of ['id','artist_id','name','title','bio','image_url','cover_url','release_date','spotify_url','artist','genre','source_url','source_platform','audio_url','release_id','duration_seconds','video_url','youtube_id','thumbnail_url','description','published_at','created_at','producer_credits','composer_credits','featured_artists','record_label','isrc']) {
       if (typeof row[field] === 'string' || typeof row[field] === 'number') clean[field] = row[field];
     }
     clean.id = String(row.id);
@@ -53,11 +53,25 @@ async function fetchPublic(table, select, filters = {}) {
   });
 }
 
+async function fetchPublicWithOptionalFields(table, preferredSelect, legacySelect, filters = {}) {
+  try {
+    return await fetchPublic(table, preferredSelect, filters);
+  } catch (error) {
+    if (!String(error?.message || '').includes('HTTP 400')) throw error;
+    console.warn('HTE SEO data: optional contributor fields are not available yet; using the compatible catalogue schema.');
+    return await fetchPublic(table, legacySelect, filters);
+  }
+}
+
 const data = {
-  artists: await fetchPublic('artists', 'id,name,bio,image_url,created_at'),
+  artists: await fetchPublic('artists', 'id,name,bio,image_url,youtube_url,spotify_url,created_at'),
   releases: await fetchPublic('releases', 'id,title,release_date,cover_url,spotify_url,created_at'),
-  tracks: await fetchPublic('tracks', 'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'),
-  videos: await fetchPublic('videos', 'id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
+  tracks: await fetchPublicWithOptionalFields(
+    'tracks',
+    'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,producer_credits,composer_credits,featured_artists,record_label,isrc,created_at',
+    'id,title,artist_id,artist,genre,cover_url,source_url,source_platform,audio_url,release_id,duration_seconds,created_at'
+  ),
+  videos: await fetchPublic('videos', 'id,artist_id,title,artist,video_url,source_platform,youtube_id,thumbnail_url,description,published_at,created_at')
 };
 
 // The founder profile and public catalogue are expected production content.

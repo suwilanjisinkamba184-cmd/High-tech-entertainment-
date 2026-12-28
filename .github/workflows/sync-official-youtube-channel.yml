@@ -1,4 +1,4 @@
-name: Sync official and approved HTE artist YouTube channels
+name: Queue official and approved HTE artist YouTube uploads for Founder review
 
 on:
   push:

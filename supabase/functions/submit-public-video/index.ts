@@ -71,8 +71,8 @@ Deno.serve(async (req) => {
   if (!metadataResponse.ok) return reply({ error: "YouTube could not verify this video right now." }, 502);
   const metadata = await metadataResponse.json();
   const item = metadata.items?.[0];
-  if (!item || item.status?.privacyStatus !== "public" || item.snippet?.liveBroadcastContent === "upcoming") {
-    return reply({ error: "Only publicly available YouTube videos can be submitted." }, 422);
+  if (!item || item.status?.privacyStatus !== "public" || item.status?.embeddable !== true || item.snippet?.liveBroadcastContent === "upcoming") {
+    return reply({ error: "Only publicly available YouTube videos that allow embedding can be submitted." }, 422);
   }
 
   const snippet = item.snippet;
@@ -85,7 +85,7 @@ Deno.serve(async (req) => {
     youtube_id: id,
     youtube_channel_id: snippet.channelId || null,
     source_platform: "artist_submission",
-    is_published: true,
+    is_published: false,
     published_at: snippet.publishedAt || new Date().toISOString(),
     download_url: null,
   };
@@ -95,5 +95,5 @@ Deno.serve(async (req) => {
     if (saveError.code === "23505") return reply({ error: "This video is already in the HTE catalogue.", already_exists: true }, 409);
     return reply({ error: "The video could not be added to the catalogue." }, 500);
   }
-  return reply({ success: true, video: saved, message: "Your video is now listed on High-Tech Entertainment." }, 201);
+  return reply({ success: true, video: saved, message: "Your video has been submitted for founder review and will appear after approval." }, 201);
 });
