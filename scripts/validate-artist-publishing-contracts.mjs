@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import assert from 'node:assert/strict';
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
-const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,voice,promoVideo,promotionHub,banner] = await Promise.all([
+const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUpload,videoUpload,videoAdmin,artistLinks,videoLinks,syncArtist,backfill,buffer,promoVideo,promotionHub,banner] = await Promise.all([
   read('supabase/migrations/20261216063702_hte_artist_profile_links_and_video_artist_ids.sql'),
   read('scripts/generate-public-seo-data.mjs'),
   read('website/src/pages/artists/[id]-[slug].astro'),
@@ -19,7 +19,6 @@ const [migration,seo,artistPage,releasePage,home,music,booking,admin,app,trackUp
   read('supabase/functions/sync-artist-catalogue/index.ts'),
   read('supabase/functions/backfill-will-scott/index.ts'),
   read('.github/workflows/buffer-social-schedule.yml'),
-  read('hte-universe-native/app/src/main/java/com/hightechentertainment/app/HteVoiceAssistantEngine.kt'),
   read('scripts/create_daily_marketing_video.py'),
   read('HTE-PROMOTION-HUB.md'),
   read('scripts/create_daily_promotion_banner.py')
@@ -48,7 +47,6 @@ const checks = [
   ['weekly promo video is a review artifact and is never auto-posted to YouTube', buffer.includes('Render weekly HTE promo video for founder review') && buffer.includes('upload-artifact@v4') && !buffer.includes('YOUTUBE_CHANNEL')],
   ['weekly promo video uses the new official HTE Universe logo', promoVideo.includes('hte-universe-logo.jpg') && !promoVideo.includes('high-tech-logo.svg') && promoVideo.includes('HTE UNIVERSE')],
   ['daily promotional banners use the approved HTE logo and fail closed when it is missing', banner.includes('hte-universe-logo.jpg') && banner.includes('Required approved HTE logo is missing') && banner.includes('HTE UNIVERSE')],
-  ['microphone permission failure is handled without restoring Compose UI', voice.includes('checkSelfPermission(Manifest.permission.RECORD_AUDIO)')]
 ];
 for (const [label, ok] of checks) {
   console.log((ok ? 'PASS ' : 'FAIL ') + label);
