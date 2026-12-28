@@ -27,8 +27,9 @@ jobs:
           test -s website/package.json
           test -s website/astro.config.mjs
           test -s website/src/pages/index.astro
-          test -s hte-universe-flutter/assets/brand/hte-universe-official-logo.webp
-          grep -q 'cp "$OFFICIAL_Hte_LOGO" website/public/images/brand/hte-universe-official-logo.webp' scripts/build-website.sh
+          test -s website/public/images/brand/hte-universe-official-logo.webp
+          grep -q 'OFFICIAL_Hte_LOGO="website/public/images/brand/hte-universe-official-logo.webp"' scripts/build-website.sh
+          grep -q 'test -s "$OFFICIAL_Hte_LOGO"' scripts/build-website.sh
           grep -q 'images/brand/hte-universe-official-logo.webp' website/src/pages/index.astro
           ! grep -q 'high-tech-wordmark.svg' website/src/pages/index.astro
           ! grep -q 'high-tech-logo.svg' admin/index.html
