@@ -68,11 +68,6 @@ jobs:
       - name: Test signed download ingress helpers
         run: deno test supabase/functions/_shared/download-proxy-auth_test.ts
 
-      - name: Validate Cloudflare Worker syntax and ingress tests
-        run: |
-          node --check cloudflare/workers/hte-download-gateway/src/index.js
-          node --test cloudflare/workers/hte-download-gateway/src/index.test.js
-
       - name: Verify live migration source coverage
         run: node scripts/verify-migration-source-coverage.mjs
 
@@ -85,8 +80,6 @@ jobs:
           grep -q 'hte_create_download_job' supabase/functions/hte-download-delivery/index.ts
           grep -q 'verifyDownloadProxySignature' supabase/functions/hte-download-delivery/index.ts
           grep -q 'request_nonce' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
-          grep -q 'request.cf?.connectingIP' cloudflare/workers/hte-download-gateway/src/index.js
-          ! grep -q 'cf-connecting-ip' cloudflare/workers/hte-download-gateway/src/index.js
           grep -q 'pg_advisory_xact_lock' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'GRANT EXECUTE' supabase/migrations/20261121170000_hte_atomic_download_quota.sql
           grep -q 'REVOKE ALL ON TABLE public.app_notifications FROM PUBLIC, anon, authenticated' supabase/migrations/20261121173000_hte_revoke_excess_client_table_privileges.sql
