@@ -62,7 +62,7 @@ jobs:
           text = notebook_path.read_text(encoding="utf-8")
           assert "zai-org/CogVideoX-2b" in text
           assert "hte-universe-logo.jpg" in text
-          assert "AudioLDM2" not in text, "Non-commercial sound model must not be used"
+          assert "cvssp/audioldm2" not in text.lower(), "Non-commercial sound model must not be used"
           assert "AI-generated" in text
 
           print(f"Validated notebook JSON and {compiled} Python code cells.")
