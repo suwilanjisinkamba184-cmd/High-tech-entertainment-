@@ -9,11 +9,11 @@ const pillars = [
     {name:'Creative Services & Bookings', detail:'Production, recording, audio engineering and project enquiries.', status:'Available now', href:'services/'},
     {name:'Events', detail:'Event discovery, registration and ticketing.', status:'Planned expansion', href:null},
     {name:'Travel & Tourism', detail:'Discover destinations, accommodation and local experiences.', status:'Planned expansion', href:null},
-    {name:'HTE Connect', detail:'Community, creator and business networking.', status:'Planned expansion', href:null}
+    {name:'HTE Connect', detail:'The connection layer for communities, creators, businesses and HTE Marketplace.', status:'Early development', href:'connect/'}
   ]},
   { id: 'business', number: '02', name: 'HTE Business', description: 'Tools and connections that help African businesses grow.', items: [
     {name:'Business Centre', detail:'Apply for a business profile, digital card and reviewed public listing.', status:'Onboarding open', href:'business/'},
-    {name:'HTE Market', detail:'Seller storefronts, product discovery and shopping enquiries.', status:'Planned expansion', href:null},
+    {name:'HTE Marketplace', detail:'Seller storefronts, product discovery and safer shopping enquiries inside HTE Connect.', status:'Early development', href:'market/'},
     {name:'HTE Services', detail:'Find professionals, request quotations and compare providers.', status:'Planned expansion', href:null},
     {name:'HTE Careers', detail:'Jobs, internships, freelance and remote opportunities.', status:'Planned expansion', href:null},
     {name:'HTE AgriConnect', detail:'Connect farmers, buyers, suppliers and agricultural services.', status:'Planned expansion', href:null}
@@ -45,7 +45,7 @@ const pillars = [
     {pillars.map(p => <section class="pillar" id={p.id}>
       <div class="pillar-heading"><p class="eyebrow">PLATFORM PILLAR {p.number}</p><h2>{p.name}</h2><p>{p.description}</p></div>
       <div class="module-grid">
-        {p.items.map(item => <article class:list={['module-card', item.href ? 'is-live' : 'is-planned']}>
+        {p.items.map(item => <article class:list={['module-card', item.status === 'Available now' || item.status === 'Onboarding open' ? 'is-live' : 'is-planned']}>
           <div class="module-top"><span class="module-status">{item.status}</span></div>
           <h3>{item.name}</h3><p>{item.detail}</p>
           {item.href ? <a href={base + item.href}>Explore service ↗</a> : <span class="module-upcoming">In the approved development roadmap</span>}
