@@ -63,7 +63,7 @@ jobs:
           assert "zai-org/CogVideoX-2b" in text
           assert "hte-universe-logo.jpg" in text
           assert "cvssp/audioldm2" not in text.lower(), "Non-commercial sound model must not be used"
-          assert "AI-generated" in text
+          assert "CogVideoX-2B" in text
 
           print(f"Validated notebook JSON and {compiled} Python code cells.")
           print("Kaggle metadata: private, GPU enabled, internet enabled.")
