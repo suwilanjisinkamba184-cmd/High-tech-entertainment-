@@ -55,3 +55,30 @@ The repository's current `scripts/create_daily_marketing_video.py` is a determin
 - The MP4 passes validation and is available in private staging.
 - A Buffer draft is read back successfully and points to the actual video asset.
 - No post is published without founder approval; no retired page is targeted.
+
+## Implemented remote GPU runner
+
+The repository now contains:
+
+- `ai-video/kaggle/hte_daily_ai_video.ipynb` — HTE-specific CogVideoX-2B notebook. It plans distinct scenes, generates actual clips, crossfades them, downloads the official logo, overlays HTE branding, validates the MP4 and writes a caption/metadata file. It intentionally creates silent video; use only HTE-owned or commercially licensed audio.
+- `ai-video/kaggle/kernel-metadata.json` — private Kaggle notebook metadata.
+- `.github/workflows/hte-daily-ai-video.yml` — daily 08:00 Africa/Lusaka workflow. It uses Kaggle's API to push and execute the notebook on a remote GPU, downloads the output, validates that an MP4 exists and stores it as a 14-day GitHub Actions artifact. It does not publish to Buffer or any public platform.
+
+### One-time credential setup
+
+After this branch is merged, add two repository Actions secrets:
+
+- `KAGGLE_USERNAME` — the Kaggle account username.
+- `KAGGLE_KEY` — the Kaggle API key from the Kaggle account settings.
+
+The workflow writes these to the runner's temporary Kaggle configuration at runtime. They are not stored in the repository. Do not paste the API key into chat, source files, notebook cells or commits.
+
+The workflow is intentionally scheduled but does no GPU work until both secrets are configured. Once configured, it attempts one daily run at 08:00 CAT. Kaggle controls free GPU availability and weekly quota; a queued, unavailable or failed GPU session means that day's render is skipped/failed rather than replaced by a fake AI video.
+
+### Output and approval
+
+A successful run creates a GitHub Actions artifact named `hte-universe-ai-video-<run id>`. Download the MP4 and inspect it. This first implementation does not automatically create a Buffer Idea because the generated artifact is private to GitHub Actions and no authorized Buffer media handoff has been validated yet. Public publishing remains disabled. The next integration is a verified private media handoff into a Buffer draft, followed by founder approval.
+
+### Manual pilot
+
+Open the notebook in Kaggle, import `ai-video/kaggle/hte_daily_ai_video.ipynb`, select a GPU accelerator and enable internet. Start with two scenes. The workflow uses the Kaggle API after credentials are installed and requests the Kaggle T4 accelerator. See [Kaggle's kernel CLI reference](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md).
