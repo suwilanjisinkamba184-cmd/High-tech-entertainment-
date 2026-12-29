@@ -1,9 +1,8 @@
-name: HTE daily AI video generation (Kaggle GPU)
+name: HTE AI video generation (manual pilot only)
 
 on:
-  schedule:
-    # 05:00 Africa/Lusaka (UTC+2). Runs only after Kaggle credentials are configured.
-    - cron: "0 3 * * *"
+  # AI video generation is paused. No scheduled or unattended runs.
+  # This manual trigger is retained only for a future founder-approved pilot.
   workflow_dispatch:
 
 permissions:
@@ -25,7 +24,13 @@ jobs:
       - name: Check out HTE video pipeline
         uses: actions/checkout@v4
 
-      - name: Report missing Kaggle credentials without failing the daily workflow
+      - name: Check for founder-authorized manual run
+        run: |
+          echo "This workflow is manual-only. AI video generation is paused."
+          echo "A workflow_dispatch run must be explicitly requested by the founder."
+          test "${{ github.event_name }}" = "workflow_dispatch"
+
+      - name: Report missing Kaggle credentials without failing the workflow
         if: ${{ env.KAGGLE_USERNAME == '' || env.KAGGLE_KEY == '' }}
         run: |
           echo "::warning::AI rendering skipped. Configure KAGGLE_USERNAME and KAGGLE_KEY in repository Actions secrets."
