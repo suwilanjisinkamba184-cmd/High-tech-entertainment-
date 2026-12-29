@@ -1,0 +1,15 @@
+{
+  "id": "YOUR_KAGGLE_USERNAME/hte-universe-daily-ai-video",
+  "title": "HTE Universe Daily AI Video Generator",
+  "code_file": "hte_daily_ai_video.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "true",
+  "enable_internet": "true",
+  "machine_shape": "",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
