@@ -1,84 +1,51 @@
 # HTE Universe video production architecture
 
-## Status
+## Current operating decision
 
-This is the implementation plan for replacing the repetitive template-only video process with an AI-assisted production pipeline that does not require the founder to own an NVIDIA workstation.
+AI-generated video production is **paused**. The Kaggle/CogVideoX implementation in this branch is retained as an experimental, manual-only option for a future founder-approved pilot. It is not part of the daily promotion workflow, and it must not run on a schedule.
 
-The repository's current `scripts/create_daily_marketing_video.py` is a deterministic Pillow/FFmpeg motion-graphics renderer. It is not an AI video generator. Its short weekly text rotation explains why successive outputs can look repetitive. It is retained only as a fallback render.
+The active HTE promotion strategy is to advertise music and instrumental beats uploaded to HTE Universe, plus verified upcoming releases approved by the founder. Facebook and YouTube receive short, playable promotional/announcement videos only. YouTube uses Shorts-format vertical clips. Facebook uses playable native video/Reels where supported. No link-only post, static image, storyboard, or template is a substitute for a video.
 
-## Target flow
+## Promotion workflow
 
-1. **Daily job/orchestrator** — the existing `HTE Daily Video + Music` automation remains the single daily schedule owner (08:00 Africa/Lusaka). Do not create a second daily automation.
-2. **Brief and originality check** — create a fresh concept, scene prompts, caption and shot list; compare with recent HTE outputs/ideas and reject near-duplicates.
-3. **Remote AI rendering** — pilot the open-source `alirezayaned/AI-Video-Generation` CogVideoX-2B notebook on Kaggle or Google Colab free GPU. The repository describes multi-scene generation and FFmpeg stitching. Free accelerator availability, usage quotas, session limits and notebook execution rules are controlled by the host platform and are not guaranteed.
-4. **Brand finishing** — download the rendered scenes, assemble with FFmpeg, add captions and the exact official `hte-universe-logo.jpg` from this repository. Do not use `high-tech-logo.svg` as a substitute.
-5. **Validation** — require a non-empty MP4, valid video stream, expected portrait dimensions, sensible duration, audible/intentional audio policy, successful logo overlay, and a fresh concept fingerprint before marking a render complete.
-6. **Private handoff** — store the validated MP4 in a private/restricted staging location and create a Buffer Idea/draft with the asset and platform-specific caption. Do not auto-publish the generated video.
-7. **Founder approval** — only publish after explicit review. The only approved Facebook destination is the High-Tech Entertainment Page. Never target the retired Hi-tech music promotion page. Do not publish music-link promotions to YouTube.
+1. **Catalogue check** — use live Supabase and HTE website data. Verify each item is published before saying it is available now. For upcoming releases, verify status, date and founder authorization.
+2. **Rights check** — use only HTE-owned or properly authorized footage and audio excerpts. A generic rights status does not automatically prove permission for every promotional use. If the permission for a preview is unclear, do not use that track's audio.
+3. **Video production** — use existing HTE-owned/authorized footage or a genuine authorized short clip. Remove original camera audio when replacing it with an approved soundtrack. Do not re-upload full songs or third-party music videos.
+4. **Brand finishing** — use the exact official `hte-universe-logo.jpg` from this repository. Do not redraw or substitute the logo. Use black, brushed gold #C5A45A, silver and white.
+5. **Platform adaptation** — create YouTube Shorts and Facebook playable video drafts with platform-specific captions and verified HTE item URLs.
+6. **Draft-only handoff** — attach the actual MP4 file to Buffer. Read back the draft and confirm the video asset, channel, caption, link and unscheduled status.
+7. **Founder approval** — never schedule or publish without explicit approval. The only approved Facebook destination is the High-Tech Entertainment Page. The retired Hi-tech music promotion Page must never be used. Verify the connected YouTube channel identity before publishing.
 
-## Free compute reality
+## Current completed example — 29 December 2026
 
-- GitHub Actions is suitable for orchestration, metadata checks, FFmpeg finishing, artifact handoff and status reporting. Its standard hosted runners are not a free, unlimited AI video GPU service.
-- Kaggle or Colab may provide free GPU sessions, but availability, quotas, maximum session length, account eligibility and unattended execution can change. A free notebook run is a pilot, not a guaranteed daily production SLA.
-- The founder's Android phone is not a practical host for CogVideoX inference.
-- If a free GPU session is unavailable, report the blocker and save a script/storyboard or use the explicitly labelled non-AI fallback. Never claim that a video was AI-generated unless a real MP4 from the model exists and passes validation.
-- No paid API, credits, subscription or upgrade may be used without explicit founder approval.
+A generic HTE instrumental-beats promotional video was prepared from existing HTE1.mp4 DAW footage, the user-supplied Project_3.mp3 soundtrack and the exact official logo. It is 26.2 seconds, 720x1280, H.264/AAC. Original camera audio was removed; the source footage was retained in the central frame with a vertical branded layout.
 
-## Model and licensing guardrails
+This is a **general HTE instrumental-beats advertisement**, not a preview of the catalogue item “Free beats”. Do not claim that Project_3.mp3 is the same audio as that catalogue track, and do not reuse this generic clip as a track-specific advertisement.
 
-- Pilot: [AI-Video-Generation](https://github.com/alirezayaned/AI-Video-Generation), using CogVideoX-2B on a free Colab/Kaggle GPU.
-- Do not use that project's optional AudioLDM2 sound-effects stage for HTE commercial outputs: its README identifies that component as CC-BY-NC-SA-4.0 (non-commercial). Use narration or audio assets whose licenses explicitly permit commercial use.
-- Before publishing any model-generated output, review the selected model and dependency licenses, source-image rights, voice rights, music rights and any platform disclosure requirements.
-- Keep model execution outside the HTE production website and mobile app. The pipeline must not introduce a new public endpoint or expose API keys in browser code.
+The MP4 is stored in Google Drive as `HTE-Universe-Instrumental-Beats-Promo.mp4`. Viewer-only, undiscoverable link access is enabled solely for Buffer media retrieval. Buffer contains an unscheduled draft for the official High-Tech Entertainment Facebook Page and a draft for the connected YouTube channel. Both drafts were read back with an actual video/mp4 asset and status=draft. No public post was made.
 
-## Current safeguards introduced in this branch
+The connected YouTube Buffer channel is currently labelled “High-tech entertainment use addition”. Verify that it is the official HTE Universe channel before publishing.
 
-- The legacy `daily-marketing-video.yml` workflow is manual-only and saves a fallback render as an artifact; it no longer auto-publishes directly to Facebook.
-- The legacy `buffer-social-schedule.yml` workflow is disabled as a scheduled publisher. It previously targeted two Facebook channels, including the retired page, and could duplicate the separate daily automation.
-- The fallback renderer now loads `hte-universe-logo.jpg` and fails closed if the official asset is missing.
-- The existing daily automation and its schedule are not changed by this repository branch.
+## Catalogue correction
 
-## Remaining integration work
+The published track “Free beats” by L Junior ZM was incorrectly associated with the “Honda Fit” release. Its `release_id` was cleared to NULL. Its title, audio URL, artwork URL, publication status and rights status were preserved. It is now treated as a standalone published track until the correct release association is confirmed.
 
-1. Confirm the founder can sign in to Kaggle (preferred pilot) or Colab and has free accelerator access.
-2. Run one small test notebook manually and verify model inference, runtime, MP4 output and licensing.
-3. Add a secure, user-authorized remote execution handoff. Store Kaggle credentials only as repository Actions secrets or an approved secret manager; never commit them.
-4. Implement upload/download and private staging, then connect the validated asset to a Buffer Idea.
-5. Run an end-to-end test in draft-only mode. Do not enable automatic public publishing.
+## AI pilot — dormant and manual-only
 
-## Acceptance criteria
+The following experimental assets remain in the repository:
 
-- A genuine model-generated MP4 exists; a script, prompt, storyboard or Buffer Idea does not count as a video.
-- The video concept differs materially from recent HTE outputs.
-- The exact official HTE logo is visibly overlaid after generation.
-- Commercial-use rights are checked for every model, voice, sound and input asset.
-- The MP4 passes validation and is available in private staging.
-- A Buffer draft is read back successfully and points to the actual video asset.
-- No post is published without founder approval; no retired page is targeted.
-
-## Implemented remote GPU runner
-
-The repository now contains:
-
-- `ai-video/kaggle/hte_daily_ai_video.ipynb` — HTE-specific CogVideoX-2B notebook. It plans distinct scenes, generates actual clips, crossfades them, downloads the official logo, overlays HTE branding, validates the MP4 and writes a caption/metadata file. It intentionally creates silent video; use only HTE-owned or commercially licensed audio.
+- `ai-video/kaggle/hte_daily_ai_video.ipynb` — HTE-specific CogVideoX-2B notebook.
 - `ai-video/kaggle/kernel-metadata.json` — private Kaggle notebook metadata.
-- `.github/workflows/hte-daily-ai-video.yml` — daily 05:00 Africa/Lusaka workflow. It uses Kaggle's API to push and execute the notebook on a remote GPU, downloads the output, validates that an MP4 exists and stores it as a 14-day GitHub Actions artifact. It does not publish to Buffer or any public platform.
+- `.github/workflows/hte-daily-ai-video.yml` — manual `workflow_dispatch` only. There is no cron schedule. Do not run it unless the founder explicitly resumes the AI video pilot.
 
-### One-time credential setup
+No Kaggle API credentials are required for the current music-promotion workflow. If the founder later resumes the AI pilot, credentials must be stored only as repository Actions secrets (`KAGGLE_USERNAME` and `KAGGLE_KEY`), never in source files or chat. Free GPU availability and quotas are not guaranteed.
 
-After this branch is merged, add two repository Actions secrets:
+## Safety and publishing safeguards
 
-- `KAGGLE_USERNAME` — the Kaggle account username.
-- `KAGGLE_KEY` — the Kaggle API key from the Kaggle account settings.
-
-The workflow writes these to the runner's temporary Kaggle configuration at runtime. They are not stored in the repository. Do not paste the API key into chat, source files, notebook cells or commits.
-
-The workflow is intentionally scheduled but does no GPU work until both secrets are configured. Once configured, it attempts one daily run at 05:00 CAT, leaving time for the existing 08:00 HTE Buffer automation to inspect the result. Kaggle controls free GPU availability and weekly quota; a queued, unavailable or failed GPU session means that day's render is skipped/failed rather than replaced by a fake AI video.
-
-### Output and approval
-
-A successful run creates a GitHub Actions artifact named `hte-universe-ai-video-<run id>`. Download the MP4 and inspect it. This first implementation does not automatically create a Buffer Idea because the generated artifact is private to GitHub Actions and no authorized Buffer media handoff has been validated yet. Public publishing remains disabled. The next integration is a verified private media handoff into a Buffer draft, followed by founder approval.
-
-### Manual pilot
-
-Open the notebook in Kaggle, import `ai-video/kaggle/hte_daily_ai_video.ipynb`, select a GPU accelerator and enable internet. Start with two scenes. The workflow uses the Kaggle API after credentials are installed and requests the Kaggle T4 accelerator. See [Kaggle's kernel CLI reference](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md).
+- AI video generation is paused; no scheduled AI jobs.
+- No paid API, credits, subscription or upgrade without explicit approval.
+- No fabricated artists, titles, dates, prices, rights, availability or links.
+- No full-track or third-party full-video re-uploads.
+- No public publishing without founder approval.
+- Never target the retired Facebook Page.
+- Never claim a script, image, storyboard or AI run is a finished video; require a real validated MP4.
