@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
