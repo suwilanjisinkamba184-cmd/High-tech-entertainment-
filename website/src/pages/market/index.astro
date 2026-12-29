@@ -1,0 +1,52 @@
+---
+import SiteLayout from '../../layouts/SiteLayout.astro';
+const base = import.meta.env.BASE_URL.endsWith('/') ? import.meta.env.BASE_URL : `${import.meta.env.BASE_URL}/`;
+const canonical = 'https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/market/';
+const categories = [
+  { name: 'Phones & electronics', detail: 'Phones, accessories and consumer electronics.' },
+  { name: 'Clothing & fashion', detail: 'Clothing, shoes and personal accessories.' },
+  { name: 'Food & groceries', detail: 'Food products and everyday essentials.' },
+  { name: 'Motorcycles & vehicles', detail: 'Motorcycles, vehicle parts and accessories.' },
+  { name: 'Home & household', detail: 'Furniture, appliances and household goods.' },
+  { name: 'Farming & agriculture', detail: 'Farm produce, equipment and agricultural supplies.' }
+];
+---
+<SiteLayout title="HTE Marketplace | Zambia's Connected Market" description="HTE Marketplace is being developed as part of HTE Connect: a Zambia-first marketplace focused on safer buying, reviewed seller listings and easier product discovery." canonical={canonical} loadFonts={true}>
+  <main class="market-page">
+    <header class="top"><a href={base + 'explore/'}>← Explore HTE Universe</a><span>HTE CONNECT / MARKETPLACE</span></header>
+    <section class="hero">
+      <p class="eyebrow">HTE CONNECT · COMMERCE</p>
+      <h1>Discover. Connect.<br><span>Buy with more confidence.</span></h1>
+      <p class="lead">A Zambia-first marketplace being built inside HTE Connect — bringing buyers and sellers together with clearer listings, seller review and safer ways to make enquiries.</p>
+      <div class="actions"><a class="gold" href="#categories">Explore categories</a><a class="outline" href="https://wa.me/260766739286?text=Hello%20HTE%20Marketplace%2C%20I%20would%20like%20to%20register%20my%20interest.">Contact HTE</a></div>
+      <div class="notice"><strong>Early development:</strong> Product listings, checkout and payments are not live yet. Seller applications will be reviewed before any listing is made public. Do not send money to someone claiming to represent HTE Marketplace through this page.</div>
+    </section>
+    <section class="categories" id="categories">
+      <div class="section-title"><p class="eyebrow">MARKETPLACE CATEGORIES</p><h2>Everyday needs, one connected market.</h2><p>These are the initial categories planned for launch. No sample products or unverified sellers are displayed as real listings.</p></div>
+      <div class="grid">{categories.map((category, index) => <article><span>0{index + 1}</span><h3>{category.name}</h3><p>{category.detail}</p></article>)}</div>
+    </section>
+    <section class="trust">
+      <div><p class="eyebrow">TRUST BY DESIGN</p><h2>A marketplace should earn trust.</h2><p>HTE Connect is being planned around the problems buyers and sellers regularly face: misleading adverts, uncertain seller identities, poor communication, payment risk and unclear delivery arrangements.</p></div>
+      <div class="trust-list">
+        <article><b>01</b><div><h3>Reviewed listings</h3><p>Submissions stay private until the HTE review process approves publication.</p></div></article>
+        <article><b>02</b><div><h3>Seller transparency</h3><p>Clear seller profiles and contact expectations, with verification labels only after checks.</p></div></article>
+        <article><b>03</b><div><h3>Buyer support</h3><p>A route to report suspicious listings and request help when marketplace features are launched.</p></div></article>
+        <article><b>04</b><div><h3>Payments and delivery, carefully</h3><p>MTN MoMo, Airtel Money, card payments, delivery and tracking will be advertised only after secure integrations are built and tested.</p></div></article>
+      </div>
+    </section>
+    <section class="how">
+      <p class="eyebrow">HOW THE LAUNCH WILL WORK</p><h2>Build the safe foundations first.</h2>
+      <div class="steps"><article><span>01</span><h3>Seller applies</h3><p>Provide product details, ownership/rights confirmation, location and contact information privately.</p></article><article><span>02</span><h3>HTE reviews</h3><p>Check the listing and seller information. Request corrections or decline unsuitable submissions.</p></article><article><span>03</span><h3>Approved listing goes live</h3><p>Only approved products appear in public search and category pages.</p></article></div>
+    </section>
+    <section class="contact">
+      <p class="eyebrow">EARLY ACCESS & ENQUIRIES</p><h2>Get in touch with HTE Marketplace.</h2>
+      <p>For launch updates, seller interest or marketplace questions, contact the HTE team using the official details below.</p>
+      <div class="contact-links"><a href="tel:+260766739286">+260 766 739 286</a><a href="mailto:suwilanjisinkamba184@gmail.com">suwilanjisinkamba184@gmail.com</a></div>
+      <p class="owner">Founder: Suwilanji (Simon) Sinkamba</p>
+    </section>
+    <footer><a href={base}>HTE Universe</a><a href={base + 'explore/'}>HTE Connect</a><a href={base + 'privacy-policy.html'}>Privacy</a><a href={base + 'terms-of-service.html'}>Terms</a></footer>
+  </main>
+</SiteLayout>
+<style>
+.market-page{--gold:#c5a45a;--silver:#bfc3c7;background:radial-gradient(ellipse at 85% 0,rgba(191,195,199,.12),transparent 38%),radial-gradient(ellipse at 0 25%,rgba(197,164,90,.09),transparent 35%),#090909;color:#f7f5ef;min-height:100vh;padding:0 clamp(18px,6vw,88px);font-family:Inter,system-ui,sans-serif}.market-page a{color:inherit;text-decoration:none}.top{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:16px;border-bottom:1px solid #c5a45a35;color:var(--gold);font-size:.8rem}.top span{color:#929292;font-size:.66rem;letter-spacing:.14em}.hero{max-width:1000px;padding:clamp(64px,10vw,120px) 0 64px}.eyebrow{color:var(--gold);font-size:.68rem;font-weight:800;letter-spacing:.2em}.hero h1{font:800 clamp(2.8rem,7.2vw,6rem)/1.02 Montserrat,Inter,sans-serif;letter-spacing:-.055em;margin:18px 0}.hero h1 span{background:linear-gradient(110deg,var(--gold),var(--silver));background-clip:text;-webkit-background-clip:text;color:transparent}.lead,.section-title>p:last-child,.trust>div>p:not(.eyebrow),.contact>p:not(.eyebrow){color:#aaa;line-height:1.8;font-size:1.03rem;max-width:760px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:28px 0}.gold,.outline{padding:14px 21px;border-radius:999px;font-weight:800;font-size:.86rem}.gold{background:linear-gradient(110deg,var(--gold),var(--silver));color:#090909!important}.outline{border:1px solid #c5a45a70}.notice{margin-top:34px;padding:17px 19px;border-left:2px solid var(--gold);background:#ffffff08;color:#aaa;line-height:1.7;font-size:.88rem}.notice strong{color:#f5f2e9}.categories,.trust,.how{padding:clamp(54px,8vw,88px) 0;border-top:1px solid #ffffff1b}.section-title{max-width:760px;margin-bottom:28px}.section-title h2,.trust h2,.how h2,.contact h2{font:750 clamp(2rem,4vw,3.3rem)/1.1 Montserrat,Inter,sans-serif;margin:10px 0}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.grid article{padding:23px;border:1px solid #c5a45a50;background:linear-gradient(145deg,#181818,#0d0d0d);min-height:160px}.grid article>span,.steps article>span,.trust-list b{color:var(--gold);font-size:.72rem;font-weight:850;letter-spacing:.14em}.grid h3,.steps h3,.trust-list h3{font:700 1.08rem Montserrat,Inter,sans-serif;margin:17px 0 7px}.grid p,.steps p,.trust-list p{color:#aaa;line-height:1.7;font-size:.88rem;margin:0}.trust{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(26px,6vw,80px)}.trust-list article{display:flex;gap:18px;padding:18px 0;border-bottom:1px solid #ffffff1b}.trust-list h3{margin:0 0 6px}.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:28px}.steps article{padding:23px;border:1px solid #ffffff22;background:#ffffff06}.contact{margin:45px 0 65px;padding:clamp(28px,5vw,55px);border:1px solid #c5a45a66;background:linear-gradient(120deg,#191712,#111416)}.contact-links{display:flex;gap:20px;flex-wrap:wrap;margin:24px 0}.contact-links a{color:var(--gold);font-weight:800}.owner{color:#888;font-size:.82rem}.market-page footer{display:flex;gap:20px;flex-wrap:wrap;padding:26px 0;color:#aaa;font-size:.8rem}@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.trust{grid-template-columns:1fr}}@media(max-width:600px){.top{align-items:flex-start;justify-content:center;flex-direction:column;padding:16px 0}.grid,.steps{grid-template-columns:1fr}.actions>*{width:100%;text-align:center}.contact-links{flex-direction:column;gap:12px}}
+</style>
