@@ -49,3 +49,14 @@
 ## Changes deliberately not made
 
 No Supabase schema, data, Auth settings, Storage policies, API keys, or production resources were changed by this status review. No branch was created and no repository PR was merged or deployed. The HTE production Supabase project was not accessed for modifications.
+
+
+## No-cost implementation update — 2026-12-29
+
+- A paid Supabase development branch was explicitly declined and was not created.
+- The HTE Marketplace physical-goods schema is being developed in ZedConnect Africa PR #2: https://github.com/suwilanjisinkamba184-cmd/zedconnect-africa/pull/2
+- The proposal adds a separate `marketplace_products` domain, founder-only moderation RPC and audit history, public approved-only views, and private product-media storage. It does not repurpose service-provider or booking records.
+- A free GitHub Actions PostgreSQL 17 job has passed the initial migration/RLS lifecycle test. The job is being expanded to type-check, lint and build the Next.js application after the latest UI additions.
+- PR #2 remains draft and the migration has not been applied to the live Supabase project. No live backend schema, Auth, Storage or data changes have been made.
+- The ZedConnect app now has a marketplace route for approved-product browsing, private seller submissions, seller status/history and correction resubmission, plus a founder moderation queue. It still requires final CI validation and deployment planning.
+- The HTE Universe GitHub Pages pages in PR #290 remain an informational entry point. They must link to a deployed ZedConnect marketplace only after a hosting URL is selected and verified.
