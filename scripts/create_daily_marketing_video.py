@@ -16,14 +16,14 @@ date_key = now.strftime("%Y-%m-%d")
 day = int(now.strftime("%j"))
 W, H, FPS, SECONDS = 720, 1280, 24, 10
 FRAMES = FPS * SECONDS
-logo_svg = ROOT / "high-tech-logo.svg"
-logo_png = OUT / "hte-logo.png"
+logo_path = ROOT / "hte-universe-logo.jpg"
 video_path = OUT / f"hte-daily-promo-{date_key}.mp4"
 caption_path = OUT / f"hte-daily-caption-{date_key}.txt"
 SITE = "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
 
-cairosvg.svg2png(url=str(logo_svg), write_to=str(logo_png), output_width=420, output_height=420)
-logo = Image.open(logo_png).convert("RGBA")
+if not logo_path.is_file():
+    raise SystemExit("Official HTE Universe logo is missing; refusing to substitute another logo.")
+logo = Image.open(logo_path).convert("RGBA")
 logo.thumbnail((310, 310))
 
 font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
