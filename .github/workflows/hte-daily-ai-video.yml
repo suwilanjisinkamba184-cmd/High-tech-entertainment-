@@ -84,6 +84,12 @@ jobs:
           echo "::error::Kaggle did not finish within 90 minutes."
           exit 1
 
+      - name: Install FFmpeg validation tools
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Download generated AI video output
         if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
         run: |
