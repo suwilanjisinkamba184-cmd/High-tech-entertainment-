@@ -23,7 +23,7 @@ The AndroidX system splash compatibility hand-off remains in place. Startup audi
 1. **Catalogue refresh concurrency:** startup, activity resume and periodic refresh triggers could overlap while mutating one shared loading state. The app now keeps one catalogue refresh active at a time.
 2. **Video lifecycle:** the in-dialog ExoPlayer could continue playing after the Activity entered the background. The video player now pauses on `ON_STOP`; it remains separately owned from the background music service and is released when its dialog is disposed.
 3. **Splash audio compatibility:** the optional 0.937x playback-rate adjustment was inside the same failure boundary as player creation. A device/codec rejecting that adjustment could suppress the entire splash sound. The adjustment is now best-effort, leaving normal-speed playback available.
-4. **Voice-session account binding:** the app now verifies that the authenticated Supabase user ID matches the user ID returned with the short-lived ElevenLabs conversation token before starting the session.
+4. **Voice-session privacy:** the current HTE AI voice path uses local microphone recognition and local speech synthesis. Factual HTE answers use the authenticated HTE knowledge gateway; no hosted voice-session token is part of the approved architecture.
 
 ## Verified architecture and controls
 
@@ -33,7 +33,7 @@ The AndroidX system splash compatibility hand-off remains in place. Startup audi
 - Music uses a dedicated Media3 `MediaSessionService`, with the required foreground-service and media-playback permissions declared.
 - Video uses Media3 ExoPlayer and a PlayerView in the native Compose dialog, including seek, quality selection, fullscreen, retry and release handling.
 - Public catalogue queries are subject to Supabase RLS. All inspected public/private tables reported RLS enabled.
-- The ElevenLabs token Edge Function is active with JWT verification enabled and validates the Supabase access token server-side.
+- HTE AI voice capture and synthesis run locally; the authenticated `hte-assistant` Edge Function supplies only approved HTE knowledge responses and is protected by JWT verification.
 - Storage buckets include private `ht storage` and public media/artwork buckets. Public buckets are intentional for public media delivery; private content must not be moved into them.
 - Live catalogue counts at audit time: 5 artists (5 published), 4 tracks (4 published), 1 release (1 published), 2 videos (2 published). There are currently no draft artist rows in the database.
 

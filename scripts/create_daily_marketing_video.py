@@ -7,7 +7,6 @@ import subprocess
 import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -17,14 +16,14 @@ date_key = now.strftime("%Y-%m-%d")
 day = int(now.strftime("%j"))
 W, H, FPS, SECONDS = 720, 1280, 24, 10
 FRAMES = FPS * SECONDS
-logo_svg = ROOT / "high-tech-logo.svg"
-logo_png = OUT / "hte-logo.png"
+logo_file = ROOT / "hte-universe-logo.jpg"  # Approved new HTE globe/headphones logo; never substitute the retired mark.
 video_path = OUT / f"hte-daily-promo-{date_key}.mp4"
 caption_path = OUT / f"hte-daily-caption-{date_key}.txt"
 SITE = "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
 
-cairosvg.svg2png(url=str(logo_svg), write_to=str(logo_png), output_width=420, output_height=420)
-logo = Image.open(logo_png).convert("RGBA")
+if not logo_file.is_file():
+    raise SystemExit(f"Required official HTE logo is missing: {logo_file}")
+logo = Image.open(logo_file).convert("RGBA")
 logo.thumbnail((310, 310))
 
 font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
@@ -36,20 +35,20 @@ themes = [
     ("MUSIC", "BEATS", "PRODUCTION", "Your sound. Your story."),
     ("CREATE", "RECORD", "ELEVATE", "Built around the power of sound."),
     ("MUSIC PRODUCTION", "ARTIST DEVELOPMENT", "DIGITAL PROMOTION", "Music. Beats. Production. Beyond."),
-    ("FIND YOUR SOUND", "SHARE YOUR VISION", "MAKE IT REAL", "Discover High-Tech Entertainment."),
+    ("FIND YOUR SOUND", "SHARE YOUR VISION", "MAKE IT REAL", "Discover HTE Universe."),
     ("FROM THE STUDIO", "TO YOUR SPEAKERS", "TO YOUR WORLD", "The sound of new possibilities."),
-    ("CREATIVE SOUND", "BOLD IDEAS", "REAL MUSIC", "Connect with High-Tech Entertainment."),
-    ("YOUR NEXT SOUND", "STARTS HERE", "HIGH-TECH ENTERTAINMENT", "Music. Beats. Production. Beyond."),
+    ("CREATIVE SOUND", "BOLD IDEAS", "REAL MUSIC", "Connect with HTE Universe."),
+    ("YOUR NEXT SOUND", "STARTS HERE", "HTE UNIVERSE", "Music. Beats. Production. Beyond."),
 ]
 a, b, c, tagline = themes[(day - 1) % len(themes)]
 captions = [
-    "Music. Beats. Production. Beyond. Discover High-Tech Entertainment and connect with the team.",
-    "Your sound. Your story. Explore High-Tech Entertainment: music production, beats and creative services.",
-    "From creative ideas to finished sound. Discover High-Tech Entertainment.",
-    "Looking for your next sound? Explore High-Tech Entertainment and connect with our team.",
-    "Music, production and creative energy. Visit High-Tech Entertainment online.",
-    "Make room for new sound. Discover High-Tech Entertainment.",
-    "High-Tech Entertainment — Music. Beats. Production. Beyond. Explore our official website.",
+    "Music. Beats. Production. Beyond. Discover HTE Universe and connect with the team.",
+    "Your sound. Your story. Explore HTE Universe: music production, beats and creative services.",
+    "From creative ideas to finished sound. Discover HTE Universe.",
+    "Looking for your next sound? Explore HTE Universe and connect with our team.",
+    "Music, production and creative energy. Visit HTE Universe online.",
+    "Make room for new sound. Discover HTE Universe.",
+    "HTE Universe — Music. Beats. Production. Beyond. Explore our official website.",
 ]
 caption = captions[(day - 1) % len(captions)]
 caption_path.write_text(caption + "\n" + SITE, encoding="utf-8")
@@ -100,7 +99,7 @@ try:
         # Logo reveal and branded typography.
         bob = int(5 * math.sin(phase * math.pi * 2))
         base.alpha_composite(logo, ((W - logo.width)//2, 205 + bob))
-        centered(d, "HIGH-TECH ENTERTAINMENT", 555, font(25), (231, 205, 151, 255))
+        centered(d, "HTE UNIVERSE", 555, font(25), (231, 205, 151, 255))
         # Three rotating campaign lines.
         if t < 3.0:
             lines = [a, b, c]
@@ -112,7 +111,7 @@ try:
         else:
             centered(d, "DISCOVER OUR WORLD", 720, font(34), (244, 222, 177, 255))
             centered(d, "VISIT OUR OFFICIAL WEBSITE", 790, font(20), (197, 202, 208, 255))
-            centered(d, "HIGH-TECH ENTERTAINMENT", 850, font(24), (226, 190, 116, 255))
+            centered(d, "HTE UNIVERSE", 850, font(24), (226, 190, 116, 255))
         centered(d, "MUSIC. BEATS. PRODUCTION. BEYOND.", 1110, font(17), (179, 184, 190, 255))
         centered(d, "ZAMBIA  •  GLOBAL VIBES", 1150, font(14, False), (150, 153, 158, 255))
         proc.stdin.write(base.convert("RGB").tobytes())

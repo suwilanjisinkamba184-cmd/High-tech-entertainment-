@@ -68,6 +68,9 @@ internal fun isNativeReleaseNewer(tag: String, currentVersionName: String, curre
 
 private class RetryableUpdateCheckException(message: String) : java.io.IOException(message)
 
+internal fun hasValidPublishedUpdateChecksum(value: String?): Boolean =
+    value?.matches(Regex("[a-fA-F0-9]{64}")) == true
+
 class HteUpdateManager(private val context: Context) {
     private val updateDirectory = File(context.filesDir, "updates")
 
@@ -102,7 +105,7 @@ class HteUpdateManager(private val context: Context) {
             if (code !in 200..299) throw IllegalStateException(httpError(connection, code, "Update check"))
             val releases = JSONArray(connection.inputStream.bufferedReader().use { it.readText() })
             // The repository still has a legacy Flutter/Shorebird release stream. Never
-            // let that APK be offered as an update to the native Kotlin/Compose app.
+            // let that APK be offered as an update to the Flutter app.
             val nativeRelease = (0 until releases.length())
                 .map { releases.getJSONObject(it) }
                 .filter { it.optString("tag_name").startsWith(NATIVE_RELEASE_TAG_PREFIX) }
@@ -151,6 +154,9 @@ class HteUpdateManager(private val context: Context) {
         onProgress: (HteDownloadProgress) -> Unit
     ): File = withContext(Dispatchers.IO) {
         require(url.startsWith("https://")) { "Updates must be downloaded over HTTPS." }
+        require(hasValidPublishedUpdateChecksum(expectedSha256)) {
+            "This update has no valid published SHA-256 checksum, so it was not downloaded."
+        }
         updateDirectory.mkdirs()
         val partial = File(updateDirectory, "HTE-Universe-update.apk.part")
         val complete = File(updateDirectory, "HTE-Universe-update.apk")

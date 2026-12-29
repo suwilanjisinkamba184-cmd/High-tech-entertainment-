@@ -12,7 +12,7 @@ import java.security.MessageDigest
  * The pin was extracted from the immutable native-v4.0.5-build38 public APK
  * and independently matched against a candidate signed with the existing
  * production keystore in CI. Debug variants are intentionally handled by
- * MainActivity and do not use this production pin.
+ * the Flutter app host and do not use this production pin.
  */
 object HteSecurityFirewall {
     const val EXPECTED_PACKAGE_NAME = "com.hightechentertainment.app"

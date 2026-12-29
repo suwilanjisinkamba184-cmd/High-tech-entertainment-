@@ -78,6 +78,23 @@ class AppSettingsStore(context: Context) {
         get() = preferences.getBoolean("personalised_recommendations", true)
         set(value) { preferences.edit { putBoolean("personalised_recommendations", value) } }
 
+    /** Native DSP is opt-in until device acceptance and performance gates pass. */
+    var sonicEngineEnabled: Boolean
+        get() = preferences.getBoolean("sonic_engine_enabled", false)
+        set(value) { preferences.edit { putBoolean("sonic_engine_enabled", value) } }
+
+    var sonicBassBoostDb: Float
+        get() = preferences.getFloat("sonic_bass_boost_db", 0f).coerceIn(-6f, 9f)
+        set(value) { preferences.edit { putFloat("sonic_bass_boost_db", value.coerceIn(-6f, 9f)) } }
+
+    var sonicStereoWidth: Float
+        get() = preferences.getFloat("sonic_stereo_width", 1f).coerceIn(0f, 1.5f)
+        set(value) { preferences.edit { putFloat("sonic_stereo_width", value.coerceIn(0f, 1.5f)) } }
+
+    var sonicCompressorAmount: Float
+        get() = preferences.getFloat("sonic_compressor_amount", 0f).coerceIn(0f, 1f)
+        set(value) { preferences.edit { putFloat("sonic_compressor_amount", value.coerceIn(0f, 1f)) } }
+
     var equalizerEnabled: Boolean
         get() = preferences.getBoolean("equalizer_enabled", false)
         set(value) { preferences.edit { putBoolean("equalizer_enabled", value) } }
