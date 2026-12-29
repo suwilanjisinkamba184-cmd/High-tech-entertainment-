@@ -2,8 +2,8 @@ name: HTE daily AI video generation (Kaggle GPU)
 
 on:
   schedule:
-    # 08:00 Africa/Lusaka (UTC+2). Runs only after Kaggle credentials are configured.
-    - cron: "0 6 * * *"
+    # 05:00 Africa/Lusaka (UTC+2). Runs only after Kaggle credentials are configured.
+    - cron: "0 3 * * *"
   workflow_dispatch:
 
 permissions:
