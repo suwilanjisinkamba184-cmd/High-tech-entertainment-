@@ -49,7 +49,7 @@ captions = [
     "High-Tech Entertainment — Music. Beats. Production. Beyond. Explore our official website.",
 ]
 caption = captions[(day - 1) % len(captions)]
-caption_path.write_text(caption + "\\n" + SITE, encoding="utf-8")
+caption_path.write_text(caption + "\n" + SITE, encoding="utf-8")
 
 cmd = [
     "ffmpeg", "-y", "-loglevel", "error",
