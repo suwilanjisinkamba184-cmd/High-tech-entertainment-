@@ -1,0 +1,71 @@
+name: Validate HTE AI video pipeline
+
+on:
+  pull_request:
+    paths:
+      - "ai-video/kaggle/**"
+      - ".github/workflows/hte-daily-ai-video.yml"
+      - "docs/VIDEO-PRODUCTION-ARCHITECTURE.md"
+  push:
+    branches: [main]
+    paths:
+      - "ai-video/kaggle/**"
+      - ".github/workflows/hte-daily-ai-video.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-notebook:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate notebook JSON, Python cells and Kaggle metadata
+        run: |
+          python - <<'PY'
+          import ast, json
+          from pathlib import Path
+
+          notebook_path = Path("ai-video/kaggle/hte_daily_ai_video.ipynb")
+          notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
+          assert notebook.get("nbformat") == 4
+          assert notebook.get("cells"), "Notebook has no cells"
+
+          compiled = 0
+          for index, cell in enumerate(notebook["cells"]):
+              if cell.get("cell_type") != "code":
+                  continue
+              source = "".join(cell.get("source", []))
+              # Notebook shell/magic commands are executed by IPython, not CPython.
+              cleaned = "\n".join(
+                  line for line in source.splitlines()
+                  if not line.lstrip().startswith(("!", "%"))
+              )
+              if not cleaned.strip():
+                  continue
+              try:
+                  ast.parse(cleaned, filename=f"notebook-cell-{index}")
+              except SyntaxError as exc:
+                  raise SystemExit(f"Python syntax error in notebook cell {index}: {exc}")
+              compiled += 1
+
+          metadata = json.loads(Path("ai-video/kaggle/kernel-metadata.json").read_text())
+          assert metadata["code_file"] == notebook_path.name
+          assert metadata["enable_gpu"] == "true"
+          assert metadata["enable_internet"] == "true"
+          assert metadata["is_private"] == "true"
+          assert metadata["id"].startswith("YOUR_KAGGLE_USERNAME/")
+
+          text = notebook_path.read_text(encoding="utf-8")
+          assert "zai-org/CogVideoX-2b" in text
+          assert "hte-universe-logo.jpg" in text
+          assert "AudioLDM2" not in text, "Non-commercial sound model must not be used"
+          assert "AI-generated" in text
+
+          print(f"Validated notebook JSON and {compiled} Python code cells.")
+          print("Kaggle metadata: private, GPU enabled, internet enabled.")
+          print("Model, official logo and commercial-audio safeguards verified.")
+          PY
