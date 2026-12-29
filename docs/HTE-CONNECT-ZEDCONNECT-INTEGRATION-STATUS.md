@@ -60,3 +60,7 @@ No Supabase schema, data, Auth settings, Storage policies, API keys, or producti
 - PR #2 remains draft and the migration has not been applied to the live Supabase project. No live backend schema, Auth, Storage or data changes have been made.
 - The ZedConnect app now has a marketplace route for approved-product browsing, private seller submissions, seller status/history and correction resubmission, plus a founder moderation queue. It still requires final CI validation and deployment planning.
 - The HTE Universe GitHub Pages pages in PR #290 remain an informational entry point. They must link to a deployed ZedConnect marketplace only after a hosting URL is selected and verified.
+
+
+- Follow-up security review PR #3 (https://github.com/suwilanjisinkamba184-cmd/zedconnect-africa/pull/3) removed the need to grant anonymous usage on the private schema. The migration now uses a narrowly granted public helper for approved-media access; PR #3 is merged into the ZedConnect `develop` branch.
+- ZedConnect PR #2 (goods catalogue and seller/admin UI) and PR #3 (private-schema access hardening) are merged into `develop`, not `main`. The main ZedConnect application PR remains open for final validation and release review.
