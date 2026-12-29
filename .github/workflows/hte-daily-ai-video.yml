@@ -1,0 +1,119 @@
+name: HTE daily AI video generation (Kaggle GPU)
+
+on:
+  schedule:
+    # 08:00 Africa/Lusaka (UTC+2). Runs only after Kaggle credentials are configured.
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hte-kaggle-ai-video
+  cancel-in-progress: false
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    env:
+      KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+      KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+      KERNEL_REF: ${{ secrets.KAGGLE_USERNAME }}/hte-universe-daily-ai-video
+    steps:
+      - name: Check out HTE video pipeline
+        uses: actions/checkout@v4
+
+      - name: Report missing Kaggle credentials without failing the daily workflow
+        if: ${{ env.KAGGLE_USERNAME == '' || env.KAGGLE_KEY == '' }}
+        run: |
+          echo "::warning::AI rendering skipped. Configure KAGGLE_USERNAME and KAGGLE_KEY in repository Actions secrets."
+          echo "No template video will be substituted and no public post will be created."
+
+      - name: Configure Kaggle CLI
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          python -m pip install --upgrade kaggle
+          mkdir -p "$HOME/.kaggle"
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path.home() / ".kaggle" / "kaggle.json"
+          p.write_text(json.dumps({
+              "username": os.environ["KAGGLE_USERNAME"],
+              "key": os.environ["KAGGLE_KEY"]
+          }))
+          p.chmod(0o600)
+          PY
+
+      - name: Prepare private Kaggle kernel metadata
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          p = Path("ai-video/kaggle/kernel-metadata.json")
+          data = json.loads(p.read_text())
+          data["id"] = os.environ["KAGGLE_USERNAME"] + "/hte-universe-daily-ai-video"
+          p.write_text(json.dumps(data, indent=2))
+          PY
+
+      - name: Launch CogVideoX-2B on Kaggle GPU
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          kaggle kernels push -p ai-video/kaggle --timeout 5400 --accelerator NvidiaTeslaT4
+
+      - name: Wait for the Kaggle generation run
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 90); do
+            STATUS="$(kaggle kernels status "$KERNEL_REF" 2>&1 || true)"
+            echo "$STATUS"
+            if echo "$STATUS" | grep -Eqi 'COMPLETE|SUCCEEDED'; then
+              exit 0
+            fi
+            if echo "$STATUS" | grep -Eqi 'ERROR|FAILED|CANCELLED'; then
+              echo "::error::Kaggle AI video generation failed."
+              exit 1
+            fi
+            sleep 60
+          done
+          echo "::error::Kaggle did not finish within 90 minutes."
+          exit 1
+
+      - name: Download generated AI video output
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/hte-ai-output"
+          kaggle kernels output "$KERNEL_REF" -p "$RUNNER_TEMP/hte-ai-output" --force
+          VIDEO="$(find "$RUNNER_TEMP/hte-ai-output" -type f -name '*.mp4' | head -n 1)"
+          if [ -z "$VIDEO" ]; then
+            echo "::error::Kaggle run completed but returned no MP4. A notebook run is not proof of video generation."
+            find "$RUNNER_TEMP/hte-ai-output" -maxdepth 3 -type f -print
+            exit 1
+          fi
+          test "$(stat -c%s "$VIDEO")" -gt 100000
+          ffprobe -v error -select_streams v:0 -show_entries stream=codec_name,width,height -of json "$VIDEO"
+          cp "$VIDEO" "$RUNNER_TEMP/hte-ai-output/HTE-Universe-AI-Promo.mp4"
+
+      - name: Store generated MP4 for founder review
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: hte-universe-ai-video-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/hte-ai-output/*.mp4
+            ${{ runner.temp }}/hte-ai-output/*.json
+            ${{ runner.temp }}/hte-ai-output/*.txt
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Confirm review-only handoff
+        if: ${{ env.KAGGLE_USERNAME != '' && env.KAGGLE_KEY != '' }}
+        run: |
+          echo "AI-generated MP4 validated and stored as a private workflow artifact."
+          echo "No Buffer upload or public publishing is performed by this workflow."
+          echo "Founder review and approval remain required."
