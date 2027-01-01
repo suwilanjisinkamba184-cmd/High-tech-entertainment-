@@ -1,0 +1,47 @@
+name: Blood smoke test
+
+on:
+  push:
+    branches:
+      - experiment/blood-toolchain
+    paths:
+      - "blood-lab/**"
+      - ".github/workflows/blood-lab.yml"
+  pull_request:
+    paths:
+      - "blood-lab/**"
+      - ".github/workflows/blood-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  blood-smoke-test:
+    name: Install Blood and run starter tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Blood
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://blood-lang.org/install.sh -o /tmp/install-blood.sh
+          sh /tmp/install-blood.sh
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Verify compiler
+        run: blood --version
+
+      - name: Create and test starter project
+        working-directory: blood-lab
+        shell: bash
+        run: |
+          set -euo pipefail
+          blood new hello
+          cd hello
+          blood test
+          blood run
