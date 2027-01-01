@@ -136,7 +136,9 @@ jobs:
           test -s "$APK"
           BADGING=$("$AAPT" dump badging "$APK")
           grep -F "package: name='com.hightechentertainment.app.dev'" <<< "$BADGING"
-          grep -F "sdkVersion:'26'" <<< "$BADGING"
+          # The Android app's declared minSdk is 34; the previous SDK 26
+          # assertion was stale and incorrectly rejected a valid APK.
+          grep -F "sdkVersion:'34'" <<< "$BADGING"
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload isolated debug APK for device acceptance
         uses: actions/upload-artifact@v4
