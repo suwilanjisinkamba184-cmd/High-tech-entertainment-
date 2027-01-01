@@ -3,16 +3,14 @@ name: HTE Android repair validation (isolated)
 on:
   workflow_dispatch:
   push:
-    branches:
-      - experiment/blood-android-repair
+    branches: [experiment/blood-android-repair]
     paths:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
       - ".github/scripts/build-hte-flutter-aar.sh"
       - ".github/workflows/blood-android-repair.yml"
   pull_request:
-    branches:
-      - integration/hte-universe-ui-recovery-2026-12-07
+    branches: [integration/hte-universe-ui-recovery-2026-12-07]
     paths:
       - "hte-universe-native/**"
       - "hte-universe-flutter/**"
@@ -80,9 +78,7 @@ jobs:
     name: Android debug build, unit tests and lint
     runs-on: ubuntu-24.04
     timeout-minutes: 45
-    needs:
-      - blood-toolchain
-      - flutter-validation
+    needs: [blood-toolchain, flutter-validation]
     defaults:
       run:
         working-directory: hte-universe-native
@@ -122,7 +118,6 @@ jobs:
           print("Production package identity and side-by-side .dev variant are intact.")
           PY
       - name: Build Flutter add-to-app AARs
-        working-directory: .
         run: bash ../.github/scripts/build-hte-flutter-aar.sh
       - name: Run Android unit tests
         run: gradle --no-daemon :app:testDebugUnitTest --console=plain
@@ -142,7 +137,6 @@ jobs:
           BADGING=$("$AAPT" dump badging "$APK")
           grep -F "package: name='com.hightechentertainment.app.dev'" <<< "$BADGING"
           grep -F "sdkVersion:'26'" <<< "$BADGING"
-          mkdir -p app/build/outputs/apk/debug
           sha256sum "$APK" | tee app/build/outputs/apk/debug/SHA256SUMS.txt
       - name: Upload isolated debug APK for device acceptance
         uses: actions/upload-artifact@v4
