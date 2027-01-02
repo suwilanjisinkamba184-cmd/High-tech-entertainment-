@@ -4,10 +4,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 import math
 import subprocess
-import sys
 
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-import cairosvg
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "output"
@@ -17,15 +15,14 @@ date_key = now.strftime("%Y-%m-%d")
 day = int(now.strftime("%j"))
 W, H, FPS, SECONDS = 720, 1280, 24, 10
 FRAMES = FPS * SECONDS
-logo_svg = ROOT / "high-tech-logo.svg"
-logo_png = OUT / "hte-logo.png"
+logo_path = ROOT / "hte-universe-logo.jpg"
+logo = Image.open(logo_path).convert("RGBA") if logo_path.is_file() else None
+if logo is None:
+    raise SystemExit(f"Required approved HTE Universe logo is missing: {logo_path}")
+logo.thumbnail((310, 310))
 video_path = OUT / f"hte-daily-promo-{date_key}.mp4"
 caption_path = OUT / f"hte-daily-caption-{date_key}.txt"
 SITE = "https://suwilanjisinkamba184-cmd.github.io/High-tech-entertainment-/"
-
-cairosvg.svg2png(url=str(logo_svg), write_to=str(logo_png), output_width=420, output_height=420)
-logo = Image.open(logo_png).convert("RGBA")
-logo.thumbnail((310, 310))
 
 font_bold_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 font_regular_path = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
@@ -72,7 +69,6 @@ try:
         t = frame / FPS
         phase = frame / max(1, FRAMES - 1)
         base = Image.new("RGB", (W, H), (4, 5, 7))
-        # Subtle vertical graphite gradient.
         gradient = Image.new("RGB", (1, H))
         gd0 = ImageDraw.Draw(gradient)
         for y in range(H):
@@ -86,22 +82,18 @@ try:
         glow = glow.filter(ImageFilter.GaussianBlur(105))
         base = Image.alpha_composite(base.convert("RGBA"), glow)
         d = ImageDraw.Draw(base)
-        # Fine gold orbital arcs and animated sweep.
         d.arc((55, 180, 665, 790), start=195, end=345, fill=(177, 130, 51, 105), width=2)
         d.arc((90, 215, 630, 755), start=15, end=165, fill=(190, 196, 202, 55), width=1)
         line_y = int(805 + 16 * math.sin(phase * math.pi * 2))
         d.line((70, line_y, 650, line_y), fill=(206, 162, 75, 150), width=2)
-        # Floating particles, deterministic and smooth.
         for i in range(34):
             x = int((i * 83 + frame * (1 + i % 3)) % W)
             y = int((i * 137 + frame * (2 + i % 2)) % H)
             r = 1 + (i % 3)
             d.ellipse((x-r, y-r, x+r, y+r), fill=(210, 170, 93, 90))
-        # Logo reveal and branded typography.
         bob = int(5 * math.sin(phase * math.pi * 2))
         base.alpha_composite(logo, ((W - logo.width)//2, 205 + bob))
         centered(d, "HIGH-TECH ENTERTAINMENT", 555, font(25), (231, 205, 151, 255))
-        # Three rotating campaign lines.
         if t < 3.0:
             lines = [a, b, c]
             for idx, line in enumerate(lines):

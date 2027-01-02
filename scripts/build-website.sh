@@ -7,6 +7,9 @@ cd "$ROOT"
 # Astro is the single source of truth for the public homepage. Shared account,
 # Founder Studio, and legacy Supabase modules are copied alongside it.
 mkdir -p website/public
+mkdir -p website/public/images/brand
+test -s hte-universe-flutter/assets/brand/hte-universe-official-logo.webp || { echo "Missing official HTE Universe logo source." >&2; exit 1; }
+cp hte-universe-flutter/assets/brand/hte-universe-official-logo.webp website/public/images/brand/hte-universe-official-logo.webp
 cp high-tech-logo.svg website/public/high-tech-logo.svg
 cp hte-universe-logo.jpg website/public/hte-universe-logo.jpg
 cp supabase-config.js website/public/supabase-config.js
@@ -21,6 +24,7 @@ npm --prefix website run build
 rm -rf dist
 mkdir -p dist
 cp -R website/dist/. dist/
+test -s dist/404.html || { echo "Astro must publish the GitHub Pages 404 fallback." >&2; exit 1; }
 cp -R assets admin account dist/
 
 # Convert the repository's source AAC into the normalized MP3 served by the website.
@@ -92,6 +96,7 @@ if [ ! -s dist/assets/booking-confirmation.mp3 ]; then
   exit 1
 fi
 test -s dist/images/brand/high-tech-hero.svg || { echo "Missing published HTE hero artwork." >&2; exit 1; }
+test -s dist/images/brand/hte-universe-official-logo.webp || { echo "Missing published official HTE Universe logo." >&2; exit 1; }
 
 # Catch "UI regenerated but nothing changed": the published artifact must
 # contain the Astro homepage, not the legacy root HTML.
@@ -106,7 +111,7 @@ required_homepage_markers = (
     "Music, business &amp; digital experiences",
     "from Africa to the world.",
     "topbar",
-    "high-tech-logo.svg",
+    "images/brand/apple-touch-icon.png",
     "assets/app.js?v=",
     "One platform.",
     "Music &amp; Artists",

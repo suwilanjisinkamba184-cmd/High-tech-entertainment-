@@ -23,10 +23,13 @@ async function startDownload(){
   message('Checking rights and preparing a private temporary Supabase copy…');
   const sessionResult=await client.auth.getSession();
   const accessToken=sessionResult?.data?.session?.access_token;
-  const headers={'Content-Type':'application/json','apikey':config.publishableKey};
-  if(accessToken)headers.Authorization='Bearer '+accessToken;
-  const response=await fetch('https://hte-download-gateway.suwilanjisinkamba184-d77.workers.dev',{
-   method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id})
+  if(!accessToken)throw new Error('Sign in to your HTE account before downloading.');
+  if(!window.crypto?.randomUUID)throw new Error('This browser cannot create a secure one-time download request. Update your browser and try again.');
+  const headers={'Content-Type':'application/json','apikey':config.publishableKey,'Authorization':'Bearer '+accessToken};
+  const requestNonce=window.crypto.randomUUID();
+  const endpoint=new URL('/functions/v1/hte-download-delivery',config.url).toString();
+  const response=await fetch(endpoint,{
+   method:'POST',headers,body:JSON.stringify({action:'prepare',trackId:track.id,requestNonce})
   });
   const data=await response.json().catch(()=>({}));
   if(!response.ok||!data?.success||!data?.downloadUrl)throw new Error(data?.error||'The secure download could not be prepared.');
